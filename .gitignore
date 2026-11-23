@@ -1,0 +1,9 @@
+# Godot
+.godot/
+*.import.bak
+export/
+*.tmp
+
+# SO
+.DS_Store
+Thumbs.db
