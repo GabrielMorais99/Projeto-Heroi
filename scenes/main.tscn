@@ -21,6 +21,9 @@ albedo_color = Color(0.82, 0.57, 0.24, 1)
 [sub_resource type="StandardMaterial3D" id="WallMaterial"]
 albedo_color = Color(0.35, 0.46, 0.51, 1)
 
+[sub_resource type="StandardMaterial3D" id="PlatformMaterial"]
+albedo_color = Color(0.25, 0.68, 0.4, 1)
+
 [node name="Arena" type="Node3D"]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
@@ -106,3 +109,42 @@ material = SubResource("WallMaterial")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(0, 0.05, 8)
+
+[node name="SideCorridor" type="Node3D" parent="."]
+position = Vector3(0, 0, 14)
+
+[node name="Step" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(-18, 0.4, 0)
+size = Vector3(4, 0.8, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")
+
+[node name="Ledge" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(-12, 1.8, 0)
+size = Vector3(3, 0.6, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")
+
+[node name="UpperLedge" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(-5, 4.5, 0)
+size = Vector3(3.5, 0.6, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")
+
+[node name="Landing" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(3, 2.9, 0)
+size = Vector3(4, 0.6, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")
+
+[node name="DashLedge" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(13, 3.6, 0)
+size = Vector3(3, 0.6, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")
+
+[node name="ExitLedge" type="CSGBox3D" parent="SideCorridor"]
+position = Vector3(19, 1.4, 0)
+size = Vector3(4.5, 0.6, 2)
+use_collision = true
+material = SubResource("PlatformMaterial")

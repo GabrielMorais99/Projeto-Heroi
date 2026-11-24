@@ -31,6 +31,22 @@ Um herói cujo poder é praticamente ilimitado — ele **reescreve a realidade**
 - Trocar de modo **no meio do combo** = técnica de cancelamento (Dimension Cancel), custa confiança, dá dano/hitstun bônus.
 - Implementação: **um único mundo 3D**. O "2D" é câmera ortográfica + travamento de eixo + troca de shader + animação stepped. Nunca dois jogos separados.
 
+#### Estilos de Realidade (efeitos dimensionais)
+O estalo não muda só a câmera: muda a **linguagem visual inteira** da tela, como se o herói reescrevesse o "meio" em que a cena é desenhada. Cada estilo é um filtro de tela (pós-processo) definido em dados, e o jogo alterna entre eles nos estalos e nas Edições de Realidade:
+
+| Estilo | Técnica | Uso sugerido |
+|---|---|---|
+| **Mangá** | P&B, tinta chapada, hachura nas sombras, linhas de velocidade | golpes pesados, momentos de tensão |
+| **Pop** | retícula (halftone), cores saturadas, onomatopeias originais | combos longos, Manifestação |
+| **Silhueta** | tudo preto chapado, só o acento do herói e os efeitos em cor | finalizadores, estalo decisivo |
+| **Neon chapado** | posterização forte, paleta reduzida de 3–4 cores vivas | modo 2D padrão |
+| **Rabisco** | traço de giz/lápis, cores vazando, tremor | Edição "Reescrever", poder instável (confiança baixa) |
+| **Real** | o render 3D "limpo" (cel shading) | modo 3D padrão |
+
+- Troca **instantânea** no frame do estalo (corte seco, não transição), com flash e micro-pausa.
+- Regras: os estilos são técnicas genéricas de ilustração; onomatopeias, símbolos e composições são **nossos** (nada de copiar cenas ou letreiros do anime de referência).
+- Mudar de estilo em sequência rápida durante um combo é recompensado (Confiança), reforçando o pilar "variedade de demonstração de poder".
+
 ### 4.2 Edições de Realidade (habilidades)
 Primeiro conjunto candidato (escolher 3 para o vertical slice):
 - **Pausa** — congela o tempo local por ~1s (inimigos e projéteis).

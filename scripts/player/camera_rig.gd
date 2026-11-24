@@ -4,12 +4,18 @@ extends Node3D
 @onready var _arm: SpringArm3D = $SpringArm3D
 @onready var _camera: Camera3D = $SpringArm3D/Camera3D
 
-var _target: CharacterBody3D
+var _target: PlayerController
 var _stats: MovementStats
 var _fov_tween: Tween
+var _arena_yaw: float
+var _arena_pitch: float
+var _arena_length: float
+var _arena_camera_z: float
+var _arena_near: float
+var _arena_mask: int
 
 
-func setup(target: CharacterBody3D, stats: MovementStats) -> void:
+func setup(target: PlayerController, stats: MovementStats) -> void:
 	_target = target
 	_stats = stats
 	top_level = true
@@ -20,11 +26,17 @@ func setup(target: CharacterBody3D, stats: MovementStats) -> void:
 	_arm.spring_length = stats.camera_distance
 	_arm.add_excluded_object(target.get_rid())
 	_camera.fov = stats.normal_fov
+	Dimension.dimension_changed.connect(_on_dimension_changed)
+	if Dimension.is_2d():
+		_on_dimension_changed(Dimension.mode)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(delta: float) -> void:
-	global_position = global_position.lerp(_focus_position(), 1.0 - exp(-_stats.follow_speed * delta))
+	var speed := Dimension.stats.follow_speed_2d if Dimension.is_2d() else _stats.follow_speed
+	global_position = global_position.lerp(_focus_position(), 1.0 - exp(-speed * delta))
+	if Dimension.is_2d():
+		return
 	var stick := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	_orbit(stick * _stats.stick_speed * delta)
 
@@ -35,11 +47,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT or event.button_index == MOUSE_BUTTON_RIGHT:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not Dimension.is_2d():
 		_orbit(event.screen_relative * _stats.mouse_sensitivity)
 
 
 func set_dash_fov(active: bool) -> void:
+	if Dimension.is_2d():
+		return
 	if _fov_tween:
 		_fov_tween.kill()
 	_fov_tween = create_tween()
@@ -48,7 +62,41 @@ func set_dash_fov(active: bool) -> void:
 
 
 func _focus_position() -> Vector3:
-	return _target.get_global_transform_interpolated().origin + Vector3.UP * _stats.camera_height
+	var pos := _target.get_global_transform_interpolated().origin
+	if Dimension.is_2d():
+		var ahead := Dimension.plane_axis * _target.facing_direction.dot(Dimension.plane_axis)
+		return (Dimension.project_to_plane(pos) + Vector3.UP * Dimension.stats.camera_height_2d
+				+ ahead * Dimension.stats.camera_lead_2d)
+	return pos + Vector3.UP * _stats.camera_height
+
+
+func _on_dimension_changed(new_mode: Dimension.Mode) -> void:
+	if new_mode == Dimension.Mode.TWO_D:
+		_arena_yaw = rotation.y
+		_arena_pitch = _arm.rotation.x
+		_arena_length = _arm.spring_length
+		_arena_camera_z = _camera.position.z
+		_arena_near = _camera.near
+		_arena_mask = _arm.collision_mask
+		if _fov_tween:
+			_fov_tween.kill()
+		var axis := Dimension.plane_axis
+		rotation.y = atan2(-axis.z, axis.x)
+		_arm.rotation.x = deg_to_rad(Dimension.stats.camera_pitch_2d_degrees)
+		_arm.collision_mask = 0
+		_arm.spring_length = Dimension.stats.camera_distance_2d
+		# O braço atualiza os filhos no tick de física seguinte ao estalo.
+		_camera.position.z = _arm.spring_length
+		_camera.set_orthogonal(Dimension.stats.ortho_size,
+				_arm.spring_length - Dimension.stats.foreground_clip, _camera.far)
+	else:
+		rotation.y = _arena_yaw
+		_arm.rotation.x = _arena_pitch
+		_arm.spring_length = _arena_length
+		_arm.collision_mask = _arena_mask
+		_camera.position.z = _arena_camera_z
+		_camera.set_perspective(_stats.normal_fov, _arena_near, _camera.far)
+	global_position = _focus_position()
 
 
 func _orbit(look: Vector2) -> void:
