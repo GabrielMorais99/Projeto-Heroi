@@ -15,6 +15,7 @@ const GHOST_TRANSPARENCY: float = 0.55
 
 @export var home_layer: int = 0
 @export var drag_timeout: float = 3.0
+@export var draggable: bool = true
 
 var layer: int = 0
 var on_plane: bool:
@@ -59,6 +60,8 @@ func correct_drift() -> void:
 
 
 func drag_to(new_layer: int) -> void:
+	if not draggable:
+		return
 	_away_left = drag_timeout
 	move_to_layer(new_layer)
 

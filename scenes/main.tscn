@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_intruder.tscn" id="intruder"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/combat/training_dummy.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_grunt.tscn" id="3"]
@@ -182,3 +183,10 @@ position = Vector3(-14, 0.05, 14)
 position = Vector3(16, 0.05, 14)
 
 [node name="HUD" parent="." instance=ExtResource("5")]
+
+[node name="IntruderSpawner" type="Node3D" parent="."]
+script = ExtResource("4")
+enemy_scene = ExtResource("intruder")
+
+[node name="Intruso" parent="IntruderSpawner" instance=ExtResource("intruder")]
+position = Vector3(0, 0.05, 14)

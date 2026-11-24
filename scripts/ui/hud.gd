@@ -38,9 +38,12 @@ var _loss: bool
 var _effect: float
 var _trust_tween: Tween
 var _style_tween: Tween
+var _alert: String
+var _alert_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group(&"hud")
 	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
 	if player:
 		_on_health_changed(player.health.current, player.health.max_health)
@@ -96,6 +99,21 @@ func _on_style_changed(style: RealityStyle) -> void:
 	queue_redraw()
 
 
+func show_alert(text: String) -> void:
+	_alert = text
+	if _alert_tween:
+		_alert_tween.kill()
+	_alert_tween = create_tween().set_ignore_time_scale(true)
+	_alert_tween.tween_interval(1.4)
+	_alert_tween.tween_callback(_hide_alert)
+	queue_redraw()
+
+
+func _hide_alert() -> void:
+	_alert = ""
+	queue_redraw()
+
+
 func _hide_style() -> void:
 	_style = ""
 	queue_redraw()
@@ -105,6 +123,11 @@ func _draw() -> void:
 	_draw_health(Vector2(MARGIN, MARGIN))
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
+	if not _alert.is_empty():
+		var alert_origin := Vector2(size.x * 0.5 - 220.0, MARGIN + 40.0)
+		_draw_panel(alert_origin, Vector2(440.0, 56.0), Color(0.95, 0.2, 0.85))
+		draw_string(_font, alert_origin + Vector2(0.0, 38.0), _alert, HORIZONTAL_ALIGNMENT_CENTER,
+				440.0, 26, WHITE)
 
 
 func _draw_health(origin: Vector2) -> void:
