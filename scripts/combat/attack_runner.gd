@@ -14,6 +14,7 @@ const FRAMES_PER_SECOND: float = 60.0
 @onready var _actor := get_parent() as Node3D
 
 var move_set: MoveSet
+var damage_multiplier: float = 1.0
 var current_attack: AttackData
 var just_activated: bool = false
 var cancel_action: StringName
@@ -198,7 +199,7 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 	var hit := HitData.new()
 	hit.attack = current_attack
 	hit.attacker = _actor
-	hit.damage = current_attack.damage
+	hit.damage = current_attack.damage * damage_multiplier
 	hit.hitstun = current_attack.hitstun_frames / FRAMES_PER_SECOND
 	hit.knockback_world = facing_node.global_basis * _visual_vector(current_attack.knockback)
 	if target.receive_hit(hit):

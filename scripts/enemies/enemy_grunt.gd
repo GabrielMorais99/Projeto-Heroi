@@ -2,6 +2,7 @@ class_name EnemyGrunt
 extends CharacterBody3D
 
 signal died
+signal defeated(was_launched: bool)
 
 enum State { IDLE, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, LAUNCHED, KNOCKDOWN, DEAD }
 
@@ -43,6 +44,7 @@ func _ready() -> void:
 	_hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
 	Dimension.dimension_changed.connect(_on_dimension_changed)
+	Trust.watch_enemy(defeated)
 
 
 func _can_receive_hit() -> bool:
@@ -244,6 +246,7 @@ func _on_hit_received(hit: HitData) -> void:
 
 
 func _on_died() -> void:
+	var was_launched := state == State.LAUNCHED
 	_set_state(State.DEAD)
 	velocity = Vector3.ZERO
 	_body.material_override = flash_material
@@ -251,6 +254,7 @@ func _on_died() -> void:
 	death.tween_property(_visual, "scale", Vector3.ZERO, 0.25)
 	death.parallel().tween_callback(_body.set_material_override.bind(null)).set_delay(0.08)
 	death.tween_callback(queue_free)
+	defeated.emit(was_launched)
 	died.emit()
 
 

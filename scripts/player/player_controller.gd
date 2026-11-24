@@ -5,6 +5,8 @@ signal jumped
 signal landed
 signal dashed
 signal dash_ended
+signal attack_hit(attack: AttackData, target: Hurtbox)
+signal combo_changed(count: int)
 
 @export var flash_material: Material
 @export var stats: MovementStats
@@ -15,6 +17,10 @@ signal dash_ended
 @onready var _body: MeshInstance3D = $Visual/Body
 @onready var _rig: CameraRig = $CameraRig
 @onready var _attacks: AttackRunner = $AttackRunner
+
+var combo_count: int = 0
+var damage_multiplier: float = 1.0
+var current_attack_has_hit: bool = false
 
 var is_invulnerable: bool:
 	get:
@@ -35,6 +41,8 @@ var _punch: Tween
 var _spawn: Vector3
 var _hitstun_left: float = 0.0
 var _flash_left: float = 0.0
+var _combo_left: float = 0.0
+var _previous_health: float
 
 
 func _ready() -> void:
@@ -45,6 +53,13 @@ func _ready() -> void:
 	_attacks.move_set = move_set
 	_air_jumps_left = stats.air_jumps
 	_attacks.attack_started.connect(_on_attack_started)
+	_attacks.attack_hit.connect(_on_attack_hit)
+	_attacks.attack_ended.connect(_on_attack_ended)
+	_previous_health = health.current
+	health.changed.connect(_on_health_changed)
+	Trust.watch_player(self)
+	Trust.tier_changed.connect(_on_trust_tier_changed)
+	_on_trust_tier_changed(Trust.get_tier())
 	Dimension.dimension_changed.connect(_on_dimension_changed)
 	if Dimension.is_2d():
 		_on_dimension_changed(Dimension.mode)
@@ -137,6 +152,10 @@ func _on_died() -> void:
 func _physics_process(delta: float) -> void:
 	if health.is_dead() or delta <= 0.0:
 		return
+	if combo_count > 0:
+		_combo_left = maxf(0.0, _combo_left - delta)
+		if _combo_left == 0.0:
+			_reset_combo()
 	if _flash_left > 0.0:
 		_flash_left = maxf(0.0, _flash_left - delta)
 		if _flash_left == 0.0:
@@ -261,6 +280,37 @@ func _on_attack_started(_attack: AttackData) -> void:
 	_punch = create_tween()
 	_punch.tween_property(_body, "scale", Vector3(1.12, 0.92, 1.12), 0.04)
 	_punch.tween_property(_body, "scale", Vector3.ONE, 0.06)
+
+
+func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
+	current_attack_has_hit = true
+	combo_count += 1
+	_combo_left = Trust.rules.combo_timeout
+	combo_changed.emit(combo_count)
+	attack_hit.emit(attack, target)
+
+
+func _on_attack_ended() -> void:
+	current_attack_has_hit = false
+
+
+func _on_health_changed(current: float, _max_health: float) -> void:
+	var took_damage := current < _previous_health
+	_previous_health = current
+	if took_damage:
+		_reset_combo()
+
+
+func _reset_combo() -> void:
+	_combo_left = 0.0
+	if combo_count > 0:
+		combo_count = 0
+		combo_changed.emit(combo_count)
+
+
+func _on_trust_tier_changed(tier: int) -> void:
+	damage_multiplier = Trust.rules.damage_by_tier[tier]
+	_attacks.damage_multiplier = damage_multiplier
 
 
 func _face(direction: Vector3, delta: float) -> void:

@@ -4,6 +4,7 @@ enum Mode { THREE_D, TWO_D }
 
 signal dimension_changed(new_mode: Mode)
 signal style_changed(style: RealityStyle)
+signal shift_performed
 
 const DEBUG_STYLES: Dictionary[StringName, RealityStyle] = {
 	&"debug_style_1": preload("res://data/world/styles/neon_flat.tres"),
@@ -95,6 +96,7 @@ func request_shift(anchor: Vector3, view_right: Vector3) -> bool:
 	_apply_mode(Mode.THREE_D if is_2d() else Mode.TWO_D)
 	_play_feedback()
 	dimension_changed.emit(mode)
+	shift_performed.emit()
 	return true
 
 
