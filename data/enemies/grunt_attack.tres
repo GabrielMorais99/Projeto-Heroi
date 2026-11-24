@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"grunt_attack"
+startup_frames = 18
+active_frames = 4
+recovery_frames = 20
+damage = 8.0
+hitstun_frames = 18
+knockback = Vector3(0, 2, 6)
+hitbox_size = Vector3(1.4, 1.2, 1.2)
+hitbox_offset = Vector3(0, 1, 0.9)
+hitstop_frames = 6
+screen_shake = 0.12

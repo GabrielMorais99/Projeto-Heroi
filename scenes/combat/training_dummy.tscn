@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/combat/training_dummy.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/world/plane_lock.gd" id="3"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.45
@@ -39,6 +40,9 @@ script = ExtResource("2")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
 position = Vector3(0, 0.9, 0)
 shape = SubResource("Capsule")
+
+[node name="PlaneLock" type="Node" parent="."]
+script = ExtResource("3")
 
 [node name="Combo" type="Label3D" parent="."]
 position = Vector3(0, 2.25, 0)

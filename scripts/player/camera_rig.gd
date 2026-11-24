@@ -13,6 +13,9 @@ var _arena_length: float
 var _arena_camera_z: float
 var _arena_near: float
 var _arena_mask: int
+var _shake_strength: float = 0.0
+var _shake_duration: float
+var _shake_end_usec: int
 
 
 func setup(target: PlayerController, stats: MovementStats) -> void:
@@ -32,7 +35,29 @@ func setup(target: PlayerController, stats: MovementStats) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func shake(strength: float, duration: float) -> void:
+	if strength <= 0.0 or duration <= 0.0:
+		return
+	var now := Time.get_ticks_usec()
+	_shake_strength = maxf(strength, _remaining_shake(now))
+	_shake_duration = duration
+	_shake_end_usec = now + roundi(duration * 1_000_000)
+
+
+func _remaining_shake(now: int) -> float:
+	if now >= _shake_end_usec:
+		return 0.0
+	return _shake_strength * (_shake_end_usec - now) / (1_000_000.0 * _shake_duration)
+
+
 func _process(delta: float) -> void:
+	if _shake_strength > 0.0:
+		var radius := _remaining_shake(Time.get_ticks_usec())
+		var offset := Vector2.RIGHT.rotated(randf() * TAU) * radius
+		_camera.h_offset = offset.x
+		_camera.v_offset = offset.y
+		if radius == 0.0:
+			_shake_strength = 0.0
 	var speed := Dimension.stats.follow_speed_2d if Dimension.is_2d() else _stats.follow_speed
 	global_position = global_position.lerp(_focus_position(), 1.0 - exp(-speed * delta))
 	if Dimension.is_2d():

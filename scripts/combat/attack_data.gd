@@ -11,6 +11,8 @@ extends Resource
 @export_group("Impacto")
 @export var damage: float
 @export var hitstun_frames: int
+@export var hitstop_frames: int = 0
+@export var screen_shake: float = 0.0
 ## X aponta para a direita do atacante, Y para cima e Z para a frente.
 @export var knockback: Vector3
 @export var hitbox_size: Vector3 = Vector3.ONE

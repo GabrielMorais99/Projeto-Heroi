@@ -25,7 +25,6 @@ var _next_shift_usec: int = 0
 var _filter: ColorRect
 var _flash: ColorRect
 var _flash_tween: Tween
-var _hitstop_timer: SceneTreeTimer
 
 
 func _ready() -> void:
@@ -87,34 +86,40 @@ func request_shift(anchor: Vector3, view_right: Vector3) -> bool:
 	if now < _next_shift_usec:
 		return false
 	_next_shift_usec = now + roundi(stats.shift_cooldown * 1_000_000)
-	if is_2d():
-		mode = Mode.THREE_D
-		set_style(stats.style_set.style_3d if stats.style_set else null)
-	else:
+	if not is_2d():
 		if absf(view_right.x) >= absf(view_right.z):
 			plane_axis = Vector3.LEFT if view_right.x < 0.0 else Vector3.RIGHT
 		else:
 			plane_axis = Vector3.FORWARD if view_right.z < 0.0 else Vector3.BACK
 		plane_origin = anchor
-		mode = Mode.TWO_D
-		if stats.style_set and not stats.style_set.styles_2d.is_empty():
-			var styles := stats.style_set.styles_2d
-			var index := _next_style_index % styles.size()
-			_next_style_index = (index + 1) % styles.size()
-			set_style(styles[index])
-		else:
-			set_style(null)
+	_apply_mode(Mode.THREE_D if is_2d() else Mode.TWO_D)
 	_play_feedback()
 	dimension_changed.emit(mode)
 	return true
 
 
+func force_mode(new_mode: Mode) -> void:
+	if mode == new_mode:
+		return
+	_apply_mode(new_mode)
+	dimension_changed.emit(mode)
+
+
+func _apply_mode(new_mode: Mode) -> void:
+	mode = new_mode
+	if mode == Mode.THREE_D:
+		set_style(stats.style_set.style_3d if stats.style_set else null)
+	elif stats.style_set and not stats.style_set.styles_2d.is_empty():
+		var styles := stats.style_set.styles_2d
+		var index := _next_style_index % styles.size()
+		_next_style_index = (index + 1) % styles.size()
+		set_style(styles[index])
+	else:
+		set_style(null)
+
+
 func _play_feedback() -> void:
-	if _hitstop_timer:
-		_hitstop_timer.timeout.disconnect(_end_hitstop)
-	Engine.time_scale = stats.hitstop_scale
-	_hitstop_timer = get_tree().create_timer(stats.hitstop_duration, true, false, true)
-	_hitstop_timer.timeout.connect(_end_hitstop)
+	TimeControl.hitstop(stats.hitstop_duration, stats.hitstop_scale)
 
 	if _flash_tween:
 		_flash_tween.kill()
@@ -122,13 +127,3 @@ func _play_feedback() -> void:
 	_flash.color = Color(tint, tint.a * stats.flash_alpha)
 	_flash_tween = create_tween().set_ignore_time_scale(true)
 	_flash_tween.tween_property(_flash, "color:a", 0.0, stats.flash_duration)
-
-
-func _end_hitstop() -> void:
-	Engine.time_scale = 1.0
-	_hitstop_timer = null
-
-
-func _exit_tree() -> void:
-	if _hitstop_timer:
-		_end_hitstop()

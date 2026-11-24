@@ -6,8 +6,11 @@ signal landed
 signal dashed
 signal dash_ended
 
+@export var flash_material: Material
 @export var stats: MovementStats
 @export var move_set: MoveSet
+@onready var health: Health = $Health
+@onready var _hurtbox: Hurtbox = $Hurtbox
 @onready var _visual: Node3D = $Visual
 @onready var _body: MeshInstance3D = $Visual/Body
 @onready var _rig: CameraRig = $CameraRig
@@ -29,9 +32,17 @@ var _air_jumps_left: int
 var _coyote_left: float = 0.0
 var _buffer_left: float = 0.0
 var _punch: Tween
+var _spawn: Vector3
+var _hitstun_left: float = 0.0
+var _flash_left: float = 0.0
 
 
 func _ready() -> void:
+	_spawn = global_position
+	_hurtbox.accepts_hit = _can_receive_hit
+	_hurtbox.hit_received.connect(_on_hit_received)
+	health.died.connect(_on_died)
+	_attacks.move_set = move_set
 	_air_jumps_left = stats.air_jumps
 	_attacks.attack_started.connect(_on_attack_started)
 	Dimension.dimension_changed.connect(_on_dimension_changed)
@@ -70,6 +81,8 @@ func _on_dimension_changed(new_mode: Dimension.Mode) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if health.is_dead() or _hitstun_left > 0.0:
+		return
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	for action: StringName in [&"attack_light", &"attack_heavy"]:
@@ -83,12 +96,63 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 
+func _can_receive_hit() -> bool:
+	return not is_invulnerable and not health.is_dead()
+
+
+func _on_hit_received(hit: HitData) -> void:
+	_attacks.cancel()
+	_buffer_left = 0.0
+	_coyote_left = 0.0
+	velocity = _constrain_velocity(hit.knockback_world)
+	_hitstun_left = hit.hitstun
+	_flash_left = 0.08
+	_body.material_override = flash_material
+	health.damage(hit.damage)
+
+
+func _on_died() -> void:
+	_attacks.cancel()
+	hide()
+	await get_tree().create_timer(1.0).timeout
+	global_position = _spawn
+	reset_physics_interpolation()
+	if Dimension.is_2d():
+		Dimension.force_mode(Dimension.Mode.THREE_D)
+	velocity = Vector3.ZERO
+	_hitstun_left = 0.0
+	_flash_left = 0.0
+	_body.material_override = null
+	_dash_left = 0.0
+	_cooldown_left = 0.0
+	_coyote_left = 0.0
+	_buffer_left = 0.0
+	_air_dash_used = false
+	_air_jumps_left = stats.air_jumps
+	_attacks.reset_air_route()
+	health.restore()
+	show()
+
+
 func _physics_process(delta: float) -> void:
+	if health.is_dead() or delta <= 0.0:
+		return
+	if _flash_left > 0.0:
+		_flash_left = maxf(0.0, _flash_left - delta)
+		if _flash_left == 0.0:
+			_body.material_override = null
+	_cooldown_left = maxf(0.0, _cooldown_left - delta)
+	if _hitstun_left > 0.0:
+		_hitstun_left = maxf(0.0, _hitstun_left - delta)
+		velocity.y -= stats.gravity * delta
+		var was_grounded := is_on_floor()
+		_slide(was_grounded)
+		return
 	var grounded := is_on_floor()
 	var shift_input := Input.is_action_just_pressed("dimension_shift")
 	var jump_input := Input.is_action_just_pressed("jump")
 	var dash_input := Input.is_action_just_pressed("dash")
-	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input)
+	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input, is_invulnerable)
 	var cancel_action := _attacks.cancel_action
 	var free_to_act := not _attacks.is_attacking()
 	if cancel_action == &"dimension_shift" or (free_to_act and shift_input):
@@ -101,7 +165,6 @@ func _physics_process(delta: float) -> void:
 	if grounded:
 		_coyote_left = stats.coyote_time
 
-	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	var dash_pressed := cancel_action == &"dash" or (free_to_act and dash_input)
 	if dash_pressed and _dash_left <= 0.0 and _cooldown_left <= 0.0:
 		if stats.dash_duration > 0.0 and (grounded or not _air_dash_used):
@@ -144,15 +207,7 @@ func _physics_process(delta: float) -> void:
 		elif velocity.y > 0.0 and Input.is_action_just_released("jump"):
 			velocity.y *= stats.jump_cut_multiplier
 
-	velocity = _constrain_velocity(velocity)
-	move_and_slide()
-	if Dimension.is_2d():
-		global_position = Dimension.project_to_plane(global_position)
-	if is_on_floor() and not grounded:
-		_attacks.reset_air_route()
-		_air_jumps_left = stats.air_jumps
-		_air_dash_used = false
-		landed.emit()
+	_slide(grounded)
 	if dashing:
 		_dash_left = maxf(0.0, _dash_left - delta)
 		if _dash_left <= 0.0:
@@ -164,6 +219,18 @@ func _physics_process(delta: float) -> void:
 	if not grounded:
 		_coyote_left = maxf(0.0, _coyote_left - delta)
 	_buffer_left = maxf(0.0, _buffer_left - delta)
+
+
+func _slide(grounded: bool) -> void:
+	velocity = _constrain_velocity(velocity)
+	move_and_slide()
+	if Dimension.is_2d():
+		global_position = Dimension.project_to_plane(global_position)
+	if is_on_floor() and not grounded:
+		_attacks.reset_air_route()
+		_air_jumps_left = stats.air_jumps
+		_air_dash_used = false
+		landed.emit()
 
 
 func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:

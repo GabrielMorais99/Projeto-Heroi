@@ -1,0 +1,259 @@
+class_name EnemyGrunt
+extends CharacterBody3D
+
+signal died
+
+enum State { IDLE, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, LAUNCHED, KNOCKDOWN, DEAD }
+
+const MAX_ATTACKERS: int = 2
+const SEPARATION_RADIUS: float = 1.3
+const WALL_SLIDE_TIME: float = 0.4
+static var _attackers: int = 0
+
+@export var stats: EnemyStats
+@export var windup_material: Material
+@export var flash_material: Material
+
+@onready var health: Health = $Health
+@onready var _plane: PlaneLock = $PlaneLock
+@onready var _attacks: AttackRunner = $AttackRunner
+@onready var _hurtbox: Hurtbox = $Hurtbox
+@onready var _hurtbox_collision: CollisionShape3D = $Hurtbox/CollisionShape3D
+@onready var _hurtbox_capsule := _hurtbox_collision.shape as CapsuleShape3D
+@onready var _hurtbox_height: float = _hurtbox_capsule.height
+@onready var _hurtbox_position: Vector3 = _hurtbox_collision.position
+@onready var _visual: Node3D = $Visual
+@onready var _body: MeshInstance3D = $Visual/Body
+
+var state: State = State.IDLE
+var _player: PlayerController
+var _state_left: float = 0.0
+var _flash_left: float = 0.0
+var _wall_slide_left: float = 0.0
+var _wall_slide_direction: Vector3 = Vector3.ZERO
+
+
+func _enter_tree() -> void:
+	var life: Health = $Health
+	life.max_health = stats.max_health
+
+
+func _ready() -> void:
+	_hurtbox.accepts_hit = _can_receive_hit
+	_hurtbox.hit_received.connect(_on_hit_received)
+	health.died.connect(_on_died)
+	Dimension.dimension_changed.connect(_on_dimension_changed)
+
+
+func _can_receive_hit() -> bool:
+	return state != State.DEAD and (not Dimension.is_2d() or _plane.on_plane)
+
+
+func _on_dimension_changed(mode: Dimension.Mode) -> void:
+	if mode != Dimension.Mode.TWO_D:
+		return
+	if not _plane.on_plane:
+		if state in [State.CHASE, State.WINDUP, State.ATTACK]:
+			_set_state(State.IDLE)
+	elif is_instance_valid(_player):
+		var side := (_player.global_position - global_position).dot(Dimension.plane_axis)
+		if not is_zero_approx(side):
+			_face(Dimension.plane_axis * signf(side))
+
+
+func _physics_process(delta: float) -> void:
+	if state == State.DEAD or delta <= 0.0:
+		return
+	_state_left = maxf(0.0, _state_left - delta)
+	if _flash_left > 0.0:
+		_flash_left = maxf(0.0, _flash_left - delta)
+		if _flash_left == 0.0:
+			_body.material_override = null
+
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
+	var offset := Vector3.ZERO
+	var engaged := false
+	if _player and not _player.health.is_dead() and _can_receive_hit():
+		offset = _plane.constrain_velocity(_player.global_position - global_position)
+		engaged = offset.length() <= stats.aggro_range
+	if not engaged and state in [State.CHASE, State.WINDUP, State.ATTACK]:
+		_set_state(State.IDLE)
+
+	match state:
+		State.IDLE:
+			_steer(Vector3.ZERO, delta)
+			if engaged:
+				_set_state(State.CHASE)
+		State.CHASE:
+			_chase(offset, delta)
+		State.WINDUP:
+			if _state_left > 0.0:
+				var progress := 1.0 - _state_left / stats.windup_time
+				_body.scale = Vector3.ONE * lerpf(1.02, 1.1, progress)
+			else:
+				_set_state(State.ATTACK)
+				_attacks.start_attack(stats.attack)
+		State.ATTACK:
+			_attacks.process_attack(delta, is_on_floor())
+			if _attacks.just_activated:
+				_clear_windup()
+			if not _attacks.is_attacking():
+				_set_state(State.RECOVER, stats.attack_cooldown)
+		State.RECOVER:
+			_space_from_target(offset, delta)
+			if _state_left == 0.0:
+				_set_state(State.CHASE if engaged else State.IDLE)
+		State.HITSTUN:
+			if _state_left == 0.0:
+				_set_state(State.CHASE if engaged else State.IDLE)
+		State.KNOCKDOWN:
+			_steer(Vector3.ZERO, delta)
+			if _state_left == 0.0:
+				_set_state(State.CHASE if engaged else State.IDLE)
+		State.LAUNCHED:
+			pass
+
+	velocity.y -= stats.gravity * delta
+	velocity = _plane.constrain_velocity(velocity)
+	move_and_slide()
+	_plane.correct_drift()
+	if state == State.LAUNCHED and is_on_floor():
+		_set_state(State.KNOCKDOWN, stats.getup_time)
+
+
+func _chase(offset: Vector3, delta: float) -> void:
+	var horizontal := Vector3(offset.x, 0.0, offset.z)
+	if not horizontal.is_zero_approx():
+		_face(horizontal)
+	if _wall_slide_left == 0.0 and is_on_wall():
+		var tangent := get_wall_normal().cross(Vector3.UP)
+		_wall_slide_direction = _plane.constrain_velocity(tangent).normalized()
+		if _wall_slide_direction.dot(horizontal) < 0.0:
+			_wall_slide_direction = -_wall_slide_direction
+		if not _wall_slide_direction.is_zero_approx():
+			_wall_slide_left = WALL_SLIDE_TIME
+	if _wall_slide_left > 0.0:
+		_wall_slide_left = maxf(0.0, _wall_slide_left - delta)
+		_steer_toward_direction(_wall_slide_direction, delta)
+	elif _attackers >= MAX_ATTACKERS:
+		_space_from_target(offset, delta)
+	elif offset.length() <= stats.attack_range and is_on_floor():
+		_set_state(State.WINDUP, stats.windup_time)
+	else:
+		_steer_toward_direction(horizontal.normalized(), delta)
+
+
+func _space_from_target(offset: Vector3, delta: float) -> void:
+	var horizontal := Vector3(offset.x, 0.0, offset.z)
+	var direction := Vector3.ZERO
+	if horizontal.length() > stats.preferred_distance + 1.0:
+		direction = horizontal.normalized()
+	elif horizontal.length() < stats.preferred_distance:
+		direction = -horizontal.normalized()
+	_steer_toward_direction(direction, delta)
+
+
+func _steer_toward_direction(direction: Vector3, delta: float) -> void:
+	var separation := Vector3.ZERO
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Node3D
+		if not enemy or enemy == self:
+			continue
+		var away := global_position - enemy.global_position
+		var distance := away.length()
+		if distance >= SEPARATION_RADIUS:
+			continue
+		away.y = 0.0
+		if Dimension.is_2d():
+			away = Dimension.plane_axis * away.dot(Dimension.plane_axis)
+		if away.is_zero_approx():
+			var axis := Dimension.plane_axis if Dimension.is_2d() else Vector3.RIGHT
+			away = axis if get_instance_id() < enemy.get_instance_id() else -axis
+		separation += away.normalized() * (1.0 - distance / SEPARATION_RADIUS)
+	_steer((direction + separation) * stats.move_speed, delta)
+
+
+func _face(direction: Vector3) -> void:
+	_visual.rotation.y = atan2(-direction.x, -direction.z)
+
+
+func _steer(desired: Vector3, delta: float) -> void:
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	horizontal = horizontal.move_toward(desired, stats.acceleration * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+
+func _holds_token() -> bool:
+	return state == State.WINDUP or state == State.ATTACK
+
+
+func _clear_windup() -> void:
+	_body.scale = Vector3.ONE
+	_body.material_override = null
+
+
+func _set_knockdown_visual(knocked_down: bool) -> void:
+	_visual.scale = Vector3(1.2, 0.55, 1.2) if knocked_down else Vector3.ONE
+	var height := _hurtbox_height * 0.5 if knocked_down else _hurtbox_height
+	_hurtbox_capsule.set_deferred(&"height", height)
+	_hurtbox_collision.set_deferred(&"position",
+			_hurtbox_position + Vector3.UP * ((height - _hurtbox_height) * 0.5))
+
+
+func _set_state(next: State, duration: float = 0.0) -> void:
+	var held_token := _holds_token()
+	if state == State.ATTACK:
+		_attacks.cancel()
+	if held_token and next != State.ATTACK:
+		_clear_windup()
+	if state == State.CHASE:
+		_wall_slide_left = 0.0
+	if state == State.KNOCKDOWN:
+		_set_knockdown_visual(false)
+	state = next
+	_state_left = duration
+	if _holds_token() != held_token:
+		_attackers += 1 if _holds_token() else -1
+	match state:
+		State.WINDUP:
+			velocity.x = 0.0
+			velocity.z = 0.0
+			_flash_left = 0.0
+			_body.material_override = windup_material
+			_body.scale = Vector3.ONE * 1.02
+		State.KNOCKDOWN:
+			_set_knockdown_visual(true)
+
+
+func _on_hit_received(hit: HitData) -> void:
+	health.damage(hit.damage)
+	if state == State.DEAD:
+		return
+	velocity = _plane.constrain_velocity(hit.knockback_world)
+	if state == State.KNOCKDOWN:
+		velocity.y = minf(0.0, velocity.y)
+		_state_left = maxf(_state_left, hit.hitstun)
+	elif velocity.y > stats.knockdown_threshold_y or state == State.LAUNCHED:
+		_set_state(State.LAUNCHED)
+	else:
+		_set_state(State.HITSTUN, hit.hitstun)
+	_flash_left = 0.08
+	_body.material_override = flash_material
+
+
+func _on_died() -> void:
+	_set_state(State.DEAD)
+	velocity = Vector3.ZERO
+	_body.material_override = flash_material
+	var death := create_tween()
+	death.tween_property(_visual, "scale", Vector3.ZERO, 0.25)
+	death.parallel().tween_callback(_body.set_material_override.bind(null)).set_delay(0.08)
+	death.tween_callback(queue_free)
+	died.emit()
+
+
+func _exit_tree() -> void:
+	if _holds_token():
+		_attackers -= 1

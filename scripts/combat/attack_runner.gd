@@ -6,13 +6,14 @@ signal attack_hit(attack: AttackData, target: Hurtbox)
 signal attack_ended
 
 const FRAMES_PER_SECOND: float = 60.0
-const HURTBOX_LAYER: int = 2
 
+@export var facing_node: Node3D
+@export_flags_3d_physics var target_mask: int = 2
 @export var show_hitboxes: bool = true
 
-@onready var _player: PlayerController = get_parent() as PlayerController
-@onready var _visual: Node3D = _player.get_node("Visual")
+@onready var _actor := get_parent() as Node3D
 
+var move_set: MoveSet
 var current_attack: AttackData
 var just_activated: bool = false
 var cancel_action: StringName
@@ -22,6 +23,17 @@ var _buffer_left: float = 0.0
 var _air_route_used: bool = false
 var _hitbox: Area3D
 var _hit_targets: Dictionary[Hurtbox, bool] = {}
+
+
+func _ready() -> void:
+	attack_hit.connect(_on_attack_hit)
+
+
+func _on_attack_hit(attack: AttackData, _target: Hurtbox) -> void:
+	TimeControl.hitstop(attack.hitstop_frames / FRAMES_PER_SECOND)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig:
+		rig.shake(attack.screen_shake, 0.15)
 
 
 func is_attacking() -> bool:
@@ -51,9 +63,9 @@ func reset_air_route() -> void:
 
 
 func buffer_input(action: StringName) -> void:
-	if _player.move_set:
+	if move_set:
 		_buffered_action = action
-		_buffer_left = _player.move_set.input_buffer_time
+		_buffer_left = move_set.input_buffer_time
 
 
 func cancel() -> void:
@@ -75,7 +87,8 @@ func preserve_attack_for_dash(duration: float) -> void:
 		_buffer_left = maxf(_buffer_left, duration)
 
 
-func process_attack(delta: float, grounded: bool, defer_start: bool = false) -> void:
+func process_attack(delta: float, grounded: bool, defer_start: bool = false,
+		block_attacks: bool = false) -> void:
 	just_activated = false
 	cancel_action = &""
 	if current_attack:
@@ -88,9 +101,9 @@ func process_attack(delta: float, grounded: bool, defer_start: bool = false) -> 
 		if not current_attack or can_cancel():
 			match _buffered_action:
 				&"attack_light", &"attack_heavy":
-					if not current_attack and defer_start and not _player.is_invulnerable:
+					if not current_attack and defer_start and not block_attacks:
 						return
-					if not _player.is_invulnerable:
+					if not block_attacks:
 						_try_buffered_attack(grounded)
 				_:
 					cancel_action = _buffered_action
@@ -113,18 +126,22 @@ func _try_buffered_attack(grounded: bool) -> void:
 	if current_attack:
 		next = current_attack.next_light if light else current_attack.next_heavy
 	elif grounded:
-		next = _player.move_set.ground_light if light else _player.move_set.ground_heavy
+		next = move_set.ground_light if light else move_set.ground_heavy
 	else:
 		if _air_route_used:
 			_buffered_action = &""
 			return
-		next = _player.move_set.air_light if light else _player.move_set.air_heavy
+		next = move_set.air_light if light else move_set.air_heavy
 		_air_route_used = next != null
 	if next:
-		cancel()
-		current_attack = next
-		_elapsed = 0.0
-		attack_started.emit(next)
+		start_attack(next)
+
+
+func start_attack(attack: AttackData) -> void:
+	cancel()
+	current_attack = attack
+	_elapsed = 0.0
+	attack_started.emit(attack)
 
 
 func _reached_frame(frame: int) -> bool:
@@ -142,7 +159,6 @@ func _finish_attack() -> void:
 
 func _remove_hitbox() -> void:
 	if _hitbox:
-		_visual.remove_child(_hitbox)
 		_hitbox.queue_free()
 		_hitbox = null
 
@@ -154,7 +170,7 @@ func _create_hitbox() -> void:
 	collision.shape = box
 	_hitbox = Area3D.new()
 	_hitbox.collision_layer = 0
-	_hitbox.collision_mask = HURTBOX_LAYER
+	_hitbox.collision_mask = target_mask
 	_hitbox.monitorable = false
 	_hitbox.position = _visual_vector(current_attack.hitbox_offset)
 	_hitbox.add_child(collision)
@@ -171,22 +187,22 @@ func _create_hitbox() -> void:
 		preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_hitbox.add_child(preview)
 	_hitbox.area_entered.connect(_on_hitbox_entered.bind(_hitbox))
-	_visual.add_child(_hitbox)
+	facing_node.add_child(_hitbox)
 
 
 func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 	var target := area as Hurtbox
-	if source != _hitbox or not target or _hit_targets.has(target) or _player.is_ancestor_of(target):
+	if source != _hitbox or not target or _hit_targets.has(target) or _actor.is_ancestor_of(target):
 		return
 	_hit_targets[target] = true
 	var hit := HitData.new()
 	hit.attack = current_attack
-	hit.attacker = _player
+	hit.attacker = _actor
 	hit.damage = current_attack.damage
 	hit.hitstun = current_attack.hitstun_frames / FRAMES_PER_SECOND
-	hit.knockback_world = _visual.global_basis * _visual_vector(current_attack.knockback)
-	target.receive_hit(hit)
-	attack_hit.emit(hit.attack, target)
+	hit.knockback_world = facing_node.global_basis * _visual_vector(current_attack.knockback)
+	if target.receive_hit(hit):
+		attack_hit.emit(hit.attack, target)
 
 
 func _visual_vector(value: Vector3) -> Vector3:
