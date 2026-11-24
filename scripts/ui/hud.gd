@@ -42,6 +42,8 @@ var _trust_tween: Tween
 var _style_tween: Tween
 var _alert: String
 var _edits: EditCaster
+var _selector_open: bool = false
+var _selector_choice: int = 0
 var _alert_tween: Tween
 
 
@@ -54,6 +56,7 @@ func _ready() -> void:
 		player.health.changed.connect(_on_health_changed)
 		player.combo_changed.connect(_on_combo_changed)
 		_edits = player.edits
+		player.dimension_selector.connect(_on_dimension_selector)
 		_edits.edit_failed.connect(func(_edit: RealityEdit, reason: String) -> void: show_alert(reason))
 	Trust.trust_changed.connect(_on_trust_changed)
 	Dimension.style_changed.connect(_on_style_changed)
@@ -104,6 +107,31 @@ func _on_style_changed(style: RealityStyle) -> void:
 	queue_redraw()
 
 
+func _on_dimension_selector(open: bool, choice: int) -> void:
+	_selector_open = open
+	_selector_choice = choice
+	queue_redraw()
+
+
+func _draw_selector() -> void:
+	var center := size * 0.5
+	var count := Dimension.layer_count()
+	draw_circle(center, 270.0, Color(0.03, 0.04, 0.06, 0.6))
+	for i in count:
+		var angle := TAU * i / count
+		var slot_center := center + Vector2(sin(angle), -cos(angle)) * 195.0
+		var chosen := i == _selector_choice
+		var extent := Vector2(210.0, 60.0) if chosen else Vector2(180.0, 50.0)
+		var accent := Color(0.95, 0.2, 0.85) if chosen else MUTED
+		_draw_panel(slot_center - extent * 0.5, extent, accent)
+		var label := "%d  %s" % [i + 1, Dimension.layer_name(i)]
+		if i == Dimension.layer:
+			label += "  •"
+		draw_string(_font, slot_center - Vector2(extent.x * 0.5, -9.0), label,
+				HORIZONTAL_ALIGNMENT_CENTER, extent.x, 26 if chosen else 21, WHITE if chosen else MUTED)
+	draw_string(_font, center + Vector2(-150.0, 8.0), "ESTALO", HORIZONTAL_ALIGNMENT_CENTER, 300.0, 30, WHITE)
+
+
 func show_alert(text: String) -> void:
 	_alert = text
 	if _alert_tween:
@@ -129,6 +157,8 @@ func _draw() -> void:
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
 	_draw_edits(Vector2(size.x - MARGIN - 3.0 * 118.0, size.y - MARGIN - 64.0))
+	if _selector_open:
+		_draw_selector()
 	if not _alert.is_empty():
 		var alert_origin := Vector2(size.x * 0.5 - 220.0, MARGIN + 40.0)
 		_draw_panel(alert_origin, Vector2(440.0, 56.0), Color(0.95, 0.2, 0.85))

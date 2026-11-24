@@ -8,6 +8,7 @@ signal dash_ended
 signal attack_hit(attack: AttackData, target: Hurtbox)
 signal combo_changed(count: int)
 signal prescience_dodged(perfect: bool)
+signal dimension_selector(open: bool, choice: int)
 
 @export var flash_material: Material
 @export var stats: MovementStats
@@ -25,6 +26,9 @@ var damage_multiplier: float = 1.0
 var current_attack_has_hit: bool = false
 
 const DRAG_WINDOW: float = 0.6
+const SHIFT_HOLD_TIME: float = 0.2
+const SELECTOR_SLOWMO: float = 0.2
+const SHIFT_RETRY_TIME: float = 0.2
 
 var is_invulnerable: bool:
 	get:
@@ -55,6 +59,12 @@ var _prescience_left: float = 0.0
 var _counter_left: float = 0.0
 # Vítimas recentes do combo: PlaneLock -> instante (_clock) do último acerto.
 var _recent_victims: Dictionary = {}
+var selecting_dimension: bool = false
+var selector_choice: int = 0
+var _last_2d_layer: int = 1
+var _shift_pressed_usec: int = -1
+var _pending_shift: int = -1
+var _pending_shift_left: float = 0.0
 var _echo: EchoEdit
 var _echo_left: float = 0.0
 
@@ -120,8 +130,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			_attacks.buffer_input(action)
 			return
+	if selecting_dimension and event is InputEventKey and event.pressed:
+		var number := (event as InputEventKey).physical_keycode - KEY_1
+		if number >= 0 and number < Dimension.layer_count():
+			_set_selector_choice(number)
+			get_viewport().set_input_as_handled()
+			return
 	if _attacks.is_attacking():
-		for action: StringName in [&"dimension_shift", &"dash", &"jump"]:
+		for action: StringName in [&"dash", &"jump"]:
 			if event.is_action_pressed(action):
 				_attacks.buffer_input(action)
 				return
@@ -203,6 +219,53 @@ func _set_ghost_alpha(alpha: float, ghost: Node) -> void:
 
 func _on_layer_changed(new_layer: int, _previous_layer: int) -> void:
 	_hurtbox.layer = new_layer
+	if new_layer != 0:
+		_last_2d_layer = new_layer
+
+
+# Estalo: toque rápido alterna entre o Real e a última dimensão 2D (no 2D, toque
+# sempre volta ao Real). Segurar abre o seletor em câmera lenta; soltar confirma.
+# Devolve a camada pedida neste frame, ou -1.
+func _read_shift_input() -> int:
+	var now := Time.get_ticks_usec()
+	if Input.is_action_just_pressed("dimension_shift"):
+		_shift_pressed_usec = now
+	if _shift_pressed_usec >= 0 and not selecting_dimension \
+			and Input.is_action_pressed("dimension_shift") \
+			and (now - _shift_pressed_usec) / 1_000_000.0 >= SHIFT_HOLD_TIME:
+		_open_selector()
+	if selecting_dimension:
+		var pick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if pick.length() > 0.6:
+			var count := Dimension.layer_count()
+			var angle := fposmod(atan2(pick.x, -pick.y), TAU)
+			_set_selector_choice(roundi(angle / (TAU / count)) % count)
+	if _shift_pressed_usec >= 0 and not Input.is_action_pressed("dimension_shift"):
+		_shift_pressed_usec = -1
+		if selecting_dimension:
+			_close_selector()
+			return selector_choice
+		return 0 if Dimension.layer != 0 else _last_2d_layer
+	return -1
+
+
+func _open_selector() -> void:
+	selecting_dimension = true
+	selector_choice = _last_2d_layer if Dimension.layer == 0 else 0
+	TimeControl.set_slowmo(SELECTOR_SLOWMO)
+	dimension_selector.emit(true, selector_choice)
+
+
+func _close_selector() -> void:
+	selecting_dimension = false
+	TimeControl.clear_slowmo()
+	dimension_selector.emit(false, selector_choice)
+
+
+func _set_selector_choice(choice: int) -> void:
+	if choice != selector_choice:
+		selector_choice = choice
+		dimension_selector.emit(true, selector_choice)
 
 
 # Dimension Cancel: durante um combo, quem levou golpe do herói há pouco e ainda
@@ -289,6 +352,10 @@ func _on_hit_received(hit: HitData) -> void:
 
 func _on_died() -> void:
 	_attacks.cancel()
+	if selecting_dimension:
+		_close_selector()
+	_shift_pressed_usec = -1
+	_pending_shift = -1
 	hide()
 	await get_tree().create_timer(1.0).timeout
 	global_position = _spawn
@@ -337,6 +404,14 @@ func _physics_process(delta: float) -> void:
 		_counter_left = maxf(0.0, _counter_left - delta)
 		if _counter_left == 0.0:
 			_apply_damage_multiplier()
+	var shift_target := _read_shift_input()
+	if shift_target >= 0:
+		_pending_shift = shift_target
+		_pending_shift_left = SHIFT_RETRY_TIME
+	elif _pending_shift >= 0:
+		_pending_shift_left = maxf(0.0, _pending_shift_left - delta)
+		if _pending_shift_left == 0.0:
+			_pending_shift = -1
 	if _hitstun_left > 0.0:
 		_hitstun_left = maxf(0.0, _hitstun_left - delta)
 		velocity.y -= stats.gravity * delta
@@ -344,15 +419,18 @@ func _physics_process(delta: float) -> void:
 		_slide(was_grounded)
 		return
 	var grounded := is_on_floor()
-	var shift_input := Input.is_action_just_pressed("dimension_shift")
+	var shift_input := shift_target >= 0
 	var jump_input := Input.is_action_just_pressed("jump")
 	var dash_input := Input.is_action_just_pressed("dash")
 	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input, is_invulnerable)
 	var cancel_action := _attacks.cancel_action
 	var free_to_act := not _attacks.is_attacking()
-	if cancel_action == &"dimension_shift" or (free_to_act and shift_input):
-		if Dimension.request_shift(global_position, _rig.global_basis.x):
-			_attacks.consume_cancel(&"dimension_shift")
+	if _pending_shift >= 0 and (free_to_act or _attacks.can_cancel()):
+		var target := _pending_shift
+		_pending_shift = -1
+		if Dimension.request_shift_to(target, global_position, _rig.global_basis.x):
+			if _attacks.is_attacking():
+				_attacks.cancel()
 			_drag_victims()
 	if Input.is_action_just_pressed("edit_next"):
 		edits.cycle(1)
@@ -360,7 +438,7 @@ func _physics_process(delta: float) -> void:
 		edits.cycle(-1)
 	if Input.is_action_just_pressed("edit_cast") and (free_to_act or _attacks.can_cancel()):
 		edits.try_cast()
-	var direction := get_move_direction()
+	var direction := Vector3.ZERO if selecting_dimension else get_move_direction()
 	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
 	if jump_input and free_to_act:
 		_buffer_left = stats.jump_buffer_time

@@ -111,17 +111,24 @@ func project_to_plane(p: Vector3) -> Vector3:
 
 
 func request_shift(anchor: Vector3, view_right: Vector3) -> bool:
+	return request_shift_to((layer + 1) % maxi(layer_count(), 1), anchor, view_right)
+
+
+# Estalo para uma camada específica (seletor de dimensões). O plano 2D é
+# definido ao sair do Real; trocar entre camadas 2D mantém o mesmo plano.
+func request_shift_to(target_layer: int, anchor: Vector3, view_right: Vector3) -> bool:
 	var now := Time.get_ticks_usec()
-	if now < _next_shift_usec or layer_count() < 2:
+	target_layer = clampi(target_layer, 0, layer_count() - 1)
+	if now < _next_shift_usec or target_layer == layer:
 		return false
 	_next_shift_usec = now + roundi(stats.shift_cooldown * 1_000_000)
-	if not is_2d():
+	if not is_2d() and target_layer != 0:
 		if absf(view_right.x) >= absf(view_right.z):
 			plane_axis = Vector3.LEFT if view_right.x < 0.0 else Vector3.RIGHT
 		else:
 			plane_axis = Vector3.FORWARD if view_right.z < 0.0 else Vector3.BACK
 		plane_origin = anchor
-	_set_layer((layer + 1) % layer_count())
+	_set_layer(target_layer)
 	_play_feedback()
 	shift_performed.emit()
 	return true
