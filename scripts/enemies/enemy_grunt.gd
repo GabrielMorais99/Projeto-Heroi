@@ -17,6 +17,7 @@ static var _attackers: int = 0
 
 @onready var health: Health = $Health
 @onready var _plane: PlaneLock = $PlaneLock
+@onready var _edit: EditTarget = $EditTarget
 @onready var _attacks: AttackRunner = $AttackRunner
 @onready var _hurtbox: Hurtbox = $Hurtbox
 @onready var _hurtbox_collision: CollisionShape3D = $Hurtbox/CollisionShape3D
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
 	_plane.layer_changed.connect(_on_layer_changed)
+	_edit.released.connect(_on_edit_released)
 	Dimension.layer_changed.connect(_on_hero_layer_changed)
 	Trust.watch_enemy(defeated)
 
@@ -72,7 +74,7 @@ func _on_layer_changed(_layer: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD or delta <= 0.0:
+	if state == State.DEAD or delta <= 0.0 or _edit.frozen:
 		return
 	_state_left = maxf(0.0, _state_left - delta)
 	if _flash_left > 0.0:
@@ -124,10 +126,19 @@ func _physics_process(delta: float) -> void:
 		State.LAUNCHED:
 			pass
 
-	velocity.y -= stats.gravity * delta
+	if _edit.gravity_scale < 0.0 and state != State.LAUNCHED:
+		_set_state(State.LAUNCHED)
+	velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
 	velocity = _plane.constrain_velocity(velocity)
 	move_and_slide()
 	_plane.correct_drift()
+	var fall := _edit.consume_fall_damage()
+	if fall > 0.0:
+		_flash_left = 0.12
+		_body.material_override = flash_material
+		health.damage(fall)
+		if state != State.DEAD:
+			_set_state(State.KNOCKDOWN, stats.getup_time)
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
 
@@ -240,9 +251,24 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 			_set_knockdown_visual(true)
 
 
+func _on_edit_released(knockback: Vector3, hitstun: float) -> void:
+	if state == State.DEAD or knockback.is_zero_approx():
+		return
+	velocity = _plane.constrain_velocity(knockback)
+	if velocity.y > stats.knockdown_threshold_y:
+		_set_state(State.LAUNCHED)
+	else:
+		_set_state(State.HITSTUN, hitstun)
+
+
 func _on_hit_received(hit: HitData) -> void:
 	health.damage(hit.damage)
 	if state == State.DEAD:
+		return
+	if _edit.frozen:
+		_edit.store_hit(hit)
+		_flash_left = 0.08
+		_body.material_override = flash_material
 		return
 	velocity = _plane.constrain_velocity(hit.knockback_world)
 	if state == State.KNOCKDOWN:

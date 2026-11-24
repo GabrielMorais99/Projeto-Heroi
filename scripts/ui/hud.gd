@@ -22,6 +22,8 @@ const REASON_LABELS: Dictionary[StringName, String] = {
 	&"idle_shift": "Estalo",
 	&"prescience": "Presciência",
 	&"perfect_dodge": "Desvio perfeito",
+	&"edit": "Edição",
+	&"edit_combo": "Edição em combo",
 }
 const MARGIN: float = 28.0
 const ARC_START: float = -PI * 0.5
@@ -39,6 +41,7 @@ var _effect: float
 var _trust_tween: Tween
 var _style_tween: Tween
 var _alert: String
+var _edits: EditCaster
 var _alert_tween: Tween
 
 
@@ -50,6 +53,8 @@ func _ready() -> void:
 		_on_combo_changed(player.combo_count)
 		player.health.changed.connect(_on_health_changed)
 		player.combo_changed.connect(_on_combo_changed)
+		_edits = player.edits
+		_edits.edit_failed.connect(func(_edit: RealityEdit, reason: String) -> void: show_alert(reason))
 	Trust.trust_changed.connect(_on_trust_changed)
 	Dimension.style_changed.connect(_on_style_changed)
 	resized.connect(queue_redraw)
@@ -123,6 +128,7 @@ func _draw() -> void:
 	_draw_health(Vector2(MARGIN, MARGIN))
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
+	_draw_edits(Vector2(size.x - MARGIN - 3.0 * 118.0, size.y - MARGIN - 64.0))
 	if not _alert.is_empty():
 		var alert_origin := Vector2(size.x * 0.5 - 220.0, MARGIN + 40.0)
 		_draw_panel(alert_origin, Vector2(440.0, 56.0), Color(0.95, 0.2, 0.85))
@@ -196,6 +202,30 @@ func _draw_combat(origin: Vector2) -> void:
 		_draw_panel(style_origin, Vector2(236.0, 44.0), MUTED)
 		draw_string(_font, style_origin + Vector2(16.0, 29.0), _style,
 				HORIZONTAL_ALIGNMENT_RIGHT, 200, 21, WHITE)
+
+
+func _process(_delta: float) -> void:
+	if _edits:
+		queue_redraw()
+
+
+func _draw_edits(origin: Vector2) -> void:
+	if not _edits:
+		return
+	for i in _edits.slots.size():
+		var edit := _edits.slots[i]
+		var slot_origin := origin + Vector2(i * 118.0, 0.0)
+		var unlocked := _edits.is_unlocked(edit)
+		var accent := WHITE if i == _edits.selected else MUTED
+		_draw_panel(slot_origin, Vector2(110.0, 64.0), accent)
+		var text_color := WHITE if unlocked else MUTED
+		draw_string(_font, slot_origin + Vector2(0.0, 28.0), edit.display_name,
+				HORIZONTAL_ALIGNMENT_CENTER, 110.0, 19 if i == _edits.selected else 16, text_color)
+		draw_string(_font, slot_origin + Vector2(0.0, 48.0), "%d" % int(edit.trust_cost),
+				HORIZONTAL_ALIGNMENT_CENTER, 110.0, 13, MUTED)
+		var ratio := _edits.cooldown_ratio(edit)
+		if ratio > 0.0:
+			draw_rect(Rect2(slot_origin + Vector2(8.0, 56.0), Vector2(94.0 * ratio, 4.0)), MUTED)
 
 
 func _draw_panel(origin: Vector2, extent: Vector2, accent: Color) -> void:

@@ -33,6 +33,9 @@ extends Resource
 @export var counter_window: float = 0.5
 @export var counter_damage_multiplier: float = 1.25
 
+@export_group("Edições")
+@export var edit_in_combo_bonus: float = 2.0
+
 @export_group("Inatividade")
 @export var idle_delay: float = 6.0
 @export var idle_decay_per_second: float = 1.0

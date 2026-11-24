@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PauseEdit" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/pause_edit.gd" id="1"]
+[ext_resource type="Resource" path="res://data/world/styles/silhouette.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+style = ExtResource("2")
+id = &"pause"
+display_name = "Pausa"
+min_tier = 1
+trust_cost = 10.0
+cooldown = 6.0
+style_duration = 1.0
+radius = 10.0
+duration = 1.2

@@ -18,6 +18,7 @@ signal prescience_dodged(perfect: bool)
 @onready var _body: MeshInstance3D = $Visual/Body
 @onready var _rig: CameraRig = $CameraRig
 @onready var _attacks: AttackRunner = $AttackRunner
+@onready var edits: EditCaster = $EditCaster
 
 var combo_count: int = 0
 var damage_multiplier: float = 1.0
@@ -54,6 +55,8 @@ var _prescience_left: float = 0.0
 var _counter_left: float = 0.0
 # Vítimas recentes do combo: PlaneLock -> instante (_clock) do último acerto.
 var _recent_victims: Dictionary = {}
+var _echo: EchoEdit
+var _echo_left: float = 0.0
 
 
 func _ready() -> void:
@@ -170,6 +173,10 @@ func _prescience_dodge(hit: HitData, perfect: bool) -> void:
 
 
 func _spawn_afterimage() -> void:
+	_spawn_afterimage_at(_visual.global_transform, 0.45, 0.3)
+
+
+func _spawn_afterimage_at(where: Transform3D, start_alpha: float, duration: float) -> Node3D:
 	var ghost := _visual.duplicate(0) as Node3D
 	for child in ghost.find_children("*", "Area3D", true, false):
 		child.free()
@@ -178,12 +185,13 @@ func _spawn_afterimage() -> void:
 		ghost_body.material_override = null
 		ghost_body.scale = Vector3.ONE
 	get_parent().add_child(ghost)
-	ghost.global_transform = _visual.global_transform
+	ghost.global_transform = where
 	ghost.reset_physics_interpolation()
-	_set_ghost_alpha(0.45, ghost)
+	_set_ghost_alpha(start_alpha, ghost)
 	var fade := ghost.create_tween()
-	fade.tween_method(_set_ghost_alpha.bind(ghost), 0.45, 1.0, 0.3)
+	fade.tween_method(_set_ghost_alpha.bind(ghost), start_alpha, 1.0, duration)
 	fade.tween_callback(ghost.queue_free)
+	return ghost
 
 
 func _set_ghost_alpha(alpha: float, ghost: Node) -> void:
@@ -210,6 +218,56 @@ func _drag_victims() -> void:
 			if stunned and _clock - float(_recent_victims[key]) <= DRAG_WINDOW:
 				victim.drag_to(Dimension.layer)
 	_recent_victims.clear()
+
+
+func arm_echo(edit: EchoEdit) -> void:
+	_echo = edit
+	_echo_left = edit.window
+
+
+# Eco: repete o golpe no lugar e na orientação em que ele acertou, com parte do dano.
+func _play_echo(edit: EchoEdit, attack: AttackData, where: Transform3D, layer: int) -> void:
+	var ghost := _spawn_afterimage_at(where, 0.35, edit.delay + 0.25)
+	await get_tree().create_timer(edit.delay, false).timeout
+	if not is_inside_tree() or Dimension.layer != layer:
+		return
+	var area := Area3D.new()
+	area.collision_layer = 0
+	area.collision_mask = _attacks.target_mask
+	area.monitorable = false
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = attack.hitbox_size
+	shape.shape = box
+	area.add_child(shape)
+	get_parent().add_child(area)
+	area.global_transform = where
+	area.position += where.basis * Vector3(attack.hitbox_offset.x, attack.hitbox_offset.y, -attack.hitbox_offset.z)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var landed := false
+	for found: Area3D in area.get_overlapping_areas():
+		var target := found as Hurtbox
+		if not target or is_ancestor_of(target):
+			continue
+		var hit := HitData.new()
+		hit.attack = attack
+		hit.attacker = self
+		hit.layer = layer
+		hit.damage = attack.damage * edit.damage_ratio * damage_multiplier
+		hit.hitstun = attack.hitstun_frames / 60.0
+		var push := attack.knockback
+		hit.knockback_world = where.basis * Vector3(push.x, push.y, -push.z)
+		if target.receive_hit(hit):
+			landed = true
+	area.queue_free()
+	if is_instance_valid(ghost):
+		ghost.scale = Vector3.ONE * 1.08
+	if landed:
+		combo_count += 1
+		_combo_left = Trust.rules.combo_timeout
+		combo_changed.emit(combo_count)
+		TimeControl.hitstop(attack.hitstop_frames / 60.0)
 
 
 func _apply_damage_multiplier() -> void:
@@ -240,6 +298,8 @@ func _on_died() -> void:
 	_prescience_left = 0.0
 	_counter_left = 0.0
 	_recent_victims.clear()
+	_echo = null
+	_echo_left = 0.0
 	_apply_damage_multiplier()
 	_hitstun_left = 0.0
 	_flash_left = 0.0
@@ -267,6 +327,10 @@ func _physics_process(delta: float) -> void:
 		if _flash_left == 0.0:
 			_body.material_override = null
 	_clock += delta
+	if _echo_left > 0.0:
+		_echo_left = maxf(0.0, _echo_left - delta)
+		if _echo_left == 0.0:
+			_echo = null
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
 	_prescience_left = maxf(0.0, _prescience_left - delta)
 	if _counter_left > 0.0:
@@ -290,6 +354,12 @@ func _physics_process(delta: float) -> void:
 		if Dimension.request_shift(global_position, _rig.global_basis.x):
 			_attacks.consume_cancel(&"dimension_shift")
 			_drag_victims()
+	if Input.is_action_just_pressed("edit_next"):
+		edits.cycle(1)
+	if Input.is_action_just_pressed("edit_prev"):
+		edits.cycle(-1)
+	if Input.is_action_just_pressed("edit_cast") and (free_to_act or _attacks.can_cancel()):
+		edits.try_cast()
 	var direction := get_move_direction()
 	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
 	if jump_input and free_to_act:
@@ -398,6 +468,11 @@ func _on_attack_started(_attack: AttackData) -> void:
 
 func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
 	current_attack_has_hit = true
+	if _echo and _echo_left > 0.0:
+		var echo := _echo
+		_echo = null
+		_echo_left = 0.0
+		_play_echo(echo, attack, _visual.global_transform, Dimension.layer)
 	var victim := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
 	if victim:
 		_recent_victims[victim] = _clock

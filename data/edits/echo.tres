@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EchoEdit" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/echo_edit.gd" id="1"]
+[ext_resource type="Resource" path="res://data/world/styles/scribble.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+style = ExtResource("2")
+id = &"echo"
+display_name = "Eco"
+min_tier = 1
+trust_cost = 8.0
+cooldown = 4.0
+style_duration = 0.6
+window = 3.0
+delay = 0.35
+damage_ratio = 0.6

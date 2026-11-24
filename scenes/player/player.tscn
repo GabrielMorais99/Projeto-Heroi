@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/combat/attack_runner.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/edits/edit_caster.gd" id="8"]
+[ext_resource type="Resource" path="res://data/edits/pause.tres" id="9"]
+[ext_resource type="Resource" path="res://data/edits/invert.tres" id="10"]
+[ext_resource type="Resource" path="res://data/edits/echo.tres" id="11"]
 
 [sub_resource type="StandardMaterial3D" id="DamageMaterial"]
 shading_mode = 0
@@ -42,6 +46,10 @@ flash_material = SubResource("DamageMaterial")
 script = ExtResource("5")
 facing_node = NodePath("../Visual")
 target_mask = 2
+
+[node name="EditCaster" type="Node" parent="."]
+script = ExtResource("8")
+slots = Array[Resource]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("7")

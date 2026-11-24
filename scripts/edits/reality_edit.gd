@@ -1,0 +1,28 @@
+class_name RealityEdit
+extends Resource
+
+# Edição de Realidade (GDD 4.2): dados + comportamento na subclasse.
+# Custos, tier mínimo e estilo vêm daqui; o EditCaster valida e chama execute().
+
+@export var id: StringName
+@export var display_name: String
+@export_range(0, 4) var min_tier: int = 1
+@export var trust_cost: float = 10.0
+@export var cooldown: float = 6.0
+@export var style: RealityStyle
+@export var style_duration: float = 1.0
+
+
+func execute(_caster: PlayerController) -> void:
+	pass
+
+
+# Alvos válidos: na mesma camada do herói e dentro do raio.
+func targets_in_radius(caster: PlayerController, radius: float) -> Array[EditTarget]:
+	var found: Array[EditTarget] = []
+	for node: Node in caster.get_tree().get_nodes_in_group(&"edit_targets"):
+		var target := node as EditTarget
+		if target and target.is_valid_target() \
+				and target.body.global_position.distance_to(caster.global_position) <= radius:
+			found.append(target)
+	return found

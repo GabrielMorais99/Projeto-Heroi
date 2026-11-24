@@ -51,7 +51,7 @@ jump={
 }
 dash={
 "deadzone": 0.2,
-"events": [Object(InputEventKey,"physical_keycode":4194325,"location":1), Object(InputEventJoypadButton,"device":-1,"button_index":1), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+"events": [Object(InputEventKey,"physical_keycode":4194325,"location":1), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
 }
 cam_left={
 "deadzone": 0.2,
@@ -104,6 +104,18 @@ debug_style_5={
 debug_style_6={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":4194337,"location":0)]
+}
+edit_cast={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":69,"location":0), Object(InputEventJoypadButton,"device":-1,"button_index":10)]
+}
+edit_next={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82,"location":0), Object(InputEventJoypadButton,"device":-1,"button_index":14)]
+}
+edit_prev={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":70,"location":0), Object(InputEventJoypadButton,"device":-1,"button_index":13)]
 }
 
 [layer_names]

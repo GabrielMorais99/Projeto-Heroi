@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/edits/edit_target.gd" id="edit_target"]
 [ext_resource type="Script" path="res://scripts/enemies/enemy_grunt.gd" id="grunt"]
 [ext_resource type="Resource" path="res://data/enemies/grunt_stats.tres" id="stats"]
 [ext_resource type="Script" path="res://scripts/combat/attack_runner.gd" id="runner"]
@@ -80,3 +81,6 @@ script = ExtResource("runner")
 facing_node = NodePath("../Visual")
 target_mask = 4
 show_hitboxes = false
+
+[node name="EditTarget" type="Node" parent="."]
+script = ExtResource("edit_target")
