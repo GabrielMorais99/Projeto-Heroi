@@ -20,6 +20,8 @@ const REASON_LABELS: Dictionary[StringName, String] = {
 	&"damage": "Dano recebido",
 	&"idle": "Inatividade",
 	&"idle_shift": "Estalo",
+	&"prescience": "Presciência",
+	&"perfect_dodge": "Desvio perfeito",
 }
 const MARGIN: float = 28.0
 const ARC_START: float = -PI * 0.5

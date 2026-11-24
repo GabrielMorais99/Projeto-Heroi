@@ -31,6 +31,22 @@ Um herói cujo poder é praticamente ilimitado — ele **reescreve a realidade**
 - Trocar de modo **no meio do combo** = técnica de cancelamento (Dimension Cancel), custa confiança, dá dano/hitstun bônus.
 - Implementação: **um único mundo 3D**. O "2D" é câmera ortográfica + travamento de eixo + troca de shader + animação stepped. Nunca dois jogos separados.
 
+#### Dimensões como camadas (v0.2)
+O herói não "muda a câmera": ele **entra em outra dimensão**. O mundo tem várias camadas sobrepostas no mesmo espaço:
+- **Real** (3D, render limpo) e várias **dimensões 2D**, cada uma com seu Estilo de Realidade (Neon, Mangá, Pop, Silhueta, Rabisco…).
+- Cada personagem pertence a **uma** dimensão. **Golpes só conectam entre quem está na mesma dimensão.** Quem está em outra camada aparece como "fantasma" (desbotado, translúcido) e não toca nem é tocado.
+- O **Estalo** leva o herói para a próxima dimensão do ciclo. Capangas comuns vivem só na Real: entrar numa dimensão 2D deixa o herói **fora do alcance** deles.
+- **Arrastar (Dimension Cancel):** estalar durante um combo que acertou leva junto as vítimas em hitstun. O juggle continua a sós, na dimensão nova.
+- **Intrusos:** inimigos especiais (e chefes) têm uma **dimensão-lar** e só conseguem entrar nela. Se o herói estiver lá, o Intruso "rasga" a tela e entra depois de um aviso (~1 s). Fugir para outra dimensão é a resposta, e é aí que a luta vira um jogo de posicionamento entre camadas.
+- **Limite natural:** se esconder não gera acertos. Sem acertos a Confiança decai, e com Confiança baixa o herói perde a Presciência (abaixo).
+
+#### Presciência (desvio automático)
+O herói é o nº 1 porque **vê o golpe antes de acontecer**: quase nada o acerta.
+- Com Confiança no **tier 1 ou maior**, todo golpe que o acertaria é **desviado automaticamente**: passo lateral instantâneo deixando uma imagem residual, com um micro-slowmo. Cada desvio automático custa Confiança (padrão −3).
+- **Desvio perfeito:** apertar dash até ~0,15 s antes do impacto desvia **sem custo**, ganha Confiança (+4) e abre uma janela de contra-ataque (0,5 s com dano +25%).
+- No **tier 0** a Presciência apaga e os golpes acertam normalmente. Perder a confiança do público tira literalmente o poder dele.
+- Fantasia: o jogador se sente intocável, e o desafio é **manter a Confiança** (variedade, estilo, não se esconder) para continuar intocável.
+
 #### Estilos de Realidade (efeitos dimensionais)
 O estalo não muda só a câmera: muda a **linguagem visual inteira** da tela, como se o herói reescrevesse o "meio" em que a cena é desenhada. Cada estilo é um filtro de tela (pós-processo) definido em dados, e o jogo alterna entre eles nos estalos e nas Edições de Realidade:
 

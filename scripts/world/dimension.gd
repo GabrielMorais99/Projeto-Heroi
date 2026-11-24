@@ -2,7 +2,12 @@ extends Node
 
 enum Mode { THREE_D, TWO_D }
 
+# Dimensões são camadas sobrepostas no mesmo mundo 3D (GDD 4.1, ADR-004).
+# Camada 0 = Real (3D); camadas 1..N = dimensões 2D, cada uma com o estilo
+# styles_2d[i - 1]. `layer` é a camada onde o herói está; golpes só conectam
+# entre quem está na mesma camada (ver Hurtbox.layer).
 signal dimension_changed(new_mode: Mode)
+signal layer_changed(new_layer: int, previous_layer: int)
 signal style_changed(style: RealityStyle)
 signal shift_performed
 
@@ -16,12 +21,12 @@ const DEBUG_STYLES: Dictionary[StringName, RealityStyle] = {
 }
 
 var mode: Mode = Mode.THREE_D
+var layer: int = 0
 var stats: DimensionStats = preload("res://data/world/default_dimension_stats.tres")
 var plane_axis: Vector3 = Vector3.RIGHT
 var plane_origin: Vector3 = Vector3.ZERO
 var current_style: RealityStyle
 
-var _next_style_index: int = 0
 var _next_shift_usec: int = 0
 var _filter: ColorRect
 var _flash: ColorRect
@@ -76,6 +81,29 @@ func is_2d() -> bool:
 	return mode == Mode.TWO_D
 
 
+func layer_count() -> int:
+	return 1 + (stats.style_set.styles_2d.size() if stats.style_set else 0)
+
+
+func layer_mode(target_layer: int) -> Mode:
+	return Mode.THREE_D if target_layer == 0 else Mode.TWO_D
+
+
+func layer_style(target_layer: int) -> RealityStyle:
+	if not stats.style_set:
+		return null
+	if target_layer == 0:
+		return stats.style_set.style_3d
+	return stats.style_set.styles_2d[(target_layer - 1) % stats.style_set.styles_2d.size()]
+
+
+func layer_name(target_layer: int) -> String:
+	var style := layer_style(target_layer)
+	if target_layer == 0 or style == null:
+		return "Real"
+	return style.display_name
+
+
 func project_to_plane(p: Vector3) -> Vector3:
 	var on_axis := plane_origin + plane_axis * (p - plane_origin).dot(plane_axis)
 	on_axis.y = p.y
@@ -84,7 +112,7 @@ func project_to_plane(p: Vector3) -> Vector3:
 
 func request_shift(anchor: Vector3, view_right: Vector3) -> bool:
 	var now := Time.get_ticks_usec()
-	if now < _next_shift_usec:
+	if now < _next_shift_usec or layer_count() < 2:
 		return false
 	_next_shift_usec = now + roundi(stats.shift_cooldown * 1_000_000)
 	if not is_2d():
@@ -93,31 +121,34 @@ func request_shift(anchor: Vector3, view_right: Vector3) -> bool:
 		else:
 			plane_axis = Vector3.FORWARD if view_right.z < 0.0 else Vector3.BACK
 		plane_origin = anchor
-	_apply_mode(Mode.THREE_D if is_2d() else Mode.TWO_D)
+	_set_layer((layer + 1) % layer_count())
 	_play_feedback()
-	dimension_changed.emit(mode)
 	shift_performed.emit()
 	return true
 
 
 func force_mode(new_mode: Mode) -> void:
-	if mode == new_mode:
-		return
-	_apply_mode(new_mode)
-	dimension_changed.emit(mode)
+	if new_mode == Mode.THREE_D:
+		force_layer(0)
+	elif not is_2d():
+		force_layer(1)
 
 
-func _apply_mode(new_mode: Mode) -> void:
-	mode = new_mode
-	if mode == Mode.THREE_D:
-		set_style(stats.style_set.style_3d if stats.style_set else null)
-	elif stats.style_set and not stats.style_set.styles_2d.is_empty():
-		var styles := stats.style_set.styles_2d
-		var index := _next_style_index % styles.size()
-		_next_style_index = (index + 1) % styles.size()
-		set_style(styles[index])
-	else:
-		set_style(null)
+func force_layer(new_layer: int) -> void:
+	new_layer = clampi(new_layer, 0, layer_count() - 1)
+	if new_layer != layer:
+		_set_layer(new_layer)
+
+
+func _set_layer(new_layer: int) -> void:
+	var previous_layer := layer
+	var previous_mode := mode
+	layer = new_layer
+	mode = layer_mode(new_layer)
+	set_style(layer_style(new_layer))
+	if mode != previous_mode:
+		dimension_changed.emit(mode)
+	layer_changed.emit(layer, previous_layer)
 
 
 func _play_feedback() -> void:

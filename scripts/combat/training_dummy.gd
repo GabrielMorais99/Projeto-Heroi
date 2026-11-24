@@ -20,6 +20,10 @@ func _ready() -> void:
 	_hurtbox.hit_received.connect(_on_hit_received)
 
 
+func is_stunned() -> bool:
+	return _hitstun_left > 0.0 or not is_on_floor()
+
+
 func _on_hit_received(hit: HitData) -> void:
 	velocity = hit.knockback_world
 	_hitstun_left = hit.hitstun

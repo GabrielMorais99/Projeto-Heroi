@@ -195,15 +195,24 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 	var target := area as Hurtbox
 	if source != _hitbox or not target or _hit_targets.has(target) or _actor.is_ancestor_of(target):
 		return
+	var own_layer := get_layer()
+	if target.layer != own_layer:
+		return
 	_hit_targets[target] = true
 	var hit := HitData.new()
 	hit.attack = current_attack
 	hit.attacker = _actor
 	hit.damage = current_attack.damage * damage_multiplier
 	hit.hitstun = current_attack.hitstun_frames / FRAMES_PER_SECOND
+	hit.layer = own_layer
 	hit.knockback_world = facing_node.global_basis * _visual_vector(current_attack.knockback)
 	if target.receive_hit(hit):
 		attack_hit.emit(hit.attack, target)
+
+
+func get_layer() -> int:
+	var own := _actor.get_node_or_null(^"Hurtbox") as Hurtbox
+	return own.layer if own else Dimension.layer
 
 
 func _visual_vector(value: Vector3) -> Vector3:

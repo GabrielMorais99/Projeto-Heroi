@@ -43,21 +43,29 @@ func _ready() -> void:
 	_hurtbox.accepts_hit = _can_receive_hit
 	_hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
-	Dimension.dimension_changed.connect(_on_dimension_changed)
+	_plane.layer_changed.connect(_on_layer_changed)
+	Dimension.layer_changed.connect(_on_hero_layer_changed)
 	Trust.watch_enemy(defeated)
 
 
+func is_stunned() -> bool:
+	return state in [State.HITSTUN, State.LAUNCHED, State.KNOCKDOWN]
+
+
 func _can_receive_hit() -> bool:
-	return state != State.DEAD and (not Dimension.is_2d() or _plane.on_plane)
+	return state != State.DEAD
 
 
-func _on_dimension_changed(mode: Dimension.Mode) -> void:
-	if mode != Dimension.Mode.TWO_D:
-		return
-	if not _plane.on_plane:
-		if state in [State.CHASE, State.WINDUP, State.ATTACK]:
-			_set_state(State.IDLE)
-	elif is_instance_valid(_player):
+# O herói saiu da camada deste capanga: ele perde o alvo (não enxerga outras dimensões).
+func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
+	if not _plane.is_with_hero() and state in [State.CHASE, State.WINDUP, State.ATTACK]:
+		_attacks.cancel()
+		_clear_windup()
+		_set_state(State.IDLE)
+
+
+func _on_layer_changed(_layer: int) -> void:
+	if _plane.on_plane and is_instance_valid(_player):
 		var side := (_player.global_position - global_position).dot(Dimension.plane_axis)
 		if not is_zero_approx(side):
 			_face(Dimension.plane_axis * signf(side))
@@ -76,7 +84,7 @@ func _physics_process(delta: float) -> void:
 		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
 	var offset := Vector3.ZERO
 	var engaged := false
-	if _player and not _player.health.is_dead() and _can_receive_hit():
+	if _player and not _player.health.is_dead() and _can_receive_hit() and _plane.is_with_hero():
 		offset = _plane.constrain_velocity(_player.global_position - global_position)
 		engaged = offset.length() <= stats.aggro_range
 	if not engaged and state in [State.CHASE, State.WINDUP, State.ATTACK]:
@@ -162,15 +170,18 @@ func _steer_toward_direction(direction: Vector3, delta: float) -> void:
 		var enemy := node as Node3D
 		if not enemy or enemy == self:
 			continue
+		var other_plane := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+		if other_plane and other_plane.layer != _plane.layer:
+			continue
 		var away := global_position - enemy.global_position
 		var distance := away.length()
 		if distance >= SEPARATION_RADIUS:
 			continue
 		away.y = 0.0
-		if Dimension.is_2d():
+		if _plane.on_plane:
 			away = Dimension.plane_axis * away.dot(Dimension.plane_axis)
 		if away.is_zero_approx():
-			var axis := Dimension.plane_axis if Dimension.is_2d() else Vector3.RIGHT
+			var axis := Dimension.plane_axis if _plane.on_plane else Vector3.RIGHT
 			away = axis if get_instance_id() < enemy.get_instance_id() else -axis
 		separation += away.normalized() * (1.0 - distance / SEPARATION_RADIUS)
 	_steer((direction + separation) * stats.move_speed, delta)

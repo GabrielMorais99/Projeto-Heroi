@@ -7,6 +7,7 @@ signal dashed
 signal dash_ended
 signal attack_hit(attack: AttackData, target: Hurtbox)
 signal combo_changed(count: int)
+signal prescience_dodged(perfect: bool)
 
 @export var flash_material: Material
 @export var stats: MovementStats
@@ -21,6 +22,8 @@ signal combo_changed(count: int)
 var combo_count: int = 0
 var damage_multiplier: float = 1.0
 var current_attack_has_hit: bool = false
+
+const DRAG_WINDOW: float = 0.6
 
 var is_invulnerable: bool:
 	get:
@@ -43,6 +46,14 @@ var _hitstun_left: float = 0.0
 var _flash_left: float = 0.0
 var _combo_left: float = 0.0
 var _previous_health: float
+var _tier_multiplier: float = 1.0
+# Relógio em tempo de jogo (respeita hitstop/time_scale) para as janelas curtas.
+var _clock: float = 0.0
+var _dash_started_at: float = -INF
+var _prescience_left: float = 0.0
+var _counter_left: float = 0.0
+# Vítimas recentes do combo: PlaneLock -> instante (_clock) do último acerto.
+var _recent_victims: Dictionary = {}
 
 
 func _ready() -> void:
@@ -61,6 +72,8 @@ func _ready() -> void:
 	Trust.tier_changed.connect(_on_trust_tier_changed)
 	_on_trust_tier_changed(Trust.get_tier())
 	Dimension.dimension_changed.connect(_on_dimension_changed)
+	Dimension.layer_changed.connect(_on_layer_changed)
+	_hurtbox.layer = Dimension.layer
 	if Dimension.is_2d():
 		_on_dimension_changed(Dimension.mode)
 	_rig.setup(self, stats)
@@ -111,8 +124,98 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 
-func _can_receive_hit() -> bool:
-	return not is_invulnerable and not health.is_dead()
+# Presciência (GDD 4.1): decide se o golpe conecta. Dash recém-iniciado = desvio
+# perfeito; Confiança no tier mínimo = desvio automático com custo; senão, acerta.
+func _can_receive_hit(hit: HitData) -> bool:
+	if health.is_dead() or _prescience_left > 0.0:
+		return false
+	var rules := Trust.rules
+	if is_invulnerable:
+		if _clock - _dash_started_at <= rules.perfect_dodge_window:
+			_prescience_dodge(hit, true)
+		return false
+	if Trust.get_tier() >= rules.prescience_min_tier:
+		_prescience_dodge(hit, false)
+		return false
+	return true
+
+
+func _prescience_dodge(hit: HitData, perfect: bool) -> void:
+	var rules := Trust.rules
+	_prescience_left = rules.prescience_invulnerability
+	_spawn_afterimage()
+	if perfect:
+		_counter_left = rules.counter_window
+		_apply_damage_multiplier()
+		Trust.add(rules.perfect_dodge_bonus, &"perfect_dodge")
+	else:
+		var away := global_position - hit.attacker.global_position
+		away.y = 0.0
+		var step: Vector3
+		if Dimension.is_2d():
+			var side := signf(away.dot(Dimension.plane_axis))
+			step = Dimension.plane_axis * (side if side != 0.0 else -signf(facing_direction.dot(Dimension.plane_axis)))
+		else:
+			var lateral := Vector3.UP.cross(away.normalized() if not away.is_zero_approx() else facing_direction)
+			if lateral.dot(get_move_direction()) < 0.0:
+				lateral = -lateral
+			step = (lateral + away.normalized() * 0.5).normalized()
+		move_and_collide(step * rules.prescience_step)
+		if Dimension.is_2d():
+			global_position = Dimension.project_to_plane(global_position)
+		reset_physics_interpolation()
+		Trust.add(-rules.prescience_cost, &"prescience")
+	TimeControl.hitstop(0.12, 0.25)
+	prescience_dodged.emit(perfect)
+
+
+func _spawn_afterimage() -> void:
+	var ghost := _visual.duplicate(0) as Node3D
+	for child in ghost.find_children("*", "Area3D", true, false):
+		child.free()
+	var ghost_body := ghost.get_node_or_null(^"Body") as GeometryInstance3D
+	if ghost_body:
+		ghost_body.material_override = null
+		ghost_body.scale = Vector3.ONE
+	get_parent().add_child(ghost)
+	ghost.global_transform = _visual.global_transform
+	ghost.reset_physics_interpolation()
+	_set_ghost_alpha(0.45, ghost)
+	var fade := ghost.create_tween()
+	fade.tween_method(_set_ghost_alpha.bind(ghost), 0.45, 1.0, 0.3)
+	fade.tween_callback(ghost.queue_free)
+
+
+func _set_ghost_alpha(alpha: float, ghost: Node) -> void:
+	for child in ghost.get_children():
+		if child is GeometryInstance3D:
+			(child as GeometryInstance3D).transparency = alpha
+		_set_ghost_alpha(alpha, child)
+
+
+func _on_layer_changed(new_layer: int, _previous_layer: int) -> void:
+	_hurtbox.layer = new_layer
+
+
+# Dimension Cancel: durante um combo, quem levou golpe do herói há pouco e ainda
+# está atordoado (hitstun/lançado/no chão) é arrastado para a camada nova.
+func _drag_victims() -> void:
+	if combo_count > 0:
+		for key: Variant in _recent_victims.keys():
+			if not is_instance_valid(key):
+				continue
+			var victim := key as PlaneLock
+			var body := victim.get_parent()
+			var stunned: bool = body.call(&"is_stunned") if body.has_method(&"is_stunned") else true
+			if stunned and _clock - float(_recent_victims[key]) <= DRAG_WINDOW:
+				victim.drag_to(Dimension.layer)
+	_recent_victims.clear()
+
+
+func _apply_damage_multiplier() -> void:
+	var counter := Trust.rules.counter_damage_multiplier if _counter_left > 0.0 else 1.0
+	damage_multiplier = _tier_multiplier * counter
+	_attacks.damage_multiplier = damage_multiplier
 
 
 func _on_hit_received(hit: HitData) -> void:
@@ -132,9 +235,12 @@ func _on_died() -> void:
 	await get_tree().create_timer(1.0).timeout
 	global_position = _spawn
 	reset_physics_interpolation()
-	if Dimension.is_2d():
-		Dimension.force_mode(Dimension.Mode.THREE_D)
+	Dimension.force_layer(0)
 	velocity = Vector3.ZERO
+	_prescience_left = 0.0
+	_counter_left = 0.0
+	_recent_victims.clear()
+	_apply_damage_multiplier()
 	_hitstun_left = 0.0
 	_flash_left = 0.0
 	_body.material_override = null
@@ -160,7 +266,13 @@ func _physics_process(delta: float) -> void:
 		_flash_left = maxf(0.0, _flash_left - delta)
 		if _flash_left == 0.0:
 			_body.material_override = null
+	_clock += delta
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
+	_prescience_left = maxf(0.0, _prescience_left - delta)
+	if _counter_left > 0.0:
+		_counter_left = maxf(0.0, _counter_left - delta)
+		if _counter_left == 0.0:
+			_apply_damage_multiplier()
 	if _hitstun_left > 0.0:
 		_hitstun_left = maxf(0.0, _hitstun_left - delta)
 		velocity.y -= stats.gravity * delta
@@ -177,6 +289,7 @@ func _physics_process(delta: float) -> void:
 	if cancel_action == &"dimension_shift" or (free_to_act and shift_input):
 		if Dimension.request_shift(global_position, _rig.global_basis.x):
 			_attacks.consume_cancel(&"dimension_shift")
+			_drag_victims()
 	var direction := get_move_direction()
 	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
 	if jump_input and free_to_act:
@@ -193,6 +306,7 @@ func _physics_process(delta: float) -> void:
 			var dash_facing := facing_direction if direction.is_zero_approx() else direction
 			_dash_direction = _constrain_velocity(dash_facing).normalized()
 			_dash_left = stats.dash_duration
+			_dash_started_at = _clock
 			_air_dash_used = not grounded
 			dashed.emit()
 
@@ -284,6 +398,9 @@ func _on_attack_started(_attack: AttackData) -> void:
 
 func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
 	current_attack_has_hit = true
+	var victim := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
+	if victim:
+		_recent_victims[victim] = _clock
 	combo_count += 1
 	_combo_left = Trust.rules.combo_timeout
 	combo_changed.emit(combo_count)
@@ -309,8 +426,8 @@ func _reset_combo() -> void:
 
 
 func _on_trust_tier_changed(tier: int) -> void:
-	damage_multiplier = Trust.rules.damage_by_tier[tier]
-	_attacks.damage_multiplier = damage_multiplier
+	_tier_multiplier = Trust.rules.damage_by_tier[tier]
+	_apply_damage_multiplier()
 
 
 func _face(direction: Vector3, delta: float) -> void:

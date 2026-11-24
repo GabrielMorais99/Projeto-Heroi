@@ -32,6 +32,7 @@ material = SubResource("NoseMaterial")
 size = Vector3(0.34, 0.2, 0.36)
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 0
 script = ExtResource("1")
 stats = ExtResource("2")
 move_set = ExtResource("4")

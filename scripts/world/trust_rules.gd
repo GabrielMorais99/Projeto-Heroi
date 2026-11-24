@@ -23,6 +23,16 @@ extends Resource
 @export var style_bonus: float = 2.0
 @export var shift_cost_idle: float = 2.0
 
+@export_group("Presciência")
+@export_range(0, 4) var prescience_min_tier: int = 1
+@export var prescience_cost: float = 3.0
+@export var prescience_invulnerability: float = 0.3
+@export var prescience_step: float = 1.6
+@export var perfect_dodge_window: float = 0.15
+@export var perfect_dodge_bonus: float = 4.0
+@export var counter_window: float = 0.5
+@export var counter_damage_multiplier: float = 1.25
+
 @export_group("Inatividade")
 @export var idle_delay: float = 6.0
 @export var idle_decay_per_second: float = 1.0
