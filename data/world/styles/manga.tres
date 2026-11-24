@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/manga.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"manga"
+display_name = "Mangá"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"shadow_limit": 0.25,
+&"paper_limit": 0.60,
+&"hatch_spacing": 8.0,
+&"edge_width": 2.0,
+&"edge_threshold": 0.19
+})
+tint_flash = Color(1, 1, 1, 1)

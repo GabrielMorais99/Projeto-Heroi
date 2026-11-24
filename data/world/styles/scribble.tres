@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/scribble.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"scribble"
+display_name = "Rabisco"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"jitter_px": 2.6,
+&"stroke_spacing": 7.0,
+&"edge_threshold": 0.15,
+&"chalk_color": Color(1, 0.94, 0.78, 1)
+})
+tint_flash = Color(1, 0.94, 0.78, 1)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="StyleSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/style_set.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="2"]
+[ext_resource type="Resource" path="res://data/world/styles/neon_flat.tres" id="neon_flat"]
+[ext_resource type="Resource" path="res://data/world/styles/manga.tres" id="manga"]
+[ext_resource type="Resource" path="res://data/world/styles/pop.tres" id="pop"]
+[ext_resource type="Resource" path="res://data/world/styles/silhouette.tres" id="silhouette"]
+[ext_resource type="Resource" path="res://data/world/styles/scribble.tres" id="scribble"]
+
+[resource]
+script = ExtResource("1")
+styles_2d = Array[ExtResource("2")]([ExtResource("neon_flat"), ExtResource("manga"), ExtResource("pop"), ExtResource("silhouette"), ExtResource("scribble")])

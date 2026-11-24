@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/pop.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"pop"
+display_name = "Pop"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"dot_spacing": 10.0,
+&"saturation": 1.8,
+&"edge_threshold": 0.22
+})
+tint_flash = Color(1, 0.43, 0.68, 1)

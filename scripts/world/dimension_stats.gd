@@ -17,6 +17,5 @@ extends Resource
 @export var camera_lead_2d: float = 1.5
 @export var follow_speed_2d: float = 10.0
 
-@export_group("Filtro de cor")
-@export_range(2, 256) var posterize_levels: int = 5
-@export var saturation_2d: float = 1.25
+@export_group("Estilos de realidade")
+@export var style_set: StyleSet

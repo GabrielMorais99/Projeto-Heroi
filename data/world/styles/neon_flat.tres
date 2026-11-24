@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/neon_flat.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"neon_flat"
+display_name = "Neon chapado"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"levels": 4,
+&"saturation": 1.4,
+&"edge_threshold": 0.07,
+&"color_a": Color(0.12, 0.05, 0.30, 1),
+&"color_b": Color(0.60, 0.15, 0.84, 1),
+&"color_c": Color(0.04, 0.83, 0.88, 1),
+&"color_d": Color(0.98, 0.97, 0.35, 1)
+})
+tint_flash = Color(0.29, 1, 0.94, 1)

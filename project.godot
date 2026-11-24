@@ -71,6 +71,30 @@ dimension_shift={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":81,"location":0), Object(InputEventJoypadButton,"device":-1,"button_index":3)]
 }
+debug_style_1={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194332,"location":0)]
+}
+debug_style_2={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194333,"location":0)]
+}
+debug_style_3={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194334,"location":0)]
+}
+debug_style_4={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194335,"location":0)]
+}
+debug_style_5={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194336,"location":0)]
+}
+debug_style_6={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194337,"location":0)]
+}
 
 [physics]
 
