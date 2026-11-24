@@ -1,0 +1,193 @@
+class_name AttackRunner
+extends Node
+
+signal attack_started(attack: AttackData)
+signal attack_hit(attack: AttackData, target: Hurtbox)
+signal attack_ended
+
+const FRAMES_PER_SECOND: float = 60.0
+const HURTBOX_LAYER: int = 2
+
+@export var show_hitboxes: bool = true
+
+@onready var _player: PlayerController = get_parent() as PlayerController
+@onready var _visual: Node3D = _player.get_node("Visual")
+
+var current_attack: AttackData
+var just_activated: bool = false
+var cancel_action: StringName
+var _elapsed: float = 0.0
+var _buffered_action: StringName
+var _buffer_left: float = 0.0
+var _air_route_used: bool = false
+var _hitbox: Area3D
+var _hit_targets: Dictionary[Hurtbox, bool] = {}
+
+
+func is_attacking() -> bool:
+	return current_attack != null
+
+
+func can_cancel() -> bool:
+	return current_attack != null and _reached_frame(current_attack.cancel_frame)
+
+
+func get_move_multiplier() -> float:
+	return current_attack.move_multiplier if current_attack else 1.0
+
+
+func get_lunge_speed() -> float:
+	if is_in_startup():
+		return current_attack.lunge_speed
+	return 0.0
+
+
+func is_in_startup() -> bool:
+	return current_attack != null and not _reached_frame(current_attack.startup_frames)
+
+
+func reset_air_route() -> void:
+	_air_route_used = false
+
+
+func buffer_input(action: StringName) -> void:
+	if _player.move_set:
+		_buffered_action = action
+		_buffer_left = _player.move_set.input_buffer_time
+
+
+func cancel() -> void:
+	_buffered_action = &""
+	if current_attack:
+		_finish_attack()
+
+
+func consume_cancel(action: StringName) -> void:
+	if _buffered_action == action:
+		_buffered_action = &""
+	cancel_action = &""
+	if current_attack:
+		_finish_attack()
+
+
+func preserve_attack_for_dash(duration: float) -> void:
+	if _buffered_action == &"attack_light" or _buffered_action == &"attack_heavy":
+		_buffer_left = maxf(_buffer_left, duration)
+
+
+func process_attack(delta: float, grounded: bool, defer_start: bool = false) -> void:
+	just_activated = false
+	cancel_action = &""
+	if current_attack:
+		_elapsed += delta
+		var end_frame := current_attack.startup_frames + current_attack.active_frames
+		if _reached_frame(end_frame + current_attack.recovery_frames):
+			_finish_attack()
+
+	if _buffered_action != &"":
+		if not current_attack or can_cancel():
+			match _buffered_action:
+				&"attack_light", &"attack_heavy":
+					if not current_attack and defer_start and not _player.is_invulnerable:
+						return
+					if not _player.is_invulnerable:
+						_try_buffered_attack(grounded)
+				_:
+					cancel_action = _buffered_action
+		_buffer_left -= delta
+		if _buffer_left < 0.0 and not is_zero_approx(_buffer_left):
+			_buffered_action = &""
+
+	if current_attack:
+		var active_end := current_attack.startup_frames + current_attack.active_frames
+		if _reached_frame(active_end):
+			_remove_hitbox()
+		elif _reached_frame(current_attack.startup_frames) and not _hitbox:
+			_create_hitbox()
+			just_activated = true
+
+
+func _try_buffered_attack(grounded: bool) -> void:
+	var light := _buffered_action == &"attack_light"
+	var next: AttackData
+	if current_attack:
+		next = current_attack.next_light if light else current_attack.next_heavy
+	elif grounded:
+		next = _player.move_set.ground_light if light else _player.move_set.ground_heavy
+	else:
+		if _air_route_used:
+			_buffered_action = &""
+			return
+		next = _player.move_set.air_light if light else _player.move_set.air_heavy
+		_air_route_used = next != null
+	if next:
+		cancel()
+		current_attack = next
+		_elapsed = 0.0
+		attack_started.emit(next)
+
+
+func _reached_frame(frame: int) -> bool:
+	var seconds := frame / FRAMES_PER_SECOND
+	return _elapsed >= seconds or is_equal_approx(_elapsed, seconds)
+
+
+func _finish_attack() -> void:
+	_remove_hitbox()
+	_hit_targets.clear()
+	current_attack = null
+	just_activated = false
+	attack_ended.emit()
+
+
+func _remove_hitbox() -> void:
+	if _hitbox:
+		_visual.remove_child(_hitbox)
+		_hitbox.queue_free()
+		_hitbox = null
+
+
+func _create_hitbox() -> void:
+	var box := BoxShape3D.new()
+	box.size = current_attack.hitbox_size
+	var collision := CollisionShape3D.new()
+	collision.shape = box
+	_hitbox = Area3D.new()
+	_hitbox.collision_layer = 0
+	_hitbox.collision_mask = HURTBOX_LAYER
+	_hitbox.monitorable = false
+	_hitbox.position = _visual_vector(current_attack.hitbox_offset)
+	_hitbox.add_child(collision)
+	if show_hitboxes:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = Color(1.0, 0.45, 0.0, 0.35)
+		var mesh := BoxMesh.new()
+		mesh.size = box.size
+		mesh.material = material
+		var preview := MeshInstance3D.new()
+		preview.mesh = mesh
+		preview.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hitbox.add_child(preview)
+	_hitbox.area_entered.connect(_on_hitbox_entered.bind(_hitbox))
+	_visual.add_child(_hitbox)
+
+
+func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
+	var target := area as Hurtbox
+	if source != _hitbox or not target or _hit_targets.has(target) or _player.is_ancestor_of(target):
+		return
+	_hit_targets[target] = true
+	var hit := HitData.new()
+	hit.attack = current_attack
+	hit.attacker = _player
+	hit.damage = current_attack.damage
+	hit.hitstun = current_attack.hitstun_frames / FRAMES_PER_SECOND
+	hit.knockback_world = _visual.global_basis * _visual_vector(current_attack.knockback)
+	target.receive_hit(hit)
+	attack_hit.emit(hit.attack, target)
+
+
+func _visual_vector(value: Vector3) -> Vector3:
+	return Vector3(value.x, value.y, -value.z)

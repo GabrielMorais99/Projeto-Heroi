@@ -7,8 +7,11 @@ signal dashed
 signal dash_ended
 
 @export var stats: MovementStats
+@export var move_set: MoveSet
 @onready var _visual: Node3D = $Visual
+@onready var _body: MeshInstance3D = $Visual/Body
 @onready var _rig: CameraRig = $CameraRig
+@onready var _attacks: AttackRunner = $AttackRunner
 
 var is_invulnerable: bool:
 	get:
@@ -25,10 +28,12 @@ var _air_dash_used: bool = false
 var _air_jumps_left: int
 var _coyote_left: float = 0.0
 var _buffer_left: float = 0.0
+var _punch: Tween
 
 
 func _ready() -> void:
 	_air_jumps_left = stats.air_jumps
+	_attacks.attack_started.connect(_on_attack_started)
 	Dimension.dimension_changed.connect(_on_dimension_changed)
 	if Dimension.is_2d():
 		_on_dimension_changed(Dimension.mode)
@@ -64,22 +69,47 @@ func _on_dimension_changed(new_mode: Dimension.Mode) -> void:
 		_dash_direction = facing if absf(along) < 0.35 else axis * signf(along)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return
+	for action: StringName in [&"attack_light", &"attack_heavy"]:
+		if event.is_action_pressed(action):
+			_attacks.buffer_input(action)
+			return
+	if _attacks.is_attacking():
+		for action: StringName in [&"dimension_shift", &"dash", &"jump"]:
+			if event.is_action_pressed(action):
+				_attacks.buffer_input(action)
+				return
+
+
 func _physics_process(delta: float) -> void:
-	if Input.is_action_just_pressed("dimension_shift"):
-		Dimension.request_shift(global_position, _rig.global_basis.x)
 	var grounded := is_on_floor()
+	var shift_input := Input.is_action_just_pressed("dimension_shift")
+	var jump_input := Input.is_action_just_pressed("jump")
+	var dash_input := Input.is_action_just_pressed("dash")
+	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input)
+	var cancel_action := _attacks.cancel_action
+	var free_to_act := not _attacks.is_attacking()
+	if cancel_action == &"dimension_shift" or (free_to_act and shift_input):
+		if Dimension.request_shift(global_position, _rig.global_basis.x):
+			_attacks.consume_cancel(&"dimension_shift")
 	var direction := get_move_direction()
-	var jump_pressed := Input.is_action_just_pressed("jump")
-	if jump_pressed:
+	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
+	if jump_input and free_to_act:
 		_buffer_left = stats.jump_buffer_time
 	if grounded:
 		_coyote_left = stats.coyote_time
 
 	_cooldown_left = maxf(0.0, _cooldown_left - delta)
-	if Input.is_action_just_pressed("dash") and _dash_left <= 0.0 and _cooldown_left <= 0.0:
+	var dash_pressed := cancel_action == &"dash" or (free_to_act and dash_input)
+	if dash_pressed and _dash_left <= 0.0 and _cooldown_left <= 0.0:
 		if stats.dash_duration > 0.0 and (grounded or not _air_dash_used):
-			var dash_input := facing_direction if direction.is_zero_approx() else direction
-			_dash_direction = _constrain_velocity(dash_input).normalized()
+			_attacks.consume_cancel(&"dash")
+			if free_to_act:
+				_attacks.preserve_attack_for_dash(stats.dash_duration)
+			var dash_facing := facing_direction if direction.is_zero_approx() else direction
+			_dash_direction = _constrain_velocity(dash_facing).normalized()
 			_dash_left = stats.dash_duration
 			_air_dash_used = not grounded
 			dashed.emit()
@@ -90,12 +120,19 @@ func _physics_process(delta: float) -> void:
 		_face(_dash_direction, delta)
 	else:
 		_move_horizontal(direction, grounded, delta)
-		if not grounded:
+		var attack := _attacks.current_attack
+		if attack and _attacks.just_activated and attack.downward_speed > 0.0:
+			velocity.y = -attack.downward_speed
+		elif attack and not grounded and (attack.air_hang or (attack.downward_speed > 0.0 and _attacks.is_in_startup())):
+			velocity.y = 0.0
+		elif not grounded:
 			var gravity_scale := stats.fall_gravity_multiplier if velocity.y <= 0.0 else 1.0
 			velocity.y -= stats.gravity * gravity_scale * delta
 		var can_ground_jump := grounded or _coyote_left > 0.0
 		var wants_jump := jump_pressed or _buffer_left > 0.0
-		if wants_jump and (can_ground_jump or _air_jumps_left > 0):
+		if wants_jump and (not attack or _attacks.can_cancel()) and (can_ground_jump or _air_jumps_left > 0):
+			_attacks.consume_cancel(&"jump")
+			_attacks.reset_air_route()
 			if not can_ground_jump:
 				_air_jumps_left -= 1
 			_coyote_left = 0.0
@@ -112,6 +149,7 @@ func _physics_process(delta: float) -> void:
 	if Dimension.is_2d():
 		global_position = Dimension.project_to_plane(global_position)
 	if is_on_floor() and not grounded:
+		_attacks.reset_air_route()
 		_air_jumps_left = stats.air_jumps
 		_air_dash_used = false
 		landed.emit()
@@ -129,6 +167,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
+	if _attacks.is_attacking():
+		var motion := direction * stats.move_speed * _attacks.get_move_multiplier()
+		motion += facing_direction * _attacks.get_lunge_speed()
+		velocity.x = motion.x
+		velocity.z = motion.z
+		return
 	var rate := stats.ground_acceleration if grounded else stats.air_acceleration
 	if direction.is_zero_approx():
 		rate = stats.ground_deceleration if grounded else stats.air_deceleration
@@ -140,9 +184,21 @@ func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	velocity.z = horizontal.z
 
 
+func _on_attack_started(_attack: AttackData) -> void:
+	var direction := get_move_direction()
+	if not direction.is_zero_approx():
+		_face(direction, 0.0)
+	if _punch:
+		_punch.kill()
+	_body.scale = Vector3.ONE
+	_punch = create_tween()
+	_punch.tween_property(_body, "scale", Vector3(1.12, 0.92, 1.12), 0.04)
+	_punch.tween_property(_body, "scale", Vector3.ONE, 0.06)
+
+
 func _face(direction: Vector3, delta: float) -> void:
 	var yaw := atan2(-direction.x, -direction.z)
-	if Dimension.is_2d():
+	if Dimension.is_2d() or delta == 0.0:
 		var previous_yaw := _visual.rotation.y
 		_visual.rotation.y = yaw
 		if not is_equal_approx(previous_yaw, yaw):

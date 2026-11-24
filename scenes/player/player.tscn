@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1"]
 [ext_resource type="Resource" path="res://data/player/default_movement_stats.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="3"]
+[ext_resource type="Resource" path="res://data/combat/player_move_set.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/attack_runner.gd" id="5"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape"]
 radius = 0.4
@@ -23,9 +25,13 @@ albedo_color = Color(1, 0.68, 0.13, 1)
 material = SubResource("NoseMaterial")
 size = Vector3(0.34, 0.2, 0.36)
 
-[node name="Player" type="CharacterBody3D"]
+[node name="Player" type="CharacterBody3D" groups=["player"]]
 script = ExtResource("1")
 stats = ExtResource("2")
+move_set = ExtResource("4")
+
+[node name="AttackRunner" type="Node" parent="."]
+script = ExtResource("5")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heavy_1"
+startup_frames = 10
+active_frames = 4
+recovery_frames = 18
+cancel_frame = 18
+damage = 10.0
+hitstun_frames = 22
+knockback = Vector3(0, 2, 9)
+hitbox_size = Vector3(1.8, 1.4, 1.6)
+hitbox_offset = Vector3(0, 1, 1.1)
+lunge_speed = 4.0

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"launcher"
+startup_frames = 7
+active_frames = 4
+recovery_frames = 14
+cancel_frame = 10
+damage = 6.0
+hitstun_frames = 30
+knockback = Vector3(0, 12, 0.5)
+hitbox_size = Vector3(1.4, 2, 1.2)
+hitbox_offset = Vector3(0, 1.2, 0.9)

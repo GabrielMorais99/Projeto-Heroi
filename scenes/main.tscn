@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/combat/training_dummy.tscn" id="2"]
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 1
@@ -110,8 +111,17 @@ material = SubResource("WallMaterial")
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(0, 0.05, 8)
 
+[node name="ArenaDummyA" parent="." instance=ExtResource("2")]
+position = Vector3(1.4, 0.05, 6.8)
+
+[node name="ArenaDummyB" parent="." instance=ExtResource("2")]
+position = Vector3(-3.5, 0.05, 4)
+
 [node name="SideCorridor" type="Node3D" parent="."]
 position = Vector3(0, 0, 14)
+
+[node name="CorridorDummy" parent="SideCorridor" instance=ExtResource("2")]
+position = Vector3(8, 0.05, 0)
 
 [node name="Step" type="CSGBox3D" parent="SideCorridor"]
 position = Vector3(-18, 0.4, 0)

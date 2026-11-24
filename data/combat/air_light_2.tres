@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/combat/air_heavy.tres" id="air_heavy"]
+
+[resource]
+script = ExtResource("1")
+id = &"air_light_2"
+startup_frames = 4
+active_frames = 3
+recovery_frames = 10
+cancel_frame = 9
+damage = 5.0
+hitstun_frames = 18
+knockback = Vector3(0, 2.5, 0.4)
+hitbox_size = Vector3(1.4, 1.4, 1.2)
+hitbox_offset = Vector3(0, 1, 0.9)
+air_hang = true
+lunge_speed = 2.0
+next_heavy = ExtResource("air_heavy")
