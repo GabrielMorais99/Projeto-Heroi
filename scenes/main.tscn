@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.62, 0.75, 0.82, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.84, 0.91, 1, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
+albedo_color = Color(0.22, 0.31, 0.36, 1)
+
+[sub_resource type="StandardMaterial3D" id="BoxMaterial"]
+albedo_color = Color(0.76, 0.37, 0.2, 1)
+
+[sub_resource type="StandardMaterial3D" id="RampMaterial"]
+albedo_color = Color(0.82, 0.57, 0.24, 1)
+
+[sub_resource type="StandardMaterial3D" id="WallMaterial"]
+albedo_color = Color(0.35, 0.46, 0.51, 1)
+
+[node name="Arena" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.94, -0.6, 0)
+shadow_enabled = true
+
+[node name="Floor" type="CSGBox3D" parent="."]
+position = Vector3(0, -0.5, 0)
+size = Vector3(60, 1, 60)
+use_collision = true
+material = SubResource("FloorMaterial")
+
+[node name="LowBox" type="CSGBox3D" parent="."]
+position = Vector3(-5, 0.4, 2)
+size = Vector3(2.5, 0.8, 3)
+use_collision = true
+material = SubResource("BoxMaterial")
+
+[node name="MidBox" type="CSGBox3D" parent="."]
+position = Vector3(-5, 0.95, -2)
+size = Vector3(3, 1.9, 3)
+use_collision = true
+material = SubResource("BoxMaterial")
+
+[node name="HighBox" type="CSGBox3D" parent="."]
+position = Vector3(-5, 1.65, -6.5)
+size = Vector3(4, 3.3, 4)
+use_collision = true
+material = SubResource("BoxMaterial")
+
+[node name="ShortRamp" type="CSGBox3D" parent="."]
+position = Vector3(4, 0.52, 1)
+rotation = Vector3(0.279253, 0, 0)
+size = Vector3(3, 0.3, 5)
+use_collision = true
+material = SubResource("RampMaterial")
+
+[node name="LowDeck" type="CSGBox3D" parent="."]
+position = Vector3(4, 0.68, -3)
+size = Vector3(3, 1.36, 3.3)
+use_collision = true
+material = SubResource("BoxMaterial")
+
+[node name="LongRamp" type="CSGBox3D" parent="."]
+position = Vector3(9, 1.35, -3)
+rotation = Vector3(0.383972, 0, 0)
+size = Vector3(3.5, 0.35, 8)
+use_collision = true
+material = SubResource("RampMaterial")
+
+[node name="HighDeck" type="CSGBox3D" parent="."]
+position = Vector3(9, 1.5, -9)
+size = Vector3(4, 3, 5)
+use_collision = true
+material = SubResource("BoxMaterial")
+
+[node name="NorthWall" type="CSGBox3D" parent="."]
+position = Vector3(0, 3, -30)
+size = Vector3(60, 6, 0.5)
+use_collision = true
+material = SubResource("WallMaterial")
+
+[node name="SouthWall" type="CSGBox3D" parent="."]
+position = Vector3(0, 3, 30)
+size = Vector3(60, 6, 0.5)
+use_collision = true
+material = SubResource("WallMaterial")
+
+[node name="WestWall" type="CSGBox3D" parent="."]
+position = Vector3(-30, 3, 0)
+size = Vector3(0.5, 6, 60)
+use_collision = true
+material = SubResource("WallMaterial")
+
+[node name="EastWall" type="CSGBox3D" parent="."]
+position = Vector3(30, 3, 0)
+size = Vector3(0.5, 6, 60)
+use_collision = true
+material = SubResource("WallMaterial")
+
+[node name="Player" parent="." instance=ExtResource("1")]
+position = Vector3(0, 0.05, 8)
