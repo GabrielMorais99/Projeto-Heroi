@@ -7,31 +7,23 @@
 [ext_resource type="Script" path="res://scripts/combat/health.gd" id="health"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="hurtbox"]
 [ext_resource type="Script" path="res://scripts/world/plane_lock.gd" id="plane"]
+[ext_resource type="Material" path="res://data/materials/grunt.tres" id="grunt_mat"]
+[ext_resource type="Material" path="res://data/materials/visor.tres" id="visor"]
+[ext_resource type="Material" path="res://data/materials/windup.tres" id="windup"]
+[ext_resource type="Material" path="res://data/materials/hit_flash.tres" id="hit_flash"]
+[ext_resource type="Script" path="res://scripts/world/stepped_visual.gd" id="stepped"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.36
 height = 1.6
 
-[sub_resource type="StandardMaterial3D" id="DarkRed"]
-albedo_color = Color(0.38, 0.045, 0.06, 1)
-
-[sub_resource type="StandardMaterial3D" id="Windup"]
-shading_mode = 0
-albedo_color = Color(1, 0.42, 0.025, 1)
-
-[sub_resource type="StandardMaterial3D" id="Flash"]
-shading_mode = 0
-
-[sub_resource type="StandardMaterial3D" id="VisorMaterial"]
-albedo_color = Color(1, 0.87, 0.67, 1)
-
 [sub_resource type="CapsuleMesh" id="BodyMesh"]
-material = SubResource("DarkRed")
+material = ExtResource("grunt_mat")
 radius = 0.36
 height = 1.6
 
 [sub_resource type="BoxMesh" id="VisorMesh"]
-material = SubResource("VisorMaterial")
+material = ExtResource("visor")
 size = Vector3(0.44, 0.14, 0.17)
 
 [sub_resource type="CapsuleShape3D" id="HurtboxCapsule"]
@@ -43,8 +35,8 @@ height = 1.6
 collision_layer = 0
 script = ExtResource("grunt")
 stats = ExtResource("stats")
-windup_material = SubResource("Windup")
-flash_material = SubResource("Flash")
+windup_material = ExtResource("windup")
+flash_material = ExtResource("hit_flash")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.8, 0)
@@ -52,11 +44,13 @@ shape = SubResource("Capsule")
 
 [node name="Visual" type="Node3D" parent="."]
 
-[node name="Body" type="MeshInstance3D" parent="Visual"]
+[node name="Model" type="Node3D" parent="Visual"]
+
+[node name="Body" type="MeshInstance3D" parent="Visual/Model"]
 position = Vector3(0, 0.8, 0)
 mesh = SubResource("BodyMesh")
 
-[node name="Visor" type="MeshInstance3D" parent="Visual"]
+[node name="Visor" type="MeshInstance3D" parent="Visual/Model"]
 position = Vector3(0, 1.13, -0.31)
 mesh = SubResource("VisorMesh")
 
@@ -84,3 +78,7 @@ show_hitboxes = false
 
 [node name="EditTarget" type="Node" parent="."]
 script = ExtResource("edit_target")
+
+[node name="SteppedVisual" type="Node" parent="." node_paths=PackedStringArray("visual")]
+script = ExtResource("stepped")
+visual = NodePath("../Visual/Model")

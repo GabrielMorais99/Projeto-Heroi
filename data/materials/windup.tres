@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/toon.gdshader" id="toon"]
+[ext_resource type="Material" path="res://data/materials/outline.tres" id="outline"]
+
+[resource]
+next_pass = ExtResource("outline")
+shader = ExtResource("toon")
+shader_parameter/albedo = Color(1, 0.42, 0.025, 1)
+shader_parameter/unlit = true

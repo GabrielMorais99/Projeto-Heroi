@@ -25,7 +25,7 @@ static var _attackers: int = 0
 @onready var _hurtbox_height: float = _hurtbox_capsule.height
 @onready var _hurtbox_position: Vector3 = _hurtbox_collision.position
 @onready var _visual: Node3D = $Visual
-@onready var _body: MeshInstance3D = $Visual/Body
+@onready var _body: MeshInstance3D = $Visual/Model/Body
 
 var state: State = State.IDLE
 var _player: PlayerController

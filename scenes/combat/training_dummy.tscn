@@ -4,26 +4,23 @@
 [ext_resource type="Script" path="res://scripts/combat/training_dummy.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/world/plane_lock.gd" id="3"]
+[ext_resource type="Material" path="res://data/materials/dummy.tres" id="dummy"]
+[ext_resource type="Material" path="res://data/materials/hit_flash.tres" id="hit_flash"]
+[ext_resource type="Script" path="res://scripts/world/stepped_visual.gd" id="stepped"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.45
 height = 1.8
 
-[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
-albedo_color = Color(0.63, 0.22, 0.48, 1)
-
-[sub_resource type="StandardMaterial3D" id="FlashMaterial"]
-shading_mode = 0
-
 [sub_resource type="CapsuleMesh" id="Mesh"]
-material = SubResource("BodyMaterial")
+material = ExtResource("dummy")
 radius = 0.45
 height = 1.8
 
 [node name="TrainingDummy" type="CharacterBody3D"]
 collision_layer = 0
 script = ExtResource("1")
-flash_material = SubResource("FlashMaterial")
+flash_material = ExtResource("hit_flash")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.9, 0)
@@ -53,3 +50,7 @@ font_size = 64
 
 [node name="EditTarget" type="Node" parent="."]
 script = ExtResource("edit_target")
+
+[node name="SteppedVisual" type="Node" parent="." node_paths=PackedStringArray("visual")]
+script = ExtResource("stepped")
+visual = NodePath("../Body")

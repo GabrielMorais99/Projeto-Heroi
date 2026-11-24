@@ -15,8 +15,9 @@ signal dimension_selector(open: bool, choice: int)
 @export var move_set: MoveSet
 @onready var health: Health = $Health
 @onready var _hurtbox: Hurtbox = $Hurtbox
-@onready var _visual: Node3D = $Visual
-@onready var _body: MeshInstance3D = $Visual/Body
+@onready var _facing: Node3D = $Visual
+@onready var _visual: Node3D = $Visual/Model
+@onready var _body: MeshInstance3D = $Visual/Model/Body
 @onready var _rig: CameraRig = $CameraRig
 @onready var _attacks: AttackRunner = $AttackRunner
 @onready var edits: EditCaster = $EditCaster
@@ -36,7 +37,7 @@ var is_invulnerable: bool:
 
 var facing_direction: Vector3:
 	get:
-		return -_visual.global_basis.z
+		return -_facing.global_basis.z
 
 var _dash_left: float = 0.0
 var _cooldown_left: float = 0.0
@@ -194,8 +195,7 @@ func _spawn_afterimage() -> void:
 
 func _spawn_afterimage_at(where: Transform3D, start_alpha: float, duration: float) -> Node3D:
 	var ghost := _visual.duplicate(0) as Node3D
-	for child in ghost.find_children("*", "Area3D", true, false):
-		child.free()
+	SteppedVisual.highlight_model(ghost)
 	var ghost_body := ghost.get_node_or_null(^"Body") as GeometryInstance3D
 	if ghost_body:
 		ghost_body.material_override = null
@@ -550,7 +550,7 @@ func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
 		var echo := _echo
 		_echo = null
 		_echo_left = 0.0
-		_play_echo(echo, attack, _visual.global_transform, Dimension.layer)
+		_play_echo(echo, attack, _facing.global_transform, Dimension.layer)
 	var victim := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
 	if victim:
 		_recent_victims[victim] = _clock
@@ -586,9 +586,9 @@ func _on_trust_tier_changed(tier: int) -> void:
 func _face(direction: Vector3, delta: float) -> void:
 	var yaw := atan2(-direction.x, -direction.z)
 	if Dimension.is_2d() or delta == 0.0:
-		var previous_yaw := _visual.rotation.y
-		_visual.rotation.y = yaw
+		var previous_yaw := _facing.rotation.y
+		_facing.rotation.y = yaw
 		if not is_equal_approx(previous_yaw, yaw):
-			_visual.reset_physics_interpolation()
+			_facing.reset_physics_interpolation()
 		return
-	_visual.rotation.y = lerp_angle(_visual.rotation.y, yaw, 1.0 - exp(-stats.turn_speed * delta))
+	_facing.rotation.y = lerp_angle(_facing.rotation.y, yaw, 1.0 - exp(-stats.turn_speed * delta))

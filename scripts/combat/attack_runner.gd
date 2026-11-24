@@ -7,6 +7,7 @@ signal attack_ended
 
 const FRAMES_PER_SECOND: float = 60.0
 
+## Pivô que acompanha a física do ator, inclusive entre as poses desenhadas no 2D.
 @export var facing_node: Node3D
 @export_flags_3d_physics var target_mask: int = 2
 @export var show_hitboxes: bool = true

@@ -132,3 +132,14 @@ common/physics_interpolation=true
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+
+silhouette_mode={
+"type": "float",
+"value": 0.0
+}
+outline_scale={
+"type": "float",
+"value": 1.0
+}

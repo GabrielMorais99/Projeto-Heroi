@@ -55,6 +55,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func set_style(style: RealityStyle) -> void:
 	var changed := current_style != style
 	current_style = style
+	RenderingServer.global_shader_parameter_set(&"silhouette_mode", 1.0 if style and style.silhouette_mode else 0.0)
 	if style and style.shader:
 		var material := ShaderMaterial.new()
 		material.shader = style.shader
@@ -152,6 +153,7 @@ func _set_layer(new_layer: int) -> void:
 	var previous_mode := mode
 	layer = new_layer
 	mode = layer_mode(new_layer)
+	RenderingServer.global_shader_parameter_set(&"outline_scale", 1.6 if is_2d() else 1.0)
 	set_style(layer_style(new_layer))
 	if mode != previous_mode:
 		dimension_changed.emit(mode)
