@@ -37,6 +37,7 @@ signal wall_changed(active: bool)
 @export var reality_reach: float = 5.0
 ## Alcance para trazer de volta os exilados (desenhos de outra dimensão).
 @export var recall_reach: float = 10.0
+@export var blink_gap: float = 1.25
 @export var teleport_distance: float = 9.0
 @export var teleport_height: float = 3.5
 ## Velocidade (m/s) andando dentro da parede.
@@ -67,6 +68,12 @@ var facing_direction: Vector3:
 	get:
 		return -_facing.global_basis.z
 
+var paste_aim: PasteAim
+## Botões que confirmaram a mira: o segurar-para-combo só volta depois de soltar.
+var _hold_blocked: Dictionary[StringName, bool] = {}
+var mark_marker: TeleportMarker
+var mark_position: Vector3
+var mark_layer: int = -1
 var _dash_left: float = 0.0
 var _cooldown_left: float = 0.0
 var _dash_direction: Vector3
@@ -109,6 +116,7 @@ var _echo_left: float = 0.0
 
 
 func _ready() -> void:
+	edits.edit_cast.connect(func(edit: RealityEdit) -> void: reality_snap.emit(edit.id))
 	_spawn = global_position
 	if OS.get_cmdline_user_args().has("--classic-snap"):
 		tap_snap_paper = false
@@ -164,6 +172,11 @@ func _on_dimension_changed(new_mode: Dimension.Mode) -> void:
 
 # Com o seletor aberto, o mouse escolhe a dimensão (e não gira a câmera).
 func _input(event: InputEvent) -> void:
+	if paste_aim != null and event.is_action_pressed(&"attack_light"):
+		_hold_blocked[&"attack_light"] = true
+	if paste_aim != null and paste_aim.read_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	if not (selecting_dimension or selecting_edit) or not event is InputEventMouseMotion:
 		return
 	var moved := (event as InputEventMouseMotion).screen_relative
@@ -222,14 +235,19 @@ func _cast_reality() -> void:
 	var edit := edits.slots[edits.selected]
 	if edit.id == &"pause" and release_time():
 		return
-	if edits.try_cast():
-		reality_snap.emit(edit.id)
+	edits.try_cast()
+
+
+## Interrompe o golpe em andamento (ex.: ao abrir a mira do Recortar e colar).
+func cancel_attack() -> void:
+	_attacks.cancel()
 
 
 func is_time_stopped() -> bool:
 	for node: Node in get_tree().get_nodes_in_group(&"edit_targets"):
 		var target := node as EditTarget
-		if target and target.frozen:
+		# Os recortados pela mira estão congelados, mas o tempo não foi parado pela Pausa.
+		if target and target.frozen and not (paste_aim != null and paste_aim.holds(target)):
 			return true
 	return false
 
@@ -250,8 +268,12 @@ func release_time() -> bool:
 func reality_targets() -> Array[PlaneLock]:
 	var targets: Array[PlaneLock] = []
 	for key: Variant in _recent_victims.keys():
-		if is_instance_valid(key) and _clock - float(_recent_victims[key]) <= reality_combo_window:
-			targets.append(key as PlaneLock)
+		if not is_instance_valid(key) or _clock - float(_recent_victims[key]) > reality_combo_window:
+			continue
+		var plane := key as PlaneLock
+		var enemy := plane.get_parent() as EnemyGrunt
+		if plane.is_with_hero() and (not enemy or (enemy.is_visible_in_tree() and not enemy.health.is_dead())):
+			targets.append(plane)
 	if targets.is_empty():
 		for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
 			var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
@@ -291,16 +313,105 @@ func banish_target(target: PlaneLock) -> void:
 	target.exile(away)
 
 
-# Teleporta o alvo para longe, no ar, na direção em que o herói olha.
+func aimed_enemy(max_distance: float = 12.0) -> Node3D:
+	var forward := -_rig.global_basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var best: EnemyGrunt
+	var nearest: EnemyGrunt
+	var best_score := INF
+	var best_distance := INF
+	var near_distance := max_distance if Dimension.is_2d() else minf(6.0, max_distance)
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as EnemyGrunt
+		if not enemy or enemy.health.is_dead() or not enemy.is_visible_in_tree():
+			continue
+		var plane := enemy.get_node(^"PlaneLock") as PlaneLock
+		var offset := enemy.global_position - global_position
+		var distance := offset.length()
+		if not plane.is_with_hero() or distance > max_distance:
+			continue
+		if distance <= near_distance:
+			nearest = enemy
+			near_distance = distance
+		offset.y = 0.0
+		var score := distance
+		if Dimension.is_2d():
+			if offset.dot(Dimension.plane_axis) * facing_direction.dot(Dimension.plane_axis) <= 0.0:
+				continue
+		else:
+			score = forward.angle_to(offset)
+			if offset.is_zero_approx() or score > deg_to_rad(35.0):
+				continue
+		if score < best_score or (is_equal_approx(score, best_score) and distance < best_distance):
+			best = enemy
+			best_score = score
+			best_distance = distance
+	return best if best else nearest
+
+
+func blink_destination(target: Node3D) -> Vector3:
+	var away := target.global_position - global_position
+	away.y = 0.0
+	if Dimension.is_2d():
+		var side := signf(away.dot(Dimension.plane_axis))
+		away = Dimension.plane_axis * (side if side != 0.0 else 1.0)
+	elif away.is_zero_approx():
+		away = Vector3.BACK
+	away = away.normalized()
+	var center := target.global_position
+	var hero_shape := ($CollisionShape3D as CollisionShape3D).shape as CapsuleShape3D
+	var target_shape := (target.get_node(^"CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
+	var clearance := hero_shape.radius + target_shape.radius
+	# Detecta também paredes ocas de CSG, mesmo se a cápsula couber inteira do outro lado da face.
+	var chest := center + Vector3.UP * hero_shape.height * 0.5
+	var ray := PhysicsRayQueryParameters3D.create(chest, chest + away * blink_gap, collision_mask)
+	var wall := get_world_3d().direct_space_state.intersect_ray(ray)
+	var gap := blink_gap
+	if not wall.is_empty():
+		var contact: Vector3 = wall.position
+		gap = minf(gap, chest.distance_to(contact) - hero_shape.radius - safe_margin)
+	if gap < clearance:
+		return Vector3.INF
+	return TeleportSpace.destination(self, center + away * gap, center + away * clearance)
+
+
+func blink_behind(target: Node3D) -> bool:
+	var spot := blink_destination(target)
+	if not spot.is_finite():
+		return false
+	dashed.emit()
+	TeleportSpace.move(self, spot)
+	face_target(target)
+	dash_ended.emit()
+	return true
+
+
+func face_target(target: Node3D) -> void:
+	var look := target.global_position - global_position
+	look.y = 0.0
+	if not look.is_zero_approx():
+		_face(look, 0.0)
+
+
+func protect_after_blink(duration: float) -> void:
+	_prescience_left = maxf(_prescience_left, duration)
+
+
+# O combo pronto usa seu destino automático, sem abrir a mira entre os chutes.
 func teleport_target(body: Node3D) -> void:
-	if not body:
+	var target := body as CharacterBody3D
+	if not target:
 		return
-	var where := global_position + _constrain_velocity(facing_direction).normalized() * teleport_distance
-	where.y = global_position.y + teleport_height
-	body.global_position = where
-	if body is CharacterBody3D:
-		(body as CharacterBody3D).velocity = Vector3.ZERO
-	body.reset_physics_interpolation()
+	var goal := global_position + _constrain_velocity(facing_direction).normalized() * teleport_distance
+	goal.y = global_position.y + teleport_height
+	var spot := TeleportSpace.destination(target, goal, target.global_position)
+	if spot.is_finite():
+		dashed.emit()
+		TeleportSpace.move(target, spot)
+		dash_ended.emit()
+		if target is EnemyGrunt:
+			(target as EnemyGrunt).stun(0.6)
 
 
 # Segurar o golpe equivale a apertar de novo assim que o combo permite.
@@ -309,6 +420,9 @@ func _hold_to_combo(delta: float) -> void:
 	for action: StringName in [&"attack_light", &"attack_heavy"]:
 		if not hold_to_combo or mouse_free or not Input.is_action_pressed(action):
 			_attack_hold[action] = 0.0
+			_hold_blocked.erase(action)
+			continue
+		if _hold_blocked.has(action):
 			continue
 		_attack_hold[action] = _attack_hold.get(action, 0.0) + delta
 		if _attack_hold[action] >= hold_combo_delay and StringName(_attacks.get(&"_buffered_action")) == &"":
@@ -316,7 +430,7 @@ func _hold_to_combo(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if health.is_dead() or _hitstun_left > 0.0:
+	if paste_aim != null or health.is_dead() or _hitstun_left > 0.0:
 		return
 	if event is InputEventMouseButton and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
@@ -421,6 +535,8 @@ func _set_ghost_alpha(alpha: float, ghost: Node) -> void:
 
 
 func _on_layer_changed(new_layer: int, _previous_layer: int) -> void:
+	if paste_aim != null:
+		paste_aim.cancel()
 	_hurtbox.layer = new_layer
 	if new_layer != 0:
 		_last_2d_layer = new_layer
@@ -622,7 +738,22 @@ func _on_hit_received(hit: HitData) -> void:
 	health.damage(hit.damage)
 
 
+func clear_mark() -> void:
+	if is_instance_valid(mark_marker):
+		mark_marker.hide()
+		mark_marker.queue_free()
+	mark_marker = null
+	mark_layer = -1
+
+
+func _exit_tree() -> void:
+	clear_mark()
+
+
 func _on_died() -> void:
+	if paste_aim != null:
+		paste_aim.cancel()
+	clear_mark()
 	_attacks.cancel()
 	if selecting_dimension:
 		_close_selector()
@@ -676,6 +807,13 @@ func _physics_process(delta: float) -> void:
 		_counter_left = maxf(0.0, _counter_left - delta)
 		if _counter_left == 0.0:
 			_apply_damage_multiplier()
+	if paste_aim != null:
+		paste_aim.update_aim()
+		# A câmera acompanha o movimento também quando a mira está no plano 2D.
+		_move_horizontal(get_move_direction(), is_on_floor(), delta)
+		velocity.y -= stats.gravity * delta
+		_slide(is_on_floor())
+		return
 	var shift_target := _read_shift_input()
 	if shift_target >= 0:
 		_pending_shift = shift_target

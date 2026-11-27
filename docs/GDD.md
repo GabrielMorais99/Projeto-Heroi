@@ -38,15 +38,18 @@ O Estalo de dimensão tem dois usos:
 - Implementação: um único mundo 3D. O "2D" é câmera ortográfica, trava de eixo e filtro de tela. Nunca dois jogos separados.
 
 ### 4.2 Estalo de realidade
-Cinco poderes numa roda (segurar a tecla, câmera lenta, mouse escolhe). O toque repete o último escolhido. Nenhum tem custo; a recarga é de 1,5 s.
+Oito poderes numa roda (segurar a tecla, câmera lenta, mouse escolhe). O toque repete o último escolhido. Nenhum tem custo; cada um tem só uma recarga curta.
 
 | Poder | Efeito |
 |---|---|
 | **Pausa** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
 | **Inverter** | Os inimigos à frente caem para cima e despencam. |
 | **Eco** | O próximo chute que acertar se repete sozinho. |
-| **Teleporte** | Recorta os inimigos e cola longe, no alto. |
-| **Outra dimensão** | Joga os inimigos numa camada onde o herói não está. |
+| **Recortar e colar** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
+| **Piscar** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
+| **Trocar** | Herói e inimigo mirado trocam de lugar. |
+| **Marca / Voltar** | Um uso marca o lugar; o próximo traz o herói de volta. |
+| **Outra dimensão** | Joga os inimigos numa camada onde o herói não está: ficam congelados como desenho no chão (ou pintados na parede, se encostados nela) e não podem ser tocados. Usar de novo perto deles os traz de volta, lançados no ar. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).

@@ -13,6 +13,7 @@ signal selection_changed(index: int)
 
 var selected: int = 0
 var _cooldowns: Dictionary[StringName, float] = {}
+var _durations: Dictionary[StringName, float] = {}
 var _style_serial: int = 0
 
 @onready var _player := get_parent() as PlayerController
@@ -24,9 +25,10 @@ func _physics_process(delta: float) -> void:
 
 
 func cooldown_ratio(edit: RealityEdit) -> float:
-	if edit.cooldown <= 0.0:
+	var duration: float = _durations.get(edit.id, edit.cooldown)
+	if duration <= 0.0:
 		return 0.0
-	return _cooldowns.get(edit.id, 0.0) / edit.cooldown
+	return _cooldowns.get(edit.id, 0.0) / duration
 
 
 func is_unlocked(edit: RealityEdit) -> bool:
@@ -41,7 +43,7 @@ func cycle(step: int) -> void:
 
 
 func try_cast() -> bool:
-	if slots.is_empty():
+	if slots.is_empty() or _player.paste_aim != null:
 		return false
 	var edit := slots[selected]
 	if not is_unlocked(edit):
@@ -53,14 +55,20 @@ func try_cast() -> bool:
 	if Trust.value < edit.trust_cost:
 		edit_failed.emit(edit, "Confiança insuficiente")
 		return false
-	_cooldowns[edit.id] = edit.cooldown
+	if not edit.can_execute(_player):
+		return false
+	edit.begin_cast(_player, _finish_cast.bind(edit))
+	return true
+
+
+func _finish_cast(duration: float, edit: RealityEdit) -> void:
+	_durations[edit.id] = duration
+	_cooldowns[edit.id] = duration
 	Trust.add(-edit.trust_cost, &"edit")
 	if _player.combo_count > 0:
 		Trust.add(Trust.rules.edit_in_combo_bonus, &"edit_combo")
 	_apply_style(edit)
-	edit.execute(_player)
 	edit_cast.emit(edit)
-	return true
 
 
 func _apply_style(edit: RealityEdit) -> void:

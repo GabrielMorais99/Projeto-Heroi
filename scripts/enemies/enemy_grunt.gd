@@ -31,6 +31,7 @@ static var _attackers: int = 0
 
 var state: State = State.IDLE
 var _player: PlayerController
+var wall_pin_left: float = 0.0
 var _state_left: float = 0.0
 var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
@@ -55,6 +56,26 @@ func _ready() -> void:
 
 func is_stunned() -> bool:
 	return state in [State.HITSTUN, State.LAUNCHED, State.KNOCKDOWN]
+
+
+## Atordoa pelo tempo dado. Devolve false se não pegou (morto, lançado, armadura).
+func stun(duration: float) -> bool:
+	if state in [State.DEAD, State.LAUNCHED]:
+		return false
+	velocity.x = 0.0
+	velocity.z = 0.0
+	var remaining := _state_left if state == State.HITSTUN else 0.0
+	_set_state(State.HITSTUN, maxf(remaining, duration))
+	return true
+
+
+## Colado em cima de outro (Recortar e colar): dano e atordoamento, respeitando a
+## invulnerabilidade e a armadura de quem tiver.
+func take_teleport_impact(damage: float, stun_time: float) -> void:
+	if not _can_receive_hit():
+		return
+	health.damage(damage)
+	stun(stun_time)
 
 
 func _can_receive_hit() -> bool:
@@ -93,6 +114,11 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
 		move_and_slide()
+		return
+	# Colado na parede pelo Recortar e colar: parado no ar até acabar o tempo.
+	if wall_pin_left > 0.0:
+		wall_pin_left = maxf(0.0, wall_pin_left - delta)
+		velocity = Vector3.ZERO
 		return
 	var offset := Vector3.ZERO
 	var engaged := false
@@ -191,6 +217,7 @@ func _passes_through_hero() -> bool:
 func pop_from_exile() -> void:
 	if state == State.DEAD:
 		return
+	wall_pin_left = 0.0
 	velocity = Vector3.UP * 9.0
 	_set_state(State.LAUNCHED)
 
@@ -363,6 +390,7 @@ func _on_hit_received(hit: HitData) -> void:
 
 
 func _react_to_hit(hit: HitData) -> void:
+	wall_pin_left = 0.0
 	if _edit.frozen:
 		_edit.store_hit(hit)
 		_flash_left = 0.08

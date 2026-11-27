@@ -27,6 +27,8 @@ const REASON_LABELS: Dictionary[StringName, String] = {
 	&"edit_combo": "Edição em combo",
 }
 const MARGIN: float = 28.0
+const SLOT_WIDTH: float = 100.0
+const SLOT_STEP: float = 108.0
 const ARC_START: float = -PI * 0.5
 const ARC_GAP: float = 0.10
 
@@ -168,7 +170,7 @@ func _draw() -> void:
 		_draw_boss()
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
-	_draw_edits(Vector2(size.x - MARGIN - (_edits.slots.size() if _edits else 3) * 118.0, size.y - MARGIN - 64.0))
+	_draw_edits(Vector2(size.x - MARGIN - (_edits.slots.size() if _edits else 3) * SLOT_STEP, size.y - MARGIN - 64.0))
 	if _selector_open:
 		_draw_selector()
 	var message := _alert
@@ -271,18 +273,23 @@ func _draw_edits(origin: Vector2) -> void:
 		return
 	for i in _edits.slots.size():
 		var edit := _edits.slots[i]
-		var slot_origin := origin + Vector2(i * 118.0, 0.0)
+		var slot_origin := origin + Vector2(i * SLOT_STEP, 0.0)
 		var unlocked := _edits.is_unlocked(edit)
 		var accent := WHITE if i == _edits.selected else MUTED
-		_draw_panel(slot_origin, Vector2(110.0, 64.0), accent)
+		_draw_panel(slot_origin, Vector2(SLOT_WIDTH, 64.0), accent)
 		var text_color := WHITE if unlocked else MUTED
-		draw_string(_font, slot_origin + Vector2(0.0, 28.0), edit.display_name,
-				HORIZONTAL_ALIGNMENT_CENTER, 110.0, 19 if i == _edits.selected else 16, text_color)
+		var label := edit.display_label(_edits.get_parent() as PlayerController)
+		var font_size := 19 if i == _edits.selected else 16
+		var width := _font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		if width > SLOT_WIDTH - 6.0:
+			font_size = floori(font_size * (SLOT_WIDTH - 6.0) / width)
+		draw_string(_font, slot_origin + Vector2(0.0, 28.0), label,
+				HORIZONTAL_ALIGNMENT_CENTER, SLOT_WIDTH, font_size, text_color)
 		draw_string(_font, slot_origin + Vector2(0.0, 48.0), "%d" % int(edit.trust_cost),
-				HORIZONTAL_ALIGNMENT_CENTER, 110.0, 13, MUTED)
+				HORIZONTAL_ALIGNMENT_CENTER, SLOT_WIDTH, 13, MUTED)
 		var ratio := _edits.cooldown_ratio(edit)
 		if ratio > 0.0:
-			draw_rect(Rect2(slot_origin + Vector2(8.0, 56.0), Vector2(94.0 * ratio, 4.0)), MUTED)
+			draw_rect(Rect2(slot_origin + Vector2(8.0, 56.0), Vector2((SLOT_WIDTH - 16.0) * ratio, 4.0)), MUTED)
 
 
 func _draw_panel(origin: Vector2, extent: Vector2, accent: Color) -> void:

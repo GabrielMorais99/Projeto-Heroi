@@ -66,6 +66,12 @@ func _end_transition() -> void:
 		_body.material_override = null
 
 
+func stun(duration: float) -> bool:
+	if _phase_timer.is_stopped() and config.poise_per_phase[phase - 1] <= 0.0:
+		return super.stun(duration)
+	return false
+
+
 func _react_to_hit(hit: HitData) -> void:
 	if not _phase_timer.is_stopped():
 		return

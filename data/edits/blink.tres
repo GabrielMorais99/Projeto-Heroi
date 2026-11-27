@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/blink_edit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"blink"
+display_name = "Piscar"
+min_tier = 0
+trust_cost = 0.0
+cooldown = 0.35

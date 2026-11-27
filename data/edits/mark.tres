@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/mark_edit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"mark"
+display_name = "Marca"
+min_tier = 0
+trust_cost = 0.0
+cooldown = 0.3

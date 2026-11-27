@@ -7,14 +7,11 @@ extends Node
 
 @export var action_key: Key = KEY_C
 @export var reach: float = 12.0
-## Distância do alvo em que o herói reaparece.
-@export var blink_gap: float = 1.25
 
 var busy: bool = false
 
 @onready var _player := get_parent() as PlayerController
 @onready var _attacks := _player.get_node(^"AttackRunner") as AttackRunner
-@onready var _facing := _player.get_node(^"Visual") as Node3D
 @onready var _rig := _player.get_node(^"CameraRig") as Node3D
 
 var _next_layer: int = 1
@@ -24,7 +21,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if not key or not key.pressed or key.echo or key.physical_keycode != action_key:
 		return
-	if busy or _player.health.is_dead() or _player.wall_mode:
+	if busy or _player.health.is_dead() or _player.wall_mode or _player.paste_aim != null:
 		return
 	var target := _nearest_enemy()
 	if target:
@@ -67,28 +64,6 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
 
 
-# Some e reaparece colado no alvo, do lado oposto ao que ele estava, já olhando para ele.
-func _blink_to(target: Node3D) -> void:
-	var away := _player.global_position - target.global_position
-	away.y = 0.0
-	if Dimension.is_2d():
-		var side := signf(away.dot(Dimension.plane_axis))
-		away = Dimension.plane_axis * (-side if side != 0.0 else 1.0)
-	else:
-		away = -away.normalized() if not away.is_zero_approx() else Vector3.BACK
-	_player.dashed.emit()
-	var where := target.global_position + away.normalized() * blink_gap
-	where.y = target.global_position.y
-	_player.global_position = where
-	_player.velocity = Vector3.ZERO
-	var look := target.global_position
-	look.y = _facing.global_position.y
-	if not look.is_equal_approx(_facing.global_position):
-		_facing.look_at(look)
-	_player.reset_physics_interpolation()
-	_player.dash_ended.emit()
-
-
 func _strike(id: StringName) -> void:
 	var attack := _find_attack(id)
 	if attack:
@@ -103,8 +78,10 @@ func _shift(layer: int) -> void:
 func _run(target: Node3D) -> void:
 	busy = true
 	_player.reality_snap.emit(&"combo")
-	# 1. Aparece atrás do alvo e lança.
-	_blink_to(target)
+	# 1. Aparece atrás do alvo e lança. Sem espaço atrás dele, o combo não começa.
+	if not _player.blink_behind(target):
+		busy = false
+		return
 	await _wait(0.1)
 	_strike(&"launcher")
 	await _wait(0.42)
@@ -113,8 +90,7 @@ func _run(target: Node3D) -> void:
 		_shift(_next_layer)
 		_next_layer = 1 + _next_layer % maxi(Dimension.layer_count() - 1, 1)
 		await _wait(0.4)
-		if is_instance_valid(target):
-			_blink_to(target)
+		if is_instance_valid(target) and _player.blink_behind(target):
 			await _wait(0.08)
 			_strike(&"light_3")
 			await _wait(0.5)
@@ -126,8 +102,7 @@ func _run(target: Node3D) -> void:
 		_player.teleport_target(target)
 		_player.reality_snap.emit(&"teleport")
 		await _wait(0.3)
-	if is_instance_valid(target):
-		_blink_to(target)
+	if is_instance_valid(target) and _player.blink_behind(target):
 		await _wait(0.08)
 		_strike(&"heavy_1")
 		await _wait(0.5)

@@ -13,6 +13,25 @@ extends Resource
 @export var style_duration: float = 1.0
 
 
+func can_execute(_caster: PlayerController) -> bool:
+	return true
+
+
+func display_label(_caster: PlayerController) -> String:
+	return display_name
+
+
+func cooldown_for(_caster: PlayerController) -> float:
+	return cooldown
+
+
+## A cola confirma depois da mira. Os demais poderes confirmam no mesmo instante.
+func begin_cast(caster: PlayerController, applied: Callable) -> void:
+	var duration := cooldown_for(caster)
+	execute(caster)
+	applied.call(duration)
+
+
 func execute(_caster: PlayerController) -> void:
 	pass
 

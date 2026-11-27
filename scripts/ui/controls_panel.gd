@@ -30,7 +30,9 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["Q (segurar)", "câmera lenta: escolha a dimensão"],
 		["E (toque)", "estalo: repete o último poder escolhido"],
 		["E de novo", "solta o tempo parado"],
-		["E (segurar)", "roda: Pausa, Inverter, Eco, Teleporte, Outra dimensão"],
+		["E (segurar)", "Pausa, Inverter, Eco, Recortar e colar,"],
+		["", "Piscar, Trocar, Marca e Outra dimensão"],
+		["Na mira", "E, J ou clique esq. cola. Q cancela."],
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
 		["G", "pegar objeto; G de novo: transformar"],
@@ -60,7 +62,8 @@ const BANNERS: Dictionary[StringName, String] = {
 
 const SNAP_NAMES: Dictionary[StringName, String] = {
 	&"paper": "DESENHO", &"pause": "PAUSA", &"resume": "TEMPO SOLTO", &"echo": "ECO", &"invert": "INVERTER",
-	&"banish": "OUTRA DIMENSÃO", &"teleport": "TELEPORTE",
+	&"banish": "OUTRA DIMENSÃO", &"teleport": "RECORTAR E COLAR",
+	&"blink": "PISCAR", &"swap": "TROCAR", &"mark": "MARCA",
 	&"combo": "COMBO DE REALIDADE", &"transform": "TRANSFORMAÇÃO", &"revert": "FORMA NORMAL", &"pick": "PEGOU", &"transmute_beam": "FEIXE", &"transmute_blade": "LÂMINA", &"transmute_burst": "EXPLOSÃO", &"transmute_shrink": "BONEQUINHOS",
 }
 
@@ -154,7 +157,7 @@ func _on_edit_selector(open: bool, choice: int, player: PlayerController) -> voi
 		return
 	var names := PackedStringArray()
 	for edit: RealityEdit in player.edits.slots:
-		names.append("Soltar o tempo" if edit.id == &"pause" and player.is_time_stopped() else edit.display_name)
+		names.append("Soltar o tempo" if edit.id == &"pause" and player.is_time_stopped() else edit.display_label(player))
 	_edit_menu.open(names, choice)
 
 
