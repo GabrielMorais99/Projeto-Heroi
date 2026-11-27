@@ -50,7 +50,7 @@ Oito poderes numa roda (segurar a tecla, câmera lenta, mouse escolhe). O toque 
 | **Piscar** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Trocar** | Herói e inimigo mirado trocam de lugar. |
 | **Marca / Voltar** | Um uso marca o lugar; o próximo traz o herói de volta. |
-| **Outra dimensão** | Joga os inimigos numa camada onde o herói não está: ficam congelados como desenho no chão (ou pintados na parede, se encostados nela) e não podem ser tocados. Usar de novo perto deles os traz de volta, lançados no ar. |
+| **Outra dimensão** | Pichação: os inimigos voam até a parede mais perto (até 8 m) e viram grafite nela, congelados e intocáveis; sem parede por perto, ficam como desenho no chão. Usar de novo perto deles os arranca de volta, lançados no ar. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).

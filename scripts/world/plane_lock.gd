@@ -17,8 +17,12 @@ const EXILE_THICKNESS: float = 0.06
 const EXILE_LIE_BACK: float = 0.9
 const EXILE_LIFT: float = 0.03
 const EXILE_TRANSPARENCY: float = 0.25
-## Encostado numa parede (até esta distância), o exilado vira pintura nela em vez do chão.
-const EXILE_WALL_REACH: float = 1.6
+## Outra dimensão: o exilado voa até a parede alta mais perto (até esta distância) e vira
+## pichação nela; sem parede por perto, fica deitado no chão.
+const EXILE_WALL_REACH: float = 8.0
+## Distância do corpo à parede enquanto pichado e inclinação máxima do grafite (graus).
+const GRAFFITI_GAP: float = 0.45
+const GRAFFITI_TILT: float = 12.0
 
 @export var home_layer: int = 0
 @export var extra_home_layers: Array[int] = []
@@ -36,6 +40,7 @@ var on_plane: bool:
 var _away_left: float = 0.0
 var _exile_model: Node3D
 var _exile_rest: Transform3D
+var _graffiti_overlays: Dictionary[GeometryInstance3D, Material] = {}
 
 
 func _ready() -> void:
@@ -143,7 +148,7 @@ func _snap_to_plane() -> void:
 
 
 func _refresh_ghost() -> void:
-	var alpha := 0.0 if is_with_hero() else (EXILE_TRANSPARENCY if is_exiled() else GHOST_TRANSPARENCY)
+	var alpha := 0.0 if is_with_hero() or is_graffiti() else (EXILE_TRANSPARENCY if is_exiled() else GHOST_TRANSPARENCY)
 	_apply_transparency(_body, alpha)
 	_refresh_exile_pose()
 
@@ -172,18 +177,47 @@ func _refresh_exile_pose() -> void:
 			model.global_basis = _flatten(Vector3.UP) * (lie * model.global_basis)
 			model.global_position = _body.global_position - forward * EXILE_LIE_BACK + Vector3.UP * EXILE_LIFT
 		else:
-			# Na parede: em pé, virado para fora, pintado na superfície.
+			# Pichado: o corpo vai para o pé da parede e o desenho fica em pé nela, virado
+			# para fora, meio torto como grafite e com o traço chapado do modo Desenho.
 			var normal: Vector3 = wall.normal
+			var foot := Vector3(wall.position.x, _body.global_position.y, wall.position.z) + normal * GRAFFITI_GAP
+			_body.global_position = foot
+			_body.velocity = Vector3.ZERO
+			_body.reset_physics_interpolation()
 			var turn := Basis(Vector3.UP, forward.signed_angle_to(normal, Vector3.UP))
-			model.global_basis = _flatten(normal) * (turn * model.global_basis)
+			var tilt := Basis(normal, deg_to_rad(randf_range(-GRAFFITI_TILT, GRAFFITI_TILT)))
+			model.global_basis = _flatten(normal) * (tilt * (turn * model.global_basis))
 			var spot: Vector3 = wall.position + normal * EXILE_LIFT
-			model.global_position = Vector3(spot.x, _body.global_position.y, spot.z)
+			model.global_position = Vector3(spot.x, foot.y + 0.1, spot.z)
+			_apply_graffiti(model)
 		model.reset_physics_interpolation()
 	elif _exile_model:
+		_clear_graffiti()
 		_exile_model.transform = _exile_rest
 		_exile_model.process_mode = Node.PROCESS_MODE_INHERIT
 		_exile_model.reset_physics_interpolation()
 		_exile_model = null
+
+
+func is_graffiti() -> bool:
+	return not _graffiti_overlays.is_empty()
+
+
+func _apply_graffiti(model: Node3D) -> void:
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://shaders/paper_hero.gdshader")
+	for node: Node in model.find_children("*", "GeometryInstance3D", true, false):
+		var mesh := node as GeometryInstance3D
+		_graffiti_overlays[mesh] = mesh.material_overlay
+		mesh.material_overlay = paint
+		mesh.transparency = 0.0
+
+
+func _clear_graffiti() -> void:
+	for mesh: GeometryInstance3D in _graffiti_overlays:
+		if is_instance_valid(mesh):
+			mesh.material_overlay = _graffiti_overlays[mesh]
+	_graffiti_overlays.clear()
 
 
 func _apply_transparency(node: Node, alpha: float) -> void:
