@@ -534,7 +534,7 @@ func _on_hit_received(hit: HitData) -> void:
 
 
 func _on_edit_cast(_edit: RealityEdit) -> void:
-	_play_snap()
+	pass  # o gesto vem de reality_snap, que cobre todas as formas de estalo
 
 
 ## Estalo: o braço sobe e os dedos estalam por cima do que o corpo estiver fazendo

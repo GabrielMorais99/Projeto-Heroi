@@ -168,7 +168,7 @@ func _draw() -> void:
 		_draw_boss()
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
-	_draw_edits(Vector2(size.x - MARGIN - 3.0 * 118.0, size.y - MARGIN - 64.0))
+	_draw_edits(Vector2(size.x - MARGIN - (_edits.slots.size() if _edits else 3) * 118.0, size.y - MARGIN - 64.0))
 	if _selector_open:
 		_draw_selector()
 	var message := _alert

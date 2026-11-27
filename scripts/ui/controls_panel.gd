@@ -28,11 +28,9 @@ const MUTED := Color(0.62, 0.66, 0.74)
 	{"title": "PODERES", "lines": [
 		["Q (toque)", "vira desenho: câmera 3D, intocável"],
 		["Q (segurar)", "câmera lenta: escolha a dimensão"],
-		["E (toque)", "estalo: muda com o último chute"],
-		["", "lançador: outra dimensão · lateral: teleporte"],
-		["", "pesado: Inverter · leve: Eco · parado: Pausa"],
+		["E (toque)", "estalo: repete o último poder escolhido"],
 		["E de novo", "solta o tempo parado"],
-		["E (segurar)", "câmera lenta: escolha a Edição"],
+		["E (segurar)", "roda: Pausa, Inverter, Eco, Teleporte, Outra dimensão"],
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
 		["G", "pegar objeto; G de novo: transformar"],

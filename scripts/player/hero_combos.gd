@@ -123,7 +123,7 @@ func _run(target: Node3D) -> void:
 		_shift(0)
 		await _wait(0.35)
 	if is_instance_valid(target):
-		_player.call(&"_teleport", target)
+		_player.teleport_target(target)
 		_player.reality_snap.emit(&"teleport")
 		await _wait(0.3)
 	if is_instance_valid(target):

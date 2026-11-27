@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/teleport_edit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"teleport"
+display_name = "Teleporte"
+min_tier = 0
+trust_cost = 0.0
+cooldown = 1.5

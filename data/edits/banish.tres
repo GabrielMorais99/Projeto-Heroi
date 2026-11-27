@@ -1,0 +1,11 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/banish_edit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"banish"
+display_name = "Outra dimensão"
+min_tier = 0
+trust_cost = 0.0
+cooldown = 1.5

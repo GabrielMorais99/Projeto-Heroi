@@ -11,6 +11,8 @@
 [ext_resource type="Resource" path="res://data/edits/pause.tres" id="9"]
 [ext_resource type="Resource" path="res://data/edits/invert.tres" id="10"]
 [ext_resource type="Resource" path="res://data/edits/echo.tres" id="11"]
+[ext_resource type="Resource" path="res://data/edits/teleport.tres" id="edit_teleport"]
+[ext_resource type="Resource" path="res://data/edits/banish.tres" id="edit_banish"]
 [ext_resource type="Material" path="res://data/materials/hero.tres" id="hero"]
 [ext_resource type="Material" path="res://data/materials/nose.tres" id="nose"]
 [ext_resource type="Material" path="res://data/materials/damage_flash.tres" id="damage_flash"]
@@ -24,6 +26,7 @@
 [ext_resource type="Resource" path="res://data/combat/transmute/transmute_burst.tres" id="transmute_burst"]
 [ext_resource type="Resource" path="res://data/combat/transmute/transmute_shrink.tres" id="transmute_shrink"]
 [ext_resource type="Script" path="res://scripts/player/hero_fx.gd" id="hero_fx"]
+[ext_resource type="Script" path="res://scripts/player/hero_sounds.gd" id="hero_sounds"]
 [ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="attack_data"]
 [ext_resource type="PackedScene" path="res://assets/models/protagonista/protagonista.vrm" id="hero_model"]
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/protagonista_anims.res" id="hero_anims"]
@@ -56,7 +59,7 @@ show_hitboxes = false
 
 [node name="EditCaster" type="Node" parent="."]
 script = ExtResource("8")
-slots = Array[Resource]([ExtResource("9"), ExtResource("10"), ExtResource("11")])
+slots = Array[Resource]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("edit_teleport"), ExtResource("edit_banish")])
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("7")
@@ -99,14 +102,17 @@ flash_source = NodePath("../Body")
 
 [node name="Transmute" type="Node" parent="."]
 script = ExtResource("hero_transmute")
+prop_count = 0
 forms = Array[ExtResource("attack_data")]([ExtResource("transmute_beam"), ExtResource("transmute_blade"), ExtResource("transmute_burst"), ExtResource("transmute_shrink")])
 
 [node name="Combos" type="Node" parent="."]
-prop_count = 0
 script = ExtResource("hero_combos")
 
 [node name="Fx" type="Node" parent="."]
 script = ExtResource("hero_fx")
+
+[node name="Sounds" type="Node" parent="."]
+script = ExtResource("hero_sounds")
 
 [node name="ControlsPanel" type="CanvasLayer" parent="."]
 script = ExtResource("controls_panel")

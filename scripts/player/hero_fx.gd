@@ -3,6 +3,9 @@ extends Node
 ## Efeitos de "realidade corrompida" em volta do herói. Por enquanto: inimigo derrotado se
 ## desfaz em blocos de pixel, como arquivo apagado, em vez de só sumir.
 
+## Um inimigo acabou de se desfazer.
+signal dissolved
+
 @export var block_count: int = 30
 @export var block_size: float = 0.13
 @export var palette: Array[Color] = [
@@ -43,6 +46,7 @@ func _dissolve(enemy: Node) -> void:
 	if not body or not is_inside_tree():
 		return
 	var origin := body.global_position
+	dissolved.emit()
 	for i in block_count:
 		var block := MeshInstance3D.new()
 		block.mesh = _mesh

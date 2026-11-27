@@ -212,46 +212,16 @@ func _read_edit_input() -> bool:
 	return false
 
 
-# Estalo de realidade. Pela roda, lança a Edição escolhida. No toque, o efeito depende do
-# último chute que acertou: é o fecho do combo, não um poder solto.
-#   lançador -> joga os alvos em outra dimensão;  chute lateral -> teleporta para longe;
-#   chute pesado -> Inverter;  chute leve -> Eco;  sem combo -> Pausa.
+# Estalo de realidade: lança a Edição selecionada. Segurando a tecla, a roda escolhe qual;
+# no toque, repete a última escolhida. Com o tempo parado, a Pausa solta o tempo.
 func _cast_reality() -> void:
-	if _edit_from_wheel:
-		# Na roda, escolher Pausa com o tempo parado solta o tempo.
-		if edits.slots[edits.selected].id == &"pause" and release_time():
-			return
-		edits.try_cast()
+	if edits.slots.is_empty():
 		return
-	var kind: StringName = &"pause"
-	if _clock - _last_hit_clock <= reality_combo_window:
-		match _last_hit_attack:
-			&"launcher":
-				kind = &"banish"
-			&"light_3", &"air_light_2":
-				kind = &"teleport"
-			&"heavy_1", &"air_heavy":
-				kind = &"invert"
-			_:
-				kind = &"echo"
-	# Tempo parado e nenhum combo em curso: o mesmo estalo solta o tempo.
-	if kind == &"pause" and release_time():
+	var edit := edits.slots[edits.selected]
+	if edit.id == &"pause" and release_time():
 		return
-	match kind:
-		&"banish":
-			for target: PlaneLock in _reality_targets():
-				_banish(target)
-		&"teleport":
-			for target: PlaneLock in _reality_targets():
-				_teleport(target.get_parent() as Node3D)
-		_:
-			for index in edits.slots.size():
-				if edits.slots[index].id == kind:
-					edits.cycle(index - edits.selected)
-			if not edits.try_cast():
-				return
-	_last_hit_clock = -INF
-	reality_snap.emit(kind)
+	if edits.try_cast():
+		reality_snap.emit(edit.id)
 
 
 func is_time_stopped() -> bool:
@@ -275,7 +245,7 @@ func release_time() -> bool:
 
 
 # Quem o estalo alcança: os atingidos há pouco; sem eles, quem estiver por perto.
-func _reality_targets() -> Array[PlaneLock]:
+func reality_targets() -> Array[PlaneLock]:
 	var targets: Array[PlaneLock] = []
 	for key: Variant in _recent_victims.keys():
 		if is_instance_valid(key) and _clock - float(_recent_victims[key]) <= reality_combo_window:
@@ -290,7 +260,7 @@ func _reality_targets() -> Array[PlaneLock]:
 
 
 # Joga o alvo numa dimensão onde o herói não está; ele volta sozinho depois do tempo de arrasto.
-func _banish(target: PlaneLock) -> void:
+func banish_target(target: PlaneLock) -> void:
 	var count := Dimension.layer_count()
 	if count < 2:
 		return
@@ -301,7 +271,7 @@ func _banish(target: PlaneLock) -> void:
 
 
 # Teleporta o alvo para longe, no ar, na direção em que o herói olha.
-func _teleport(body: Node3D) -> void:
+func teleport_target(body: Node3D) -> void:
 	if not body:
 		return
 	var where := global_position + _constrain_velocity(facing_direction).normalized() * teleport_distance
