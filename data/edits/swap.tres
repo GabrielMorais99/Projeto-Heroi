@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"swap"
-display_name = "Trocar"
+display_name = "Troca de Lugar"
 min_tier = 0
 trust_cost = 0.0
 cooldown = 1.0

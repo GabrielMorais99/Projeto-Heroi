@@ -14,7 +14,7 @@ const QUICK_COUNT: int = 4
 
 @export var slots: Array[RealityEdit] = []
 ## Atalhos 1–4: índice em `slots` de cada um (lançam direto, sem roda).
-## Padrão: Piscar, Inverter, Pausa, Recortar e colar.
+## Padrão: Teleporte, Antigravidade, Parar o Tempo, Tele Push.
 @export var quick_slots: Array[int] = [4, 1, 0, 3]
 
 var selected: int = 0

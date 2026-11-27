@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"blink"
-display_name = "Piscar"
+display_name = "Teleporte"
 min_tier = 0
 trust_cost = 0.0
 cooldown = 0.35

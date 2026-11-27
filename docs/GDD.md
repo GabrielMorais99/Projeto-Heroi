@@ -39,18 +39,18 @@ O Estalo de dimensão tem dois usos:
 - Implementação: um único mundo 3D. O "2D" é câmera ortográfica, trava de eixo e filtro de tela. Nunca dois jogos separados.
 
 ### 4.2 Estalo de realidade
-Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E lança o escolhido. **Atalhos 1–4** lançam quatro poderes na hora, sem roda e até no meio do combo (padrão: Piscar, Inverter, Pausa, Colar); com a roda aberta, apertar 1–4 põe o poder apontado naquele atalho. Nenhum tem custo; cada um tem recarga própria e curta, então dá para encadear poderes diferentes em sequência.
+Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E lança o escolhido. **Atalhos 1–4** lançam quatro poderes na hora, sem roda e até no meio do combo (padrão: Teleporte, Antigravidade, Parar o Tempo, Tele Push); com a roda aberta, apertar 1–4 põe o poder apontado naquele atalho. Nenhum tem custo; cada um tem recarga própria e curta, então dá para encadear poderes diferentes em sequência.
 
 | Poder | Efeito |
 |---|---|
-| **Pausa** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
-| **Inverter** | Os inimigos à frente caem para cima e despencam. |
-| **Eco** | O próximo chute que acertar se repete sozinho. |
-| **Recortar e colar** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
-| **Piscar** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
-| **Trocar** | Herói e inimigo mirado trocam de lugar. |
-| **Marca / Voltar** | Um uso marca o lugar; o próximo traz o herói de volta. |
-| **Outra dimensão** | Pichação: os inimigos voam até a parede mais perto (até 8 m) e viram grafite nela, congelados e intocáveis; sem parede por perto, ficam como desenho no chão. Usar de novo perto deles os arranca de volta, lançados no ar. |
+| **Parar o Tempo** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
+| **Antigravidade** | Os inimigos à frente caem para cima e despencam. |
+| **Golpe Eco** | O próximo chute que acertar se repete sozinho. |
+| **Tele Push** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
+| **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
+| **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
+| **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
+| **Dimensão Gap** | Joga os inimigos numa camada onde o herói não está: ficam congelados no lugar e na pose exatos em que estavam, visíveis só como fantasma e intocáveis. Usar de novo perto deles os traz de volta, lançados no ar. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).

@@ -31,7 +31,7 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["1  2  3  4", "atalhos: lançam o poder na hora, até no combo"],
 		["E (toque)", "estalo: lança o poder escolhido na roda"],
 		["E (segurar)", "roda dos 8 poderes; 1–4 põe no atalho"],
-		["Na mira", "E, J ou clique esq. cola. Q cancela."],
+		["Tele Push", "mire; E, J ou clique esq. confirma, Q cancela"],
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
 		["G", "pegar objeto; G de novo: transformar"],
@@ -53,16 +53,16 @@ var _banner_tween: Tween
 
 ## Letreiros de "sistema" que cobrem a tela nos poderes fortes.
 const BANNERS: Dictionary[StringName, String] = {
-	&"banish": "MOVER PARA: OUTRA DIMENSÃO", &"teleport": "RECORTAR · COLAR",
+	&"banish": "MOVER PARA: DIMENSÃO GAP", &"teleport": "TELE PUSH",
 	&"combo": "EXECUTANDO…", &"transform": "PERMISSÃO: TOTAL",
 	&"transmute_burst": "ARQUIVO CORROMPIDO", &"transmute_shrink": "REDIMENSIONAR 28%",
 	&"transmute_beam": "ENVIAR →", &"transmute_blade": "CORTAR", &"resume": "CONTINUAR", &"pause": "PAUSADO",
 }
 
 const SNAP_NAMES: Dictionary[StringName, String] = {
-	&"paper": "DESENHO", &"pause": "PAUSA", &"resume": "TEMPO SOLTO", &"echo": "ECO", &"invert": "INVERTER",
-	&"banish": "OUTRA DIMENSÃO", &"teleport": "RECORTAR E COLAR",
-	&"blink": "PISCAR", &"swap": "TROCAR", &"mark": "MARCA",
+	&"paper": "DESENHO", &"pause": "PARAR O TEMPO", &"resume": "TEMPO SOLTO", &"echo": "GOLPE ECO", &"invert": "ANTIGRAVIDADE",
+	&"banish": "DIMENSÃO GAP", &"teleport": "TELE PUSH",
+	&"blink": "TELEPORTE", &"swap": "TROCA DE LUGAR", &"mark": "ÂNCORA",
 	&"combo": "COMBO DE REALIDADE", &"transform": "TRANSFORMAÇÃO", &"revert": "FORMA NORMAL", &"pick": "PEGOU", &"transmute_beam": "FEIXE", &"transmute_blade": "LÂMINA", &"transmute_burst": "EXPLOSÃO", &"transmute_shrink": "BONEQUINHOS",
 }
 
@@ -159,7 +159,7 @@ func _on_edit_selector(open: bool, choice: int, player: PlayerController) -> voi
 	var quick := PackedInt32Array()
 	for i in player.edits.slots.size():
 		var edit := player.edits.slots[i]
-		names.append("Soltar o tempo" if edit.id == &"pause" and player.is_time_stopped() else edit.display_label(player))
+		names.append("Soltar o Tempo" if edit.id == &"pause" and player.is_time_stopped() else edit.display_label(player))
 		ids.append(edit.id)
 		quick.append(player.edits.quick_of(i))
 	_edit_menu.open(names, choice, ids, quick)

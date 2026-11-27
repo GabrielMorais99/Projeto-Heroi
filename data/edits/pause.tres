@@ -7,7 +7,7 @@
 script = ExtResource("1")
 style = ExtResource("2")
 id = &"pause"
-display_name = "Pausa"
+display_name = "Parar o Tempo"
 min_tier = 0
 trust_cost = 0.0
 cooldown = 1.5

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"banish"
-display_name = "Outra dimensão"
+display_name = "Dimensão Gap"
 min_tier = 0
 trust_cost = 0.0
 cooldown = 1.5

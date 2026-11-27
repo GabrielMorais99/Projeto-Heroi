@@ -89,14 +89,14 @@ func _run() -> void:
 
 func _check_blinks() -> void:
 	var before := player.global_position - first.global_position
-	_check(_cast(&"blink"), "Piscar alcançou o capanga a 6 m")
+	_check(_cast(&"blink"), "Teleporte alcançou o capanga a 6 m")
 	var after := player.global_position - first.global_position
 	_check(after.dot(before) < 0.0 and after.length() <= player.blink_gap + 0.2, "reapareceu atrás do capanga a %.2f m" % after.length())
 	_check(first.state == first.State.HITSTUN and player.facing_direction.dot(-after.normalized()) > 0.98, "capanga atordoado e herói virado para ele")
 	_place(second, player.global_position + FRONT * 5.0)
-	_check(not _cast(&"blink"), "Piscar respeitou a recarga imediata")
+	_check(not _cast(&"blink"), "Teleporte respeitou a recarga imediata")
 	await _wait(0.4)
-	_check(_cast(&"blink") and second.state == second.State.HITSTUN, "segundo Piscar atingiu outro capanga após 0,4 s")
+	_check(_cast(&"blink") and second.state == second.State.HITSTUN, "segundo Teleporte atingiu outro capanga após 0,4 s")
 
 
 func _check_swap_mark() -> void:
@@ -112,13 +112,13 @@ func _check_swap_mark() -> void:
 	_check(_cast(&"mark"), "criou a marca")
 	var marker: MeshInstance3D = player.mark_marker
 	var power: Resource = player.edits.slots[player.edits.selected]
-	_check(is_instance_valid(marker) and marker.get_parent() == current_scene and power.display_label(player) == "Voltar", "marca no cenário e slot Voltar")
+	_check(is_instance_valid(marker) and marker.get_parent() == current_scene and power.display_label(player) == "Retorno", "âncora no cenário e slot Retorno")
 	_place(player, mark + Vector3.RIGHT * 8.0)
 	await _wait(0.32)
 	_check(_cast(&"mark") and player.global_position.distance_to(mark) <= 0.3, "voltou à marca após andar 8 m")
 	await process_frame
 	await process_frame
-	_check(not is_instance_valid(marker) and power.display_label(player) == "Marca", "marcador removido e slot Marca")
+	_check(not is_instance_valid(marker) and power.display_label(player) == "Âncora", "marcador removido e slot Âncora")
 	await _wait(0.35)
 	_check(not _cast(&"mark"), "a volta tem recarga maior que a marcação")
 

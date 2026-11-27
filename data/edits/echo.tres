@@ -7,7 +7,7 @@
 script = ExtResource("1")
 style = ExtResource("2")
 id = &"echo"
-display_name = "Eco"
+display_name = "Golpe Eco"
 min_tier = 0
 trust_cost = 0.0
 cooldown = 1.5

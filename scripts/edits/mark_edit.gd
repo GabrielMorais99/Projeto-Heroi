@@ -5,7 +5,7 @@ extends RealityEdit
 
 
 func display_label(caster: PlayerController) -> String:
-	return "Voltar" if is_instance_valid(caster.mark_marker) else display_name
+	return "Retorno" if is_instance_valid(caster.mark_marker) else display_name
 
 
 func cooldown_for(caster: PlayerController) -> float:

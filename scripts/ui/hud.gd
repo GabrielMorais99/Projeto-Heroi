@@ -294,7 +294,7 @@ func _draw_edit_slot(origin: Vector2, edit: RealityEdit, key: String, player: Pl
 	var accent := EditIcons.accent(edit.id)
 	var label := edit.display_label(player)
 	if edit.id == &"pause" and player and player.is_time_stopped():
-		label = "Soltar"
+		label = "Soltar o Tempo"
 	var left := _edits.cooldown_left(edit)
 	var ready := left <= 0.0 and _edits.is_unlocked(edit)
 	_draw_panel(origin, extent, accent if ready else TRACK)
