@@ -704,7 +704,8 @@ func _spawn_spark() -> void:
 ## Parado e livre, o herói joga a ficha para o alto e apanha. Qualquer ação cancela.
 func _update_token(delta: float) -> void:
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
-	var idle := _action_left <= 0.0 and _player.is_on_floor() and speed < 0.4 \
+	# No modo Desenho ele é uma pintura chapada: a moeda 3D sairia do plano do desenho.
+	var idle := _action_left <= 0.0 and _player.is_on_floor() and speed < 0.4 and not _paper \
 			and not _player.is_invulnerable and _snap_pose.influence <= 0.0 and _gesture_pose.influence <= 0.0
 	if not idle:
 		_idle_time = 0.0
