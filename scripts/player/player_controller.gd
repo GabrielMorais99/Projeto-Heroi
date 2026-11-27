@@ -342,8 +342,8 @@ func _prescience_dodge(hit: HitData, perfect: bool) -> void:
 	var rules := Trust.rules
 	_prescience_left = rules.prescience_invulnerability
 	dodged_attacker.emit(hit.attacker)
-	_spawn_afterimage()
 	if perfect:
+		_spawn_afterimage()
 		_counter_left = rules.counter_window
 		_apply_damage_multiplier()
 		Trust.add(rules.perfect_dodge_bonus, &"perfect_dodge")
@@ -364,7 +364,10 @@ func _prescience_dodge(hit: HitData, perfect: bool) -> void:
 			global_position = Dimension.project_to_plane(global_position)
 		reset_physics_interpolation()
 		Trust.add(-rules.prescience_cost, &"prescience")
-	TimeControl.hitstop(0.12, 0.25)
+	# Só o desvio perfeito congela a tela: num bando os desvios comuns vêm em rajada, e
+	# um hitstop a cada um deixava o jogo travando o tempo todo.
+	if perfect:
+		TimeControl.hitstop(0.12, 0.25)
 	prescience_dodged.emit(perfect)
 
 

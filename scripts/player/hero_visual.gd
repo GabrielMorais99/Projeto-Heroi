@@ -105,6 +105,8 @@ const LIBRARY: StringName = &"p"
 @export var hand_twist: float = 90.0
 ## Esquiva com dash: a cada tantos desvios ele some para o lado e volta (metros, segundos).
 @export var dodge_dash_every: int = 3
+## Duração da esquiva capturada (s); mais longa fica mais solta, mais curta mais seca.
+@export var dodge_duration: float = 0.45
 @export var dodge_dash_distance: float = 1.3
 @export var dodge_dash_time: float = 0.07
 @export var dodge_dash_away: float = 0.14
@@ -148,6 +150,7 @@ var _token_pose: HeroHandPose
 var _dodge_pose: HeroHandPose
 var _dodge_count: int = 0
 var _dodge_tween: Tween
+var _last_dodge_ghost_msec: int = -100000
 var _last_position: Vector3
 var _paper: bool = false
 var _pockets: Array[HeroHandPose] = []
@@ -726,43 +729,73 @@ func _cancel_token() -> void:
 	_token_tween.tween_property(_token_pose, ^"influence", 0.0, 0.1)
 
 
-## Desvio automático: ele não sai do lugar. Fica um rastro na pose em que estava e o
-## tronco some da linha do golpe, alternando direita, esquerda e para trás a cada golpe.
+## Desvio automático: ele não sai do lugar. O corpo sai da linha do golpe para o lado
+## oposto ao do atacante; uma esquiva em andamento não é reiniciada por outro golpe (num
+## bando eles chegam em rajada e reiniciar a cada um deixava o movimento robótico).
 func _on_prescience_dodged(perfect: bool) -> void:
 	_cancel_token()
-	var here := _model.global_transform
-	_model.global_position -= _player.global_position - _last_position
-	_spawn_ghost()
-	_model.global_transform = here
+	var now := Time.get_ticks_msec()
+	if perfect or now - _last_dodge_ghost_msec > 250:
+		_last_dodge_ghost_msec = now
+		var here := _model.global_transform
+		_model.global_position -= _player.global_position - _last_position
+		_spawn_ghost()
+		_model.global_transform = here
 	if perfect:
 		return
+	if (_dodge_tween and _dodge_tween.is_running()) or (_action_left > 0.0 and dodge_animations.has(_action_name)):
+		return
 	_dodge_count += 1
-	if _dodge_tween:
-		_dodge_tween.kill()
-	_model.position = Vector3.ZERO
-	_model.show()
+	# De onde vem o golpe, em relação para onde o herói olha.
+	var forward := _player.facing_direction
+	forward.y = 0.0
+	forward = forward.normalized() if not forward.is_zero_approx() else Vector3.FORWARD
+	var right := forward.cross(Vector3.UP)
+	var ahead := 1.0
+	var side := 0.0
+	if is_instance_valid(_last_attacker):
+		var to_attacker := _last_attacker.global_position - _player.global_position
+		to_attacker.y = 0.0
+		if not to_attacker.is_zero_approx():
+			to_attacker = to_attacker.normalized()
+			ahead = to_attacker.dot(forward)
+			side = to_attacker.dot(right)
 	if dodge_dash_every > 0 and _dodge_count % dodge_dash_every == 0:
+		_model.position = Vector3.ZERO
+		_model.show()
 		_dodge_tween = create_tween().set_ignore_time_scale(true)
-		# Dash de ida e volta: some, reaparece ao lado, some de novo e volta ao lugar.
-		var side := Vector3(dodge_dash_distance * (1.0 if _dodge_count % 2 == 0 else -1.0), 0.0, 0.0)
-		_dodge_tween.tween_property(_model, ^"position", side, dodge_dash_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		# Dash de ida e volta para o lado contrário ao do atacante.
+		var away_side := -signf(side) if absf(side) > 0.2 else (1.0 if _dodge_count % 2 == 0 else -1.0)
+		var world_offset := right * away_side * dodge_dash_distance
+		if Dimension.is_2d() and is_instance_valid(_last_attacker):
+			# No plano não há lado: recua no eixo, para longe do atacante.
+			var along := signf((_last_attacker.global_position - _player.global_position).dot(Dimension.plane_axis))
+			world_offset = Dimension.plane_axis * -(along if along != 0.0 else 1.0) * dodge_dash_distance * 0.7
+		var parent := _model.get_parent_node_3d()
+		var offset := parent.global_basis.inverse() * world_offset if parent else world_offset
+		_dodge_tween.tween_property(_model, ^"position", offset, dodge_dash_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_dodge_tween.tween_callback(_spawn_ghost)
 		_dodge_tween.tween_interval(dodge_dash_away)
-		_dodge_tween.tween_callback(_spawn_ghost)
-		_dodge_tween.tween_property(_model, ^"position", Vector3.ZERO, dodge_dash_time * 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_dodge_tween.tween_property(_model, ^"position", Vector3.ZERO, dodge_dash_time * 2.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		return
-	# Esquiva de corpo inteiro, alternando os lados e, de vez em quando, para trás.
 	if _action_left > 0.0:
 		return
-	if matador_every > 0 and _dodge_count % matador_every == 0 and is_instance_valid(_last_attacker):
+	if matador_every > 0 and _dodge_count % matador_every == 0 and is_instance_valid(_last_attacker) and ahead > 0.3:
 		_matador(_last_attacker)
 		return
-	if deflect_every > 0 and _dodge_count % deflect_every == 0:
+	if deflect_every > 0 and _dodge_count % deflect_every == 0 and ahead > 0.0:
 		_play_gesture(DEFLECT_A, DEFLECT_B, 0.06, 0.08, 0.14, 0.25)
 		return
-	var names := dodge_animations.keys()
-	var pick: StringName = names[(_dodge_count + randi() % 2) % names.size()]
-	_play_action(pick, 0.3, 0.0, 0.0, dodge_animations[pick])
+	# Atacante atrás: avança para fora; à esquerda: sai para a direita; à frente ou à
+	# direita: recua (à frente alterna com o passo lateral).
+	var pick: StringName = &"m/dodge_retreat"
+	if ahead < -0.3:
+		pick = &"m/dodge_advance"
+	elif side < -0.3 or (side <= 0.3 and _dodge_count % 2 == 0):
+		pick = &"m/dodge_right"
+	if not dodge_animations.has(pick):
+		pick = dodge_animations.keys()[0]
+	_play_action(pick, dodge_duration, 0.0, 0.0, dodge_animations[pick])
 
 
 ## Toureiro: o atacante passa direto e vai parar do outro lado, de costas; o herói só

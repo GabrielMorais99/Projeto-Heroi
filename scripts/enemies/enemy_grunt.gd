@@ -8,6 +8,8 @@ enum State { IDLE, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, LAUNCHED, KNOCKDOWN,
 
 const MAX_ATTACKERS: int = 2
 const SEPARATION_RADIUS: float = 1.3
+## Raio em volta do herói que nenhum inimigo invade (m).
+const PERSONAL_SPACE: float = 1.0
 const WALL_SLIDE_TIME: float = 0.4
 static var _attackers: int = 0
 
@@ -127,6 +129,7 @@ func _physics_process(delta: float) -> void:
 	velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
 	velocity = _plane.constrain_velocity(velocity)
 	move_and_slide()
+	_keep_personal_space()
 	_plane.correct_drift()
 	var fall := _edit.consume_fall_damage()
 	if fall > 0.0:
@@ -137,6 +140,44 @@ func _physics_process(delta: float) -> void:
 			_set_state(State.KNOCKDOWN, stats.getup_time)
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
+
+
+# Distância horizontal até o herói (INF se ele não estiver nesta camada).
+func _hero_gap() -> float:
+	if not is_instance_valid(_player) or not _plane.is_with_hero():
+		return INF
+	var offset := _player.global_position - global_position
+	offset.y = 0.0
+	return offset.length()
+
+
+# Os corpos não colidem entre si; sem isto o capanga atravessa o herói no passo do golpe
+# ou quando o herói anda para cima dele. Empurra para fora do raio, sem mexer no herói.
+func _keep_personal_space() -> void:
+	if state in [State.LAUNCHED, State.DEAD] or _passes_through_hero() or not is_instance_valid(_player) or not _plane.is_with_hero():
+		return
+	if absf(_player.global_position.y - global_position.y) > 1.5:
+		return
+	var away := global_position - _player.global_position
+	away.y = 0.0
+	if Dimension.is_2d():
+		away = Dimension.plane_axis * away.dot(Dimension.plane_axis)
+	var gap := away.length()
+	if gap >= PERSONAL_SPACE:
+		return
+	if gap < 0.01:
+		away = -_player.facing_direction
+		away.y = 0.0
+		gap = 0.0
+	global_position += away.normalized() * (PERSONAL_SPACE - gap)
+	var inward := -away.normalized().dot(Vector3(velocity.x, 0.0, velocity.z))
+	if inward > 0.0:
+		velocity -= -away.normalized() * inward
+
+
+## Golpes feitos para atravessar o herói (a investida da chefe) devolvem true.
+func _passes_through_hero() -> bool:
+	return false
 
 
 func _begin_attack() -> void:
@@ -151,7 +192,7 @@ func _tick_attack(delta: float) -> void:
 		_clear_windup()
 	# Passo à frente na preparação do golpe (AttackData.lunge_speed).
 	var lunge := _attacks.get_lunge_speed()
-	if lunge > 0.0:
+	if lunge > 0.0 and _hero_gap() > PERSONAL_SPACE + 0.2:
 		var yaw := _visual.rotation.y
 		velocity.x = -sin(yaw) * lunge
 		velocity.z = -cos(yaw) * lunge

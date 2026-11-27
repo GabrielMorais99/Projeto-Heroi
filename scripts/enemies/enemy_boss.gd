@@ -32,6 +32,10 @@ func _holds_token() -> bool:
 	return false
 
 
+func _passes_through_hero() -> bool:
+	return state == State.ATTACK and action == Action.INVESTIDA
+
+
 func _can_receive_hit() -> bool:
 	return visible and _phase_timer.is_stopped() and super._can_receive_hit()
 
