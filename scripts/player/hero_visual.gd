@@ -56,6 +56,8 @@ const LIBRARY: StringName = &"p"
 ## Fluidez: tempo de mistura entre animações (s) e limites de velocidade dos golpes.
 @export var blend_time: float = 0.22
 @export var action_blend: float = 0.14
+## Saída dos golpes: tempo de mistura de volta à locomoção (s).
+@export var action_fade_out: float = 0.28
 @export var windup_speed_max: float = 2.2
 @export var follow_speed_min: float = 0.75
 @export var follow_speed_max: float = 1.25
@@ -124,6 +126,13 @@ const LIBRARY: StringName = &"p"
 
 var _player: PlayerController
 var _player_animations: AnimationPlayer
+## Árvore de animação: locomoção misturada pela velocidade, estados de ar e descanso, e os
+## golpes como um disparo por cima, com entrada e saída suaves.
+var _tree: AnimationTree
+var _shot: AnimationNodeOneShot
+var _action_node: AnimationNodeAnimation
+var _base_state: StringName = &"loco"
+var _loco_speed: float = 0.0
 var _meshes: Array[GeometryInstance3D] = []
 var _action_left: float = 0.0
 ## Golpe em curso: nome da animação, tempo decorrido e os dois trechos (até o impacto e depois).
@@ -288,6 +297,7 @@ func _ready() -> void:
 	# Golpes e esquivas: a biblioteca salva (editável no Godot) vale; sem ela, gera na hora.
 	var moves := load(saved_moves) as AnimationLibrary if ResourceLoader.exists(saved_moves) else null
 	_player_animations.add_animation_library(&"x", moves if moves else HeroMoves.build(skeleton, hand_twist))
+	_build_tree(model)
 	for mesh: Node in model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh as GeometryInstance3D)
 	_player.jumped.connect(_on_jumped)
@@ -308,7 +318,6 @@ func _ready() -> void:
 	# Os @onready do PlayerController ainda não existem aqui (filho fica pronto antes do pai).
 	(_player.get_node(^"EditCaster") as EditCaster).edit_cast.connect(_on_edit_cast)
 	Dimension.shift_performed.connect(_play_snap)
-	_play(idle_animation, 0.0)
 
 
 func _on_paper_changed(active: bool) -> void:
@@ -399,79 +408,136 @@ func _camera_side_left() -> bool:
 	return (camera.global_position - _model.global_position).dot(_model.global_basis.x) > 0.0
 
 
+## Monta a árvore de animação em código (não há cena própria do modelo para guardá-la).
+func _build_tree(model: Node3D) -> void:
+	var loco := AnimationNodeBlendSpace1D.new()
+	loco.min_space = 0.0
+	loco.max_space = sprint_reference_speed
+	loco.sync = true
+	for point: Array in [[idle_animation, 0.0], [walk_animation, walk_reference_speed],
+			[jog_animation, jog_reference_speed], [sprint_animation, sprint_reference_speed]]:
+		var clip := AnimationNodeAnimation.new()
+		clip.animation = point[0]
+		loco.add_blend_point(clip, point[1], -1, String(point[0]).get_slice("/", 1))
+	var base := AnimationNodeTransition.new()
+	base.xfade_time = blend_time + 0.05
+	var air := AnimationNodeAnimation.new()
+	air.animation = air_animation
+	var rest := AnimationNodeAnimation.new()
+	rest.animation = rest_animation
+	_action_node = AnimationNodeAnimation.new()
+	_action_node.animation = jump_animation
+	_shot = AnimationNodeOneShot.new()
+	_shot.fadein_time = action_blend
+	_shot.fadeout_time = action_fade_out
+	var root := AnimationNodeBlendTree.new()
+	root.add_node(&"loco", loco)
+	root.add_node(&"loco_scale", AnimationNodeTimeScale.new())
+	root.add_node(&"air", air)
+	root.add_node(&"rest", rest)
+	root.add_node(&"base", base)
+	root.add_node(&"action", _action_node)
+	root.add_node(&"action_seek", AnimationNodeTimeSeek.new())
+	root.add_node(&"action_scale", AnimationNodeTimeScale.new())
+	root.add_node(&"shot", _shot)
+	base.add_input("loco")
+	base.add_input("air")
+	base.add_input("rest")
+	root.connect_node(&"loco_scale", 0, &"loco")
+	root.connect_node(&"base", 0, &"loco_scale")
+	root.connect_node(&"base", 1, &"air")
+	root.connect_node(&"base", 2, &"rest")
+	root.connect_node(&"action_seek", 0, &"action")
+	root.connect_node(&"action_scale", 0, &"action_seek")
+	root.connect_node(&"shot", 0, &"base")
+	root.connect_node(&"shot", 1, &"action_scale")
+	root.connect_node(&"output", 0, &"shot")
+	_tree = AnimationTree.new()
+	_tree.name = &"HeroTree"
+	_tree.tree_root = root
+	model.add_child(_tree)
+	_tree.anim_player = _tree.get_path_to(_player_animations)
+	_tree.active = true
+	_tree.set(&"parameters/base/transition_request", "loco")
+
+
+# Solta a árvore ao sair, para não ficar recurso preso no encerramento.
+func _exit_tree() -> void:
+	if _tree:
+		_tree.active = false
+		_tree.tree_root = null
+	_shot = null
+	_action_node = null
+
+
+func _action_playing() -> bool:
+	return _tree.get(&"parameters/shot/active")
+
+
+func _set_base(state: StringName) -> void:
+	if state != _base_state:
+		_base_state = state
+		_tree.set(&"parameters/base/transition_request", String(state))
+
+
 func _process(delta: float) -> void:
 	_sync_flash()
 	_update_paper()
 	if _aura and _aura.visible:
 		_aura.global_position = _player.global_position + Vector3.UP * 0.95
-	# As animações capturadas ("m/") já vêm com as mãos certas; o giro corretivo é só das outras.
-	var twist := 0.0 if String(_player_animations.current_animation).begins_with("m/") else 1.0
+	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
+	var grounded := _player.is_on_floor()
+	var acting := _action_playing()
+	var action := String(_action_name)
+	# As animações capturadas ("m/") já vêm com as mãos certas; o giro corretivo é das outras.
+	# Na locomoção, a postura parada é capturada e a caminhada não: o peso acompanha a mistura.
+	var twist := clampf(_loco_speed / walk_reference_speed, 0.0, 1.0) if _base_state == &"loco" else 1.0
+	if acting:
+		twist = 0.0 if action.begins_with("m/") else 1.0
 	_hand_twist.influence = move_toward(_hand_twist.influence, twist, delta * 8.0)
-	# Mãos nos bolsos nas animações capturadas e na caminhada; livres na corrida e no ar.
-	var current := String(_player_animations.current_animation)
-	var calm := current.begins_with("m/") or current == String(walk_animation)
-	var pocket_target := pocket_weight if calm and _player.is_on_floor() else 0.0
+	# Mãos nos bolsos parado, andando e nos golpes capturados; livres na corrida e no ar.
+	var calm := action.begins_with("m/") if acting else (_base_state == &"loco" and _loco_speed < walk_max_speed)
+	var pocket_target := pocket_weight if calm and grounded else 0.0
 	for pocket in _pockets:
 		pocket.influence = move_toward(pocket.influence, pocket_target, delta * 5.0)
 	_update_token(delta)
 	_last_position = _player.global_position
-	_was_airborne = not _player.is_on_floor()
+	_was_airborne = not grounded
 	if _player.is_invulnerable:
 		_ghost_left -= delta
 		if _ghost_left <= 0.0:
 			_ghost_left = dash_ghost_interval
 			_spawn_ghost()
+	# Estado de base, sempre atualizado: é para ele que o golpe devolve o corpo ao terminar.
+	if not grounded:
+		_set_base(&"air")
+	elif speed < 0.4 and rest_after > 0.0 and _idle_time >= rest_after and not _token.visible:
+		_set_base(&"rest")
+	else:
+		_set_base(&"loco")
+	# A velocidade da mistura segue a do corpo com um pequeno atraso, para a passada trocar
+	# aos poucos em vez de saltar de parado para corrida.
+	_loco_speed = lerpf(_loco_speed, speed, 1.0 - exp(-9.0 * delta))
+	_tree.set(&"parameters/loco/blend_position", minf(_loco_speed, sprint_reference_speed))
+	_tree.set(&"parameters/loco_scale/scale", clampf(speed / sprint_reference_speed, 1.0, 1.8))
 	if _action_left > 0.0:
 		_action_left = maxf(0.0, _action_left - delta)
 		_action_time += delta
 		if _action_startup > 0.0 and _action_time >= _action_startup:
 			_action_startup = 0.0
-			_player_animations.speed_scale = _action_follow_speed
+			_tree.set(&"parameters/action_scale/scale", _action_follow_speed)
 		return
-	if not _player.is_on_floor():
-		if not _finishing_action():
-			_play(air_animation, blend_time)
-		return
-	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
-	if speed < 0.4:
-		# Parado, o golpe termina o movimento inteiro antes de voltar à postura.
-		if not _finishing_action():
-			var resting := rest_after > 0.0 and _idle_time >= rest_after and not _token.visible \
-					and _player_animations.has_animation(rest_animation)
-			_play(rest_animation if resting else idle_animation, blend_time + (0.5 if resting else 0.1))
-	elif speed < walk_max_speed and not _player.is_invulnerable:
-		_play(walk_animation, blend_time, clampf(speed / walk_reference_speed, 0.7, 1.9))
-	elif _player.is_invulnerable or speed > _player.stats.move_speed * sprint_threshold:
-		_play(sprint_animation, blend_time, clampf(speed / sprint_reference_speed, 0.8, 1.8))
-	else:
-		_play(jog_animation, blend_time, clampf(speed / jog_reference_speed, 0.6, 1.5))
+	# Golpe já liberou o controle: parado, o movimento termina inteiro; andando ou no ar,
+	# ele se desfaz na locomoção.
+	if acting and (speed >= 0.4 or not grounded):
+		_tree.set(&"parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+	elif acting:
+		_tree.set(&"parameters/action_scale/scale", 1.0)
 
 
-func _finishing_action() -> bool:
-	if _action_name.is_empty() or _player_animations.current_animation != _action_name:
-		_action_name = &""
-		return false
-	if _player_animations.is_playing():
-		_player_animations.speed_scale = 1.0
-		return true
-	_action_name = &""
-	return false
-
-
-func _play(animation: StringName, blend: float, speed: float = 1.0) -> void:
-	if not _player_animations.has_animation(animation):
-		return
-	_action_name = &""
-	if _player_animations.current_animation == animation:
-		_player_animations.speed_scale = lerpf(_player_animations.speed_scale, speed, 1.0 - exp(-10.0 * get_process_delta_time()))
-		return
-	_player_animations.speed_scale = speed
-	_player_animations.play(animation, blend)
-
-
-## Toca uma ação e segura a locomoção por `duration` segundos. Com `impact` e `startup`, a
-## animação começa do ponto em que a preparação cabe no tempo do golpe (o impacto cai no
-## frame ativo) e depois segue em velocidade quase natural, para terminar sem corte.
+## Toca uma ação por cima da locomoção e segura o controle por `duration` segundos. Com
+## `impact` e `startup`, a animação começa do ponto em que a preparação cabe no tempo do
+## golpe (o impacto cai no frame ativo) e depois segue em velocidade quase natural.
 ## `start_at` começa a animação mais adiante (pula o trecho parado do início).
 func _play_action(animation: StringName, duration: float, impact: float = 0.0, startup: float = 0.0,
 		start_at: float = 0.0) -> void:
@@ -490,10 +556,11 @@ func _play_action(animation: StringName, duration: float, impact: float = 0.0, s
 	else:
 		_action_startup = 0.0
 		speed = clampf((length - start_at) / duration, 0.8, 2.0) if start_at <= 0.0 else 1.15
-	# Sem stop(): ele apagaria a mistura a partir da pose atual.
-	_player_animations.play(animation, minf(action_blend, maxf(startup, 0.04) * 0.6) if startup > 0.0 else action_blend)
-	_player_animations.speed_scale = speed
-	_player_animations.seek(start_at, true)
+	_action_node.animation = animation
+	_shot.fadein_time = minf(action_blend, maxf(startup, 0.04) * 0.6) if startup > 0.0 else action_blend
+	_tree.set(&"parameters/action_scale/scale", speed)
+	_tree.set(&"parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+	_tree.set(&"parameters/action_seek/seek_request", start_at)
 
 
 func _on_jumped() -> void:
@@ -508,9 +575,8 @@ func _on_jumped() -> void:
 func _on_landed() -> void:
 	if _action_left > 0.0 or not _player_animations.has_animation(land_animation):
 		return
-	_play_action(land_animation, 0.16)
-	_player_animations.speed_scale = 1.6
-	_player_animations.seek(0.25, true)
+	_play_action(land_animation, 0.22, 0.0, 0.0, 0.25)
+	_tree.set(&"parameters/action_scale/scale", 1.6)
 
 
 func _on_attack_started(attack: AttackData) -> void:
@@ -530,7 +596,6 @@ func _on_attack_ended() -> void:
 
 func _on_hit_received(hit: HitData) -> void:
 	_play_action(hit_animation, maxf(hit.hitstun, 0.2))
-	_action_name = &""
 
 
 func _on_edit_cast(_edit: RealityEdit) -> void:
@@ -843,7 +908,7 @@ func _on_dash_ended() -> void:
 ## Imagem do herói congelada na pose atual, numa cor só, que se apaga.
 func _spawn_ghost() -> void:
 	var ghost := _model.duplicate(0) as Node3D
-	for extra: Node in ghost.find_children("*", "AnimationPlayer", true, false) + ghost.find_children("*", "SkeletonModifier3D", true, false):
+	for extra: Node in ghost.find_children("*", "AnimationMixer", true, false) + ghost.find_children("*", "SkeletonModifier3D", true, false):
 		extra.free()
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

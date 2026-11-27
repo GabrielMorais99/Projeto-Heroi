@@ -45,6 +45,14 @@ func _ready() -> void:
 		fx.dissolved.connect(play.bind("dissolve", -3.0))
 
 
+# Para tudo ao sair: um som ainda tocando segura o arquivo aberto no encerramento.
+func _exit_tree() -> void:
+	for voice in _players:
+		voice.stop()
+		voice.stream = null
+	_streams.clear()
+
+
 func play(sound: String, offset_db: float = 0.0) -> void:
 	if not _streams.has(sound):
 		var path := FOLDER + sound + ".wav"
