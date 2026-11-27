@@ -15,8 +15,10 @@ const SNAP_SOUNDS: Dictionary[StringName, PackedStringArray] = {
 }
 const HEAVY_ATTACKS: Array[StringName] = [&"heavy_1", &"launcher", &"air_heavy", &"light_3"]
 
-@export_range(-40.0, 6.0) var volume_db: float = -6.0
+@export_range(-40.0, 6.0) var volume_db: float = -10.0
 @export var voices: int = 8
+## A esquiva é silenciosa por padrão: num bando ela acontece o tempo todo e vira ruído.
+@export var dodge_sound: bool = false
 ## Som da esquiva: volume relativo e intervalo mínimo entre dois (s).
 @export_range(-40.0, 0.0) var dodge_db: float = -14.0
 @export var dodge_gap: float = 0.45
@@ -74,6 +76,8 @@ func play(sound: String, offset_db: float = 0.0) -> void:
 
 # Num bando, os desvios vêm em rajada: o som é baixo e não se repete em menos de `dodge_gap`.
 func _on_dodged(_perfect: bool) -> void:
+	if not dodge_sound:
+		return
 	var now := Time.get_ticks_msec()
 	if now - _last_dodge_msec < dodge_gap * 1000.0:
 		return
