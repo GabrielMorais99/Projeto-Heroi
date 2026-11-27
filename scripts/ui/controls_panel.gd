@@ -53,7 +53,7 @@ var _banner_tween: Tween
 
 ## Letreiros de "sistema" que cobrem a tela nos poderes fortes.
 const BANNERS: Dictionary[StringName, String] = {
-	&"banish": "MOVER PARA: DIMENSÃO GAP", &"teleport": "TELE PUSH",
+	&"banish": "EXÍLIO: OUTRA DIMENSÃO", &"teleport": "TELE PUSH",
 	&"combo": "EXECUTANDO…", &"transform": "PERMISSÃO: TOTAL",
 	&"transmute_burst": "ARQUIVO CORROMPIDO", &"transmute_shrink": "REDIMENSIONAR 28%",
 	&"transmute_beam": "ENVIAR →", &"transmute_blade": "CORTAR", &"resume": "CONTINUAR", &"pause": "PAUSADO",
@@ -61,7 +61,7 @@ const BANNERS: Dictionary[StringName, String] = {
 
 const SNAP_NAMES: Dictionary[StringName, String] = {
 	&"paper": "DESENHO", &"pause": "PARAR O TEMPO", &"resume": "TEMPO SOLTO", &"echo": "GOLPE ECO", &"invert": "ANTIGRAVIDADE",
-	&"banish": "DIMENSÃO GAP", &"teleport": "TELE PUSH",
+	&"banish": "EXÍLIO", &"teleport": "TELE PUSH",
 	&"blink": "TELEPORTE", &"swap": "TROCA DE LUGAR", &"mark": "ÂNCORA",
 	&"combo": "COMBO DE REALIDADE", &"transform": "TRANSFORMAÇÃO", &"revert": "FORMA NORMAL", &"pick": "PEGOU", &"transmute_beam": "FEIXE", &"transmute_blade": "LÂMINA", &"transmute_burst": "EXPLOSÃO", &"transmute_shrink": "BONEQUINHOS",
 }

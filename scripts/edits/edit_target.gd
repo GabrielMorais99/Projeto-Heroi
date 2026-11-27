@@ -89,6 +89,18 @@ func consume_fall_damage() -> float:
 	return amount
 
 
+## Exílio: solta a Pausa e a Antigravidade para o corpo cair no chão.
+func clear_effects() -> void:
+	_freeze_serial += 1
+	_invert_serial += 1
+	frozen = false
+	_stored_knockback = Vector3.ZERO
+	_stored_hitstun = 0.0
+	gravity_scale = 1.0
+	ceiling_y = INF
+	pending_fall_damage = 0.0
+
+
 func _release() -> void:
 	frozen = false
 	released.emit(_stored_knockback, _stored_hitstun)

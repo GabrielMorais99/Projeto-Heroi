@@ -23,7 +23,7 @@ const SHORT_NAMES: Dictionary[StringName, String] = {
 	&"teleport": "Tele Push",
 	&"blink": "Teleporte",
 	&"swap": "Troca",
-	&"banish": "Gap",
+	&"banish": "Exílio",
 }
 const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"pause": "Congela os inimigos em volta. Estale de novo e os golpes guardados estouram juntos.",
@@ -33,7 +33,7 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"blink": "Você some e reaparece atrás do inimigo mirado.",
 	&"swap": "Você e o inimigo mirado trocam de lugar.",
 	&"mark": "Crava uma âncora aqui. Use de novo para voltar a ela de onde estiver.",
-	&"banish": "Joga todos até 25 m na Dimensão Gap: congelados ali mesmo, intocáveis. De novo: traz de volta.",
+	&"banish": "Joga todos até 14 m para outra dimensão: viram desenho no chão ou na parede mais perto, intocáveis. De novo: traz de volta.",
 }
 
 

@@ -1,15 +1,15 @@
 class_name BanishEdit
 extends RealityEdit
 
-# Dimensão Gap: joga todos os inimigos num raio grande numa dimensão onde o herói não
+# Exílio: joga todos os inimigos num raio grande numa dimensão onde o herói não
 # está. Eles ficam congelados ali mesmo, no lugar e na pose em que estavam,
 # visíveis só como fantasma. Usar de novo perto de exilados traz todos de volta, lançados
 # no ar para o combo.
 
 
-## Alcance (m): todos os inimigos da camada do herói até essa distância vão para a Gap
-## (5× o alcance dos outros poderes). Trazer de volta usa o mesmo raio.
-@export var reach: float = 25.0
+## Alcance (m): todos os inimigos da camada do herói até essa distância vão para o Exílio
+## (o mesmo raio do Parar o Tempo). Trazer de volta usa o mesmo raio.
+@export var reach: float = 14.0
 
 
 func execute(caster: PlayerController) -> void:

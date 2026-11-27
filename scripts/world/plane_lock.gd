@@ -12,8 +12,13 @@ signal layer_changed(new_layer: int)
 
 const MIN_PLAYER_DISTANCE: float = 1.2
 const GHOST_TRANSPARENCY: float = 0.55
-## Dimensão Gap: o exilado fica parado no lugar exato onde estava, congelado na pose do
-## momento, visível só como fantasma (está noutra camada) até o herói o trazer de volta.
+## Exílio: o exilado cai, e vira desenho achatado na superfície mais perto, ali mesmo:
+## na parede se houver uma até `GAP_WALL_REACH`, senão deitado no chão.
+const GAP_WALL_REACH: float = 1.6
+const GAP_THICKNESS: float = 0.06
+const GAP_FLOOR_BACK: float = 0.9
+const GAP_FLOOR_LIFT: float = 0.03
+const GAP_WALL_INSET: float = 0.04
 
 @export var home_layer: int = 0
 @export var extra_home_layers: Array[int] = []
@@ -30,6 +35,9 @@ var on_plane: bool:
 
 var _away_left: float = 0.0
 var _exile_model: Node3D
+var _exile_rest: Transform3D
+var _exile_laid: bool = false
+var _paper_material: ShaderMaterial
 
 
 func _ready() -> void:
@@ -43,6 +51,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if is_home(layer) or delta <= 0.0:
 		return
+	if _exile_model and not _exile_laid and _body.is_on_floor():
+		_lay_on_surface()
 	_away_left = maxf(0.0, _away_left - delta)
 	if _away_left == 0.0:
 		move_to_layer(home_layer)
@@ -73,12 +83,15 @@ func correct_drift() -> void:
 		_body.global_position = Dimension.project_to_plane(_body.global_position)
 
 
-## Dimensão Gap: vai para `new_layer` sem sair do lugar e fica lá congelado (sem prazo) até o herói
+## Exílio: vai para `new_layer` sem sair do lugar e fica lá congelado (sem prazo) até o herói
 ## trazê-lo de volta com `recall` ou entrar na mesma dimensão.
 func exile(new_layer: int) -> void:
 	if not draggable:
 		return
 	_away_left = INF
+	var edit := _body.get_node_or_null(^"EditTarget") as EditTarget
+	if edit:
+		edit.clear_effects()
 	move_to_layer(new_layer, false)
 
 
@@ -140,7 +153,9 @@ func _snap_to_plane() -> void:
 
 
 func _refresh_ghost() -> void:
-	var alpha := 0.0 if is_with_hero() else GHOST_TRANSPARENCY
+	# Exilado vira desenho opaco, como o herói no modo Desenho; o resto que está
+	# noutra camada fica fantasma.
+	var alpha := 0.0 if is_with_hero() or is_exiled() else GHOST_TRANSPARENCY
 	_apply_transparency(_body, alpha)
 	_refresh_exile_pose()
 
@@ -153,10 +168,78 @@ func _refresh_exile_pose() -> void:
 	if is_exiled():
 		if not _exile_model:
 			_exile_model = model
+			_exile_rest = model.transform
+			_exile_laid = false
 			model.process_mode = Node.PROCESS_MODE_DISABLED
+			_set_paper(model, true)
 	elif _exile_model:
 		_exile_model.process_mode = Node.PROCESS_MODE_INHERIT
+		_exile_model.transform = _exile_rest
+		_set_paper(_exile_model, false)
 		_exile_model = null
+		_exile_laid = false
+
+
+# Já no chão: achata o modelo na parede mais perto (de frente para fora) ou deitado no piso.
+func _lay_on_surface() -> void:
+	_exile_laid = true
+	var model := _exile_model
+	var base := model.global_basis.orthonormalized()
+	var front := base.z
+	front.y = 0.0
+	front = Vector3.FORWARD if front.is_zero_approx() else front.normalized()
+	var foot := _body.global_position
+	var wall := _nearest_wall(foot + Vector3.UP * 1.0)
+	if not wall.is_empty():
+		var normal: Vector3 = wall.normal
+		normal.y = 0.0
+		normal = normal.normalized()
+		# Gira em Y para o rosto olhar para fora da parede, depois achata contra ela.
+		var turn := Basis(Vector3.UP, front.signed_angle_to(normal, Vector3.UP))
+		model.global_basis = _flatten(normal) * (turn * base)
+		var at: Vector3 = wall.position
+		model.global_position = Vector3(at.x, foot.y, at.z) + normal * GAP_WALL_INSET
+	else:
+		# Meia-volta na bissetriz de cima e frente: a cabeça vai para a frente, o rosto para cima.
+		var lie := Basis((Vector3.UP + front).normalized(), PI)
+		model.global_basis = _flatten(Vector3.UP) * (lie * base)
+		model.global_position = foot - front * GAP_FLOOR_BACK + Vector3.UP * GAP_FLOOR_LIFT
+	model.reset_physics_interpolation()
+
+
+# Mesmo traço do herói no modo Desenho: cores chapadas e contorno de tinta.
+func _set_paper(model: Node3D, active: bool) -> void:
+	if active and not _paper_material:
+		_paper_material = ShaderMaterial.new()
+		_paper_material.shader = preload("res://shaders/paper_hero.gdshader")
+	for mesh: Node in model.find_children("*", "GeometryInstance3D", true, false):
+		(mesh as GeometryInstance3D).material_overlay = _paper_material if active else null
+
+
+func _nearest_wall(origin: Vector3) -> Dictionary:
+	var space := _body.get_world_3d().direct_space_state
+	var best: Dictionary = {}
+	var best_distance := INF
+	for i in 12:
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 12.0)
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * GAP_WALL_REACH, 1)
+		query.exclude = [_body.get_rid()]
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.3:
+			continue
+		var distance := origin.distance_to(hit.position)
+		if distance < best_distance:
+			best_distance = distance
+			best = hit
+	return best
+
+
+func _flatten(normal: Vector3) -> Basis:
+	var keep := 1.0 - GAP_THICKNESS
+	return Basis(
+			Vector3.RIGHT - normal * (keep * normal.x),
+			Vector3.UP - normal * (keep * normal.y),
+			Vector3.BACK - normal * (keep * normal.z))
 
 
 func _apply_transparency(node: Node, alpha: float) -> void:
