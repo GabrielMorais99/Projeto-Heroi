@@ -102,7 +102,7 @@ var _shift_pressed_usec: int = -1
 var _selector_mouse: Vector2 = Vector2.ZERO
 var selecting_edit: bool = false
 var paper_mode: bool = false
-var _wall_entry_hold: bool = false
+var _wall_time: float = 0.0
 var wall_mode: bool = false
 var wall_normal: Vector3 = Vector3.BACK
 var _edit_from_wheel: bool = false
@@ -564,8 +564,8 @@ func _update_wall(delta: float) -> bool:
 			return false
 		wall_mode = true
 		wall_normal = ahead.get_normal()
-		# O "frente" que levou até a parede não vira "subir" na hora: só depois de soltar.
-		_wall_entry_hold = true
+		# Na entrada a subida começa parada e acelera: sem tranco para cima.
+		_wall_time = 0.0
 		_attacks.cancel()
 		wall_changed.emit(true)
 	if Input.is_action_just_pressed("jump"):
@@ -574,22 +574,41 @@ func _update_wall(delta: float) -> bool:
 	var tangent := Vector3.UP.cross(wall_normal).normalized()
 	if tangent.dot(_rig.global_basis.x) < 0.0:
 		tangent = -tangent
-	if _wall_entry_hold and input.y > -0.3:
-		_wall_entry_hold = false
-	var climb := 0.0 if _wall_entry_hold else -input.y
+	_wall_time += delta
+	var climb := -input.y * smoothstep(0.1, 0.5, _wall_time)
 	velocity = tangent * input.x * wall_speed + Vector3.UP * climb * wall_speed
 	move_and_slide()
+	# Travou subindo (borda ou marquise no topo): passa por cima e pisa no topo.
+	if input.y < -0.3 and _wall_time > 0.1 and get_real_velocity().y < wall_speed * 0.1 and _mantle():
+		_leave_wall(Vector3.ZERO)
+		return false
 	# Continua encostado? Cola de volta na superfície e acompanha a curva da parede.
 	var contact := move_and_collide(-wall_normal * 0.5, true)
 	if contact and absf(contact.get_normal().y) < 0.3:
 		global_position += contact.get_travel()
 		wall_normal = contact.get_normal()
 	else:
-		_leave_wall(-wall_normal * 3.0 + Vector3.UP * 6.0 if input.y < -0.3 else Vector3.ZERO)
+		if input.y < -0.3:
+			# Chegou no topo subindo: pisa em cima da parede, sem salto.
+			_mantle()
+		_leave_wall(Vector3.ZERO)
 		return false
 	if absf(input.x) > 0.1:
 		_face(tangent * signf(input.x), delta)
 	return true
+
+
+# Procura um lugar livre logo acima e para dentro da parede e sobe para ele.
+func _mantle() -> bool:
+	for rise in [0.6, 1.0, 1.5, 2.0, 2.6]:
+		for depth in [0.8, 1.2]:
+			var goal: Vector3 = global_position + Vector3.UP * rise - wall_normal * depth
+			var spot := TeleportSpace.destination(self, goal, goal)
+			if spot.is_finite():
+				global_position = TeleportSpace.floor_below(self, spot)
+				reset_physics_interpolation()
+				return true
+	return false
 
 
 func _leave_wall(push: Vector3) -> void:
