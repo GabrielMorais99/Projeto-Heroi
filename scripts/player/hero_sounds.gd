@@ -17,10 +17,14 @@ const HEAVY_ATTACKS: Array[StringName] = [&"heavy_1", &"launcher", &"air_heavy",
 
 @export_range(-40.0, 6.0) var volume_db: float = -6.0
 @export var voices: int = 8
+## Som da esquiva: volume relativo e intervalo mínimo entre dois (s).
+@export_range(-40.0, 0.0) var dodge_db: float = -14.0
+@export var dodge_gap: float = 0.45
 
 var _streams: Dictionary[String, AudioStream] = {}
 var _players: Array[AudioStreamPlayer] = []
 var _next: int = 0
+var _last_dodge_msec: int = -100000
 
 @onready var _player := get_parent() as PlayerController
 
@@ -35,7 +39,7 @@ func _ready() -> void:
 	_player.dashed.connect(play.bind("dash"))
 	_player.jumped.connect(play.bind("jump", -6.0))
 	_player.landed.connect(play.bind("land", -4.0))
-	_player.prescience_dodged.connect(func(_perfect: bool) -> void: play("dash", -8.0))
+	_player.prescience_dodged.connect(_on_dodged)
 	(_player.get_node(^"AttackRunner") as AttackRunner).attack_started.connect(_on_attack_started)
 	Dimension.shift_performed.connect(func() -> void:
 		play("snap")
@@ -66,6 +70,15 @@ func play(sound: String, offset_db: float = 0.0) -> void:
 	voice.volume_db = volume_db + offset_db
 	voice.pitch_scale = randf_range(0.95, 1.06)
 	voice.play()
+
+
+# Num bando, os desvios vêm em rajada: o som é baixo e não se repete em menos de `dodge_gap`.
+func _on_dodged(_perfect: bool) -> void:
+	var now := Time.get_ticks_msec()
+	if now - _last_dodge_msec < dodge_gap * 1000.0:
+		return
+	_last_dodge_msec = now
+	play("dodge", dodge_db)
 
 
 func _on_reality_snap(kind: StringName) -> void:

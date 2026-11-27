@@ -90,7 +90,9 @@ save("snap", mix(noise(0.006) * decay(0.006, 500), 0.7 * sweep(0.07, 2600, 2200)
 # Chute cortando o ar, e o mesmo mais pesado.
 save("whoosh", whoosh(0.2, 14), 0.55)
 save("whoosh_heavy", whoosh(0.3, 26), 0.65)
-save("dash", whoosh(0.16, 8, 1.6), 0.5)
+save("dash", whoosh(0.16, 12, 0.6), 0.45)
+# Esquiva: um sopro curto e abafado de tecido, quase imperceptível.
+save("dodge", whoosh(0.1, 30, 0.0), 0.28)
 # Impactos: batida grave com um estalo por cima.
 save("hit", mix(sweep(0.13, 150, 60) * decay(0.13, 28), 0.6 * smooth(noise(0.03), 2) * decay(0.03, 160)))
 save("hit_heavy", mix(sweep(0.24, 120, 38) * decay(0.24, 15), 0.7 * smooth(noise(0.05), 3) * decay(0.05, 90),
