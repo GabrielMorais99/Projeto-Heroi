@@ -324,10 +324,12 @@ func banish_target(target: PlaneLock) -> void:
 	var count := Dimension.layer_count()
 	if count < 2:
 		return
-	var away := _last_2d_layer if Dimension.layer == 0 else 0
-	if away == Dimension.layer:
-		away = (Dimension.layer + 1) % count
-	target.exile(away)
+	# Sempre uma dimensão 2D: a última usada, ou outra 2D se o herói já estiver nela.
+	for step in count - 1:
+		var away := (_last_2d_layer - 1 + step) % (count - 1) + 1
+		if away != Dimension.layer and not target.is_home(away):
+			target.exile(away)
+			return
 
 
 func aimed_enemy(max_distance: float = 12.0) -> Node3D:
