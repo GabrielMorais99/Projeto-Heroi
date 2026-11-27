@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/toon.gdshader" id="1_g3mnp"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_g3mnp")
+shader_parameter/albedo = Color(0.95, 0.2, 0.85, 1)
+shader_parameter/bands = null
+shader_parameter/shadow_tint = null
+shader_parameter/rim_amount = null
+shader_parameter/rim_color = null
+shader_parameter/unlit = true
+shader_parameter/scenery = null
+shader_parameter/paper_color = null

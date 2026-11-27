@@ -12,6 +12,8 @@
 [ext_resource type="Material" path="res://data/materials/windup.tres" id="windup"]
 [ext_resource type="Material" path="res://data/materials/hit_flash.tres" id="hit_flash"]
 [ext_resource type="Script" path="res://scripts/world/stepped_visual.gd" id="stepped"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_look.gd" id="look"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/looks/vaia_look.tscn" id="look_model"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.36
@@ -53,6 +55,10 @@ mesh = SubResource("BodyMesh")
 [node name="Visor" type="MeshInstance3D" parent="Visual/Model"]
 position = Vector3(0, 1.13, -0.31)
 mesh = SubResource("VisorMesh")
+
+[node name="Look" type="Node3D" parent="Visual/Model"]
+script = ExtResource("look")
+model_scene = ExtResource("look_model")
 
 [node name="Hurtbox" type="Area3D" parent="."]
 collision_layer = 2

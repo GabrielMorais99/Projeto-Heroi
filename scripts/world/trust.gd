@@ -15,7 +15,7 @@ var _idle_left: float
 
 
 func _ready() -> void:
-	value = clampf(rules.start_value, 0.0, 100.0)
+	value = clampf(rules.start_value, rules.min_value, rules.max_value)
 	_idle_left = rules.idle_delay
 	Dimension.shift_performed.connect(_on_shift_performed)
 	Dimension.style_changed.connect(_on_style_changed)
@@ -29,13 +29,16 @@ func watch_player(player: PlayerController) -> void:
 
 
 func watch_enemy(defeated: Signal) -> void:
-	defeated.connect(_on_enemy_defeated)
+	var enemy := defeated.get_object() as Node
+	defeated.connect(_on_enemy_defeated.bind(enemy.is_in_group(&"boss")))
 
 
 func add(amount: float, reason: StringName) -> void:
 	var previous := value
 	var previous_tier := get_tier()
-	value = clampf(value + amount, 0.0, 100.0)
+	# Perdas não derrubam a Confiança abaixo do piso; ganhos seguem até o teto.
+	var floor_value := minf(previous, rules.min_value) if amount < 0.0 else 0.0
+	value = clampf(value + amount, floor_value, rules.max_value)
 	if value == previous:
 		return
 	var tier := get_tier()
@@ -99,7 +102,10 @@ func _on_player_health_changed(current: float, _max_health: float) -> void:
 		add(-damage * rules.damage_penalty_multiplier, &"damage")
 
 
-func _on_enemy_defeated(was_launched: bool) -> void:
+func _on_enemy_defeated(was_launched: bool, boss: bool) -> void:
+	if boss:
+		add(rules.boss_defeat_bonus, &"boss_defeat")
+		return
 	var bonus := rules.defeat_bonus
 	if was_launched:
 		bonus += rules.launched_defeat_bonus

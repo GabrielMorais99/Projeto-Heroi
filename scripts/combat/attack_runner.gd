@@ -13,6 +13,7 @@ const FRAMES_PER_SECOND: float = 60.0
 @export var show_hitboxes: bool = true
 
 @onready var _actor := get_parent() as Node3D
+@onready var _enemy := get_parent() as EnemyGrunt
 
 var move_set: MoveSet
 var damage_multiplier: float = 1.0
@@ -29,6 +30,15 @@ var _hit_targets: Dictionary[Hurtbox, bool] = {}
 
 func _ready() -> void:
 	attack_hit.connect(_on_attack_hit)
+	set_physics_process(_enemy != null)
+
+
+func _physics_process(_delta: float) -> void:
+	# A IA congela seus próprios ticks, mas a área do ataque continua na física.
+	if _enemy._edit.frozen and _enemy.state in [EnemyGrunt.State.WINDUP, EnemyGrunt.State.ATTACK]:
+		_enemy.velocity.x = 0.0
+		_enemy.velocity.z = 0.0
+		_enemy._set_state(EnemyGrunt.State.RECOVER, minf(0.25, _enemy.stats.attack_cooldown))
 
 
 func _on_attack_hit(attack: AttackData, _target: Hurtbox) -> void:
@@ -193,6 +203,8 @@ func _create_hitbox() -> void:
 
 
 func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
+	if _enemy and _enemy._edit.frozen:
+		return
 	var target := area as Hurtbox
 	if source != _hitbox or not target or _hit_targets.has(target) or _actor.is_ancestor_of(target):
 		return

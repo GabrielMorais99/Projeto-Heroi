@@ -16,6 +16,7 @@ const REASON_LABELS: Dictionary[StringName, String] = {
 	&"dimension_cancel": "Dimension Cancel",
 	&"style": "Troca de estilo",
 	&"defeat": "Inimigo derrotado",
+	&"boss_defeat": "Chefe derrotada",
 	&"air_defeat": "Derrota aérea",
 	&"damage": "Dano recebido",
 	&"idle": "Inatividade",
@@ -45,10 +46,13 @@ var _edits: EditCaster
 var _selector_open: bool = false
 var _selector_choice: int = 0
 var _alert_tween: Tween
+var _boss: EnemyBoss
 
 
 func _ready() -> void:
 	add_to_group(&"hud")
+	_boss = get_tree().get_first_node_in_group(&"boss") as EnemyBoss
+	get_tree().node_added.connect(_on_node_added)
 	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
 	if player:
 		_on_health_changed(player.health.current, player.health.max_health)
@@ -61,6 +65,11 @@ func _ready() -> void:
 	Trust.trust_changed.connect(_on_trust_changed)
 	Dimension.style_changed.connect(_on_style_changed)
 	resized.connect(queue_redraw)
+
+
+func _on_node_added(node: Node) -> void:
+	if node.is_in_group(&"boss"):
+		_boss = node as EnemyBoss
 
 
 func _on_health_changed(current: float, max_health: float) -> void:
@@ -154,16 +163,34 @@ func _hide_style() -> void:
 
 func _draw() -> void:
 	_draw_health(Vector2(MARGIN, MARGIN))
+	var boss_visible := is_instance_valid(_boss) and _boss.is_visible_in_tree() and not _boss.health.is_dead()
+	if boss_visible:
+		_draw_boss()
 	_draw_trust(Vector2(MARGIN, size.y - MARGIN - 146.0))
 	_draw_combat(Vector2(size.x - MARGIN - 236.0, size.y * 0.45))
 	_draw_edits(Vector2(size.x - MARGIN - 3.0 * 118.0, size.y - MARGIN - 64.0))
 	if _selector_open:
 		_draw_selector()
-	if not _alert.is_empty():
-		var alert_origin := Vector2(size.x * 0.5 - 220.0, MARGIN + 40.0)
+	var message := _alert
+	if is_instance_valid(_boss) and _boss.action == EnemyBoss.Action.CORTE_SECO:
+		message = "CORTE SECO"
+	if not message.is_empty():
+		var alert_origin := Vector2(size.x * 0.5 - 220.0, MARGIN + (80.0 if boss_visible else 40.0))
 		_draw_panel(alert_origin, Vector2(440.0, 56.0), Color(0.95, 0.2, 0.85))
-		draw_string(_font, alert_origin + Vector2(0.0, 38.0), _alert, HORIZONTAL_ALIGNMENT_CENTER,
+		draw_string(_font, alert_origin + Vector2(0.0, 38.0), message, HORIZONTAL_ALIGNMENT_CENTER,
 				440.0, 26, WHITE)
+
+
+func _draw_boss() -> void:
+	var origin := Vector2((size.x - 440.0) * 0.5, MARGIN)
+	_draw_panel(origin, Vector2(440.0, 68.0), RED)
+	draw_string(_font, origin + Vector2(16.0, 28.0), "A MONTADORA", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, WHITE)
+	for i in 3:
+		draw_circle(origin + Vector2(378.0 + i * 18.0, 21.0), 5.0, RED if i < _boss.phase else TRACK)
+	var bar := Rect2(origin + Vector2(16.0, 42.0), Vector2(408.0, 12.0))
+	draw_rect(bar, TRACK)
+	bar.size.x *= _boss.health.current / _boss.health.max_health
+	draw_rect(bar, RED)
 
 
 func _draw_health(origin: Vector2) -> void:

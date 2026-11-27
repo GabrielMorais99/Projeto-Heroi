@@ -1,0 +1,179 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/villain_look_model.gd" id="1_w84oq"]
+[ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/protagonista_anims.res" id="2_uksr6"]
+[ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/hero_mixamo.res" id="3_y6l2h"]
+[ext_resource type="Script" path="res://scripts/enemies/character_surface_style.gd" id="4_ix7s3"]
+[ext_resource type="PackedScene" path="res://assets/models/protagonista/protagonista.vrm" id="5_2hob5"]
+[ext_resource type="Material" path="res://data/materials/enemies/vaia_horn.tres" id="6_ulcqu"]
+[ext_resource type="Material" path="res://data/materials/enemies/vaia_rim.tres" id="7_nrrx6"]
+[ext_resource type="Material" path="res://data/materials/enemies/vaia_dark.tres" id="8_qb0jl"]
+
+[sub_resource type="Resource" id="Resource_mmxb7"]
+script = ExtResource("4_ix7s3")
+match = "Hair"
+hidden = true
+
+[sub_resource type="Resource" id="Resource_r4wcn"]
+script = ExtResource("4_ix7s3")
+match = "Face_00_SKIN"
+skin_split = true
+color = Color(0.3, 0.16, 0.14, 1)
+recolor = 1.0
+gain = 14.0
+mask = Rect2(0, 0.665, 1, 0.335)
+mask_color = Color(0.98, 0.76, 0.1, 1)
+
+[sub_resource type="Resource" id="Resource_qqivd"]
+script = ExtResource("4_ix7s3")
+match = "Body_00_SKIN"
+skin_split = true
+color = Color(0.13, 0.11, 0.13, 1)
+recolor = 1.0
+gain = 4.0
+
+[sub_resource type="Resource" id="Resource_65r3g"]
+script = ExtResource("4_ix7s3")
+match = "Tops_01_CLOTH_01"
+color = Color(0.5, 0.07, 0.09, 1)
+recolor = 1.0
+gain = 3.0
+
+[sub_resource type="Resource" id="Resource_sxtwk"]
+script = ExtResource("4_ix7s3")
+match = "Tops_01_CLOTH_02"
+color = Color(0.98, 0.76, 0.1, 1)
+recolor = 1.0
+gain = 1.6
+
+[sub_resource type="Resource" id="Resource_kkr3c"]
+script = ExtResource("4_ix7s3")
+match = "Bottoms"
+color = Color(0.3, 0.27, 0.34, 1)
+recolor = 1.0
+gain = 6.0
+
+[sub_resource type="Resource" id="Resource_omftn"]
+script = ExtResource("4_ix7s3")
+match = "Shoes"
+color = Color(0.85, 0.3, 0.25, 1)
+recolor = 1.0
+gain = 6.0
+
+[sub_resource type="Resource" id="Resource_6xiaq"]
+script = ExtResource("4_ix7s3")
+match = "EyeIris"
+color = Color(1, 0.16, 0.1, 1)
+recolor = 1.0
+gain = 2.2
+outline = false
+
+[sub_resource type="Resource" id="Resource_2s46j"]
+script = ExtResource("4_ix7s3")
+match = "EyeHighlight"
+alpha_cut = 0.35
+outline = false
+
+[sub_resource type="Resource" id="Resource_gdsrg"]
+script = ExtResource("4_ix7s3")
+match = "FaceBrow"
+alpha_cut = 0.35
+outline = false
+
+[sub_resource type="Resource" id="Resource_6sb40"]
+script = ExtResource("4_ix7s3")
+match = "FaceEyeline"
+alpha_cut = 0.35
+outline = false
+
+[sub_resource type="Resource" id="Resource_51k63"]
+script = ExtResource("4_ix7s3")
+match = "EyeWhite"
+alpha_cut = 0.35
+outline = false
+
+[sub_resource type="Resource" id="Resource_2syf3"]
+script = ExtResource("4_ix7s3")
+match = "FaceMouth"
+alpha_cut = 0.35
+outline = false
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_4boeu"]
+material = ExtResource("6_ulcqu")
+top_radius = 0.11
+bottom_radius = 0.035
+height = 0.3
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_lxdb4"]
+material = ExtResource("7_nrrx6")
+top_radius = 0.118
+bottom_radius = 0.118
+height = 0.025
+radial_segments = 20
+rings = 1
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_1sj6f"]
+material = ExtResource("8_qb0jl")
+top_radius = 0.03
+bottom_radius = 0.03
+height = 0.09
+radial_segments = 20
+rings = 1
+
+[node name="Vaia" type="Node3D" unique_id=1573139536]
+script = ExtResource("1_w84oq")
+libraries = Dictionary[StringName, AnimationLibrary]({
+&"m": ExtResource("3_y6l2h"),
+&"p": ExtResource("2_uksr6")
+})
+styles = Array[ExtResource("4_ix7s3")]([SubResource("Resource_mmxb7"), SubResource("Resource_r4wcn"), SubResource("Resource_qqivd"), SubResource("Resource_65r3g"), SubResource("Resource_sxtwk"), SubResource("Resource_kkr3c"), SubResource("Resource_omftn"), SubResource("Resource_6xiaq"), SubResource("Resource_2s46j"), SubResource("Resource_gdsrg"), SubResource("Resource_6sb40"), SubResource("Resource_51k63"), SubResource("Resource_2syf3")])
+skin_tones = Array[Color]([Color(1, 1, 1, 1), Color(0.84, 0.72, 0.64, 1), Color(0.62, 0.48, 0.4, 1)])
+height_jitter = 0.04
+attack_animations = Dictionary[StringName, StringName]({
+&"grunt_attack": &"p/Punch_Cross",
+&"vaia_cross": &"p/Punch_Cross",
+&"vaia_hook": &"m/side_kick",
+&"vaia_jab": &"p/Punch_Jab"
+})
+attack_impacts = Dictionary[StringName, float]({
+&"m/side_kick": 0.63,
+&"p/Punch_Cross": 0.3,
+&"p/Punch_Jab": 0.2
+})
+default_attack = &"p/Punch_Cross"
+windup_animation = &"p/Punch_Enter"
+idle_animation = &"p/Idle"
+walk_animation = &"p/Walk"
+run_animation = &"p/Jog_Fwd"
+hit_animations = Array[StringName]([&"p/Hit_Chest", &"p/Hit_Head"])
+launched_animation = &"p/Hit_Knockback"
+down_animation = &"p/Death01"
+run_reference_speed = 3.6
+
+[node name="Body" parent="." unique_id=673918731 instance=ExtResource("5_2hob5")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+
+[node name="BackGear" type="BoneAttachment3D" parent="." unique_id=793531029]
+bone_name = "UpperChest"
+bone_idx = 4
+use_external_skeleton = true
+external_skeleton = NodePath("../Body/GeneralSkeleton")
+
+[node name="Holder" type="Node3D" parent="BackGear" unique_id=868080234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4780555e-18, -1.1773441, -0.0037271436)
+
+[node name="Megaphone" type="Node3D" parent="BackGear/Holder" unique_id=882515060]
+transform = Transform3D(0.62161, -0.7833269, 0, 0.7833269, 0.62161, 0, 0, 0, 1, 0, 1.17, -0.17)
+
+[node name="Cone" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=2105971176]
+mesh = SubResource("CylinderMesh_4boeu")
+
+[node name="Rim" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=1790101944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+mesh = SubResource("CylinderMesh_lxdb4")
+
+[node name="Grip" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=1468219291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19, 0)
+mesh = SubResource("CylinderMesh_1sj6f")

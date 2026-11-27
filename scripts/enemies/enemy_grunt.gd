@@ -33,6 +33,7 @@ var _state_left: float = 0.0
 var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
 var _wall_slide_direction: Vector3 = Vector3.ZERO
+var _combo_index: int = 0
 
 
 func _enter_tree() -> void:
@@ -104,14 +105,9 @@ func _physics_process(delta: float) -> void:
 				var progress := 1.0 - _state_left / stats.windup_time
 				_body.scale = Vector3.ONE * lerpf(1.02, 1.1, progress)
 			else:
-				_set_state(State.ATTACK)
-				_attacks.start_attack(stats.attack)
+				_begin_attack()
 		State.ATTACK:
-			_attacks.process_attack(delta, is_on_floor())
-			if _attacks.just_activated:
-				_clear_windup()
-			if not _attacks.is_attacking():
-				_set_state(State.RECOVER, stats.attack_cooldown)
+			_tick_attack(delta)
 		State.RECOVER:
 			_space_from_target(offset, delta)
 			if _state_left == 0.0:
@@ -143,6 +139,44 @@ func _physics_process(delta: float) -> void:
 		_set_state(State.KNOCKDOWN, stats.getup_time)
 
 
+func _begin_attack() -> void:
+	_combo_index = 0
+	_set_state(State.ATTACK)
+	_attacks.start_attack(stats.attack)
+
+
+func _tick_attack(delta: float) -> void:
+	_attacks.process_attack(delta, is_on_floor())
+	if _attacks.just_activated:
+		_clear_windup()
+	# Passo à frente na preparação do golpe (AttackData.lunge_speed).
+	var lunge := _attacks.get_lunge_speed()
+	if lunge > 0.0:
+		var yaw := _visual.rotation.y
+		velocity.x = -sin(yaw) * lunge
+		velocity.z = -cos(yaw) * lunge
+	else:
+		_steer(Vector3.ZERO, delta)
+	if not _attacks.is_attacking() and not _continue_combo():
+		_set_state(State.RECOVER, stats.attack_cooldown)
+
+
+# Sequência de golpes (EnemyStats.combo): emenda o próximo se o herói ainda
+# estiver ao alcance, virando para ele entre um golpe e outro.
+func _continue_combo() -> bool:
+	if _combo_index >= stats.combo.size() or not is_instance_valid(_player) or not _plane.is_with_hero():
+		return false
+	var offset := _plane.constrain_velocity(_player.global_position - global_position)
+	if offset.length() > stats.combo_reach:
+		return false
+	var horizontal := Vector3(offset.x, 0.0, offset.z)
+	if not horizontal.is_zero_approx():
+		_face(horizontal)
+	_attacks.start_attack(stats.combo[_combo_index])
+	_combo_index += 1
+	return true
+
+
 func _chase(offset: Vector3, delta: float) -> void:
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	if not horizontal.is_zero_approx():
@@ -172,6 +206,10 @@ func _space_from_target(offset: Vector3, delta: float) -> void:
 		direction = horizontal.normalized()
 	elif horizontal.length() < stats.preferred_distance:
 		direction = -horizontal.normalized()
+	elif stats.circle_speed > 0.0 and not horizontal.is_zero_approx():
+		# Na distância certa, rodeia o herói em vez de ficar parado esperando a vez.
+		var side := 1.0 if get_instance_id() % 2 == 0 else -1.0
+		direction = horizontal.normalized().cross(Vector3.UP) * side * stats.circle_speed / maxf(stats.move_speed, 0.1)
 	_steer_toward_direction(direction, delta)
 
 
@@ -265,6 +303,10 @@ func _on_hit_received(hit: HitData) -> void:
 	health.damage(hit.damage)
 	if state == State.DEAD:
 		return
+	_react_to_hit(hit)
+
+
+func _react_to_hit(hit: HitData) -> void:
 	if _edit.frozen:
 		_edit.store_hit(hit)
 		_flash_left = 0.08

@@ -1,0 +1,210 @@
+class_name EnemyLook
+extends Node3D
+
+# Visual de um inimigo (tarefas 012 e 013). Fica em Visual/Model, ao lado da
+# cápsula `Body` que o EnemyGrunt usa para piscar e crescer no aviso. A cápsula
+# e os outros irmãos ficam invisíveis; este nó instancia o modelo humanoide,
+# copia da cápsula o material de aviso/dano e a escala, e escolhe a animação
+# observando o inimigo (estado, velocidade, golpes e pancadas). Não muda a
+# lógica: só observa.
+#
+# O modelo (EnemyLookModel) traz um AnimationPlayer e a tabela de animações.
+# Nós do modelo com nome começando em "Spin" giram sempre.
+
+const KNOCKDOWN_SQUASH := Vector3(1.2, 0.55, 1.2)
+const BLEND: float = 0.2
+
+@export var model_scene: PackedScene
+@export var spin_speed: float = 2.5
+@export_range(1.0, 60.0) var stepped_fps: float = 12.0
+## Andando de lado, o corpo vira para onde anda até este ângulo (graus).
+@export var strafe_turn: float = 60.0
+## Cada indivíduo toca os ciclos um pouco mais rápido ou mais devagar (fração).
+@export var pace_jitter: float = 0.08
+
+var _enemy: EnemyGrunt
+var _body: MeshInstance3D
+var _plane: PlaneLock
+var _edit: EditTarget
+var _model: EnemyLookModel
+var _anim: AnimationPlayer
+var _meshes: Array[GeometryInstance3D] = []
+var _spinners: Array[Node3D] = []
+var _shown_override: Material
+var _state: int = -1
+var _clock: float = 0.0
+var _hit_count: int = 0
+var _current: StringName
+var _held: bool = false
+var _pace: float = 1.0
+var _turn: float = 0.0
+## Golpe em curso: tempo até o impacto; depois dele a animação segue em velocidade natural.
+var _impact_left: float = 0.0
+
+
+func _ready() -> void:
+	if not model_scene:
+		return
+	var node := get_parent()
+	while node and not node is EnemyGrunt:
+		node = node.get_parent()
+	_enemy = node as EnemyGrunt
+	if not _enemy:
+		return
+	_plane = _enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+	_edit = _enemy.get_node_or_null(^"EditTarget") as EditTarget
+	_body = get_parent().get_node_or_null(^"Body") as MeshInstance3D
+	for sibling: Node in get_parent().get_children():
+		if sibling != self and sibling is GeometryInstance3D:
+			(sibling as GeometryInstance3D).visible = false
+
+	_model = model_scene.instantiate() as EnemyLookModel
+	if not _model:
+		push_warning("EnemyLook: a raiz do modelo precisa do script EnemyLookModel.")
+		return
+	add_child(_model)
+	for mesh: Node in _model.find_children("*", "GeometryInstance3D", true, false):
+		_meshes.append(mesh as GeometryInstance3D)
+	for spinner: Node in _model.find_children("Spin*", "Node3D", true, false):
+		_spinners.append(spinner as Node3D)
+	var players := _model.find_children("*", "AnimationPlayer", true, false)
+	if not players.is_empty():
+		_anim = players[0] as AnimationPlayer
+		# Avançamos na mão para a pose andar "em 2s" nas camadas 2D e parar na Pausa.
+		_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		_pace = 1.0 + randf_range(-pace_jitter, pace_jitter)
+		_play(_model.idle_animation)
+		# Cada um começa num ponto do ciclo, para o grupo não se mexer em uníssono.
+		if _anim.has_animation(_model.idle_animation):
+			_anim.seek(randf() * _anim.get_animation(_model.idle_animation).length)
+
+	var runner := _enemy.get_node_or_null(^"AttackRunner") as AttackRunner
+	if runner:
+		runner.attack_started.connect(_on_attack_started)
+	var hurtbox := _enemy.get_node_or_null(^"Hurtbox") as Hurtbox
+	if hurtbox:
+		hurtbox.hit_received.connect(_on_hit_received)
+
+
+func _process(delta: float) -> void:
+	if not _model:
+		return
+	_mirror_body()
+	if delta <= 0.0 or (_edit and _edit.frozen):
+		return
+	if _plane and _plane.on_plane:
+		_clock += delta
+		if _clock < 1.0 / stepped_fps:
+			return
+		delta = _clock
+	_clock = 0.0
+	for spinner: Node3D in _spinners:
+		spinner.rotate_object_local(Vector3.UP, spin_speed * delta)
+	if _anim:
+		_turn = 0.0
+		_choose_animation()
+		if _impact_left > 0.0:
+			_impact_left -= delta
+			if _impact_left <= 0.0:
+				_anim.speed_scale = 1.0
+		_model.rotation.y = lerp_angle(_model.rotation.y, _turn, 1.0 - exp(-10.0 * delta))
+		_anim.advance(delta)
+
+
+func _mirror_body() -> void:
+	var knocked := _enemy.state == EnemyGrunt.State.KNOCKDOWN
+	var base := _body.scale if _body else Vector3.ONE
+	scale = base / KNOCKDOWN_SQUASH if knocked else base
+	var override := _body.material_override if _body else null
+	if override != _shown_override:
+		_shown_override = override
+		for mesh: GeometryInstance3D in _meshes:
+			mesh.material_override = override
+
+
+func _choose_animation() -> void:
+	var changed := _enemy.state != _state
+	_state = _enemy.state
+	match _state:
+		EnemyGrunt.State.ATTACK, EnemyGrunt.State.HITSTUN:
+			pass  # tocadas pelos sinais do golpe e da pancada
+		EnemyGrunt.State.WINDUP:
+			if changed:
+				var windup := _anim.get_animation(_model.windup_animation) if _anim.has_animation(_model.windup_animation) else null
+				var fit := windup.length / maxf(_enemy.stats.windup_time, 0.05) if windup else 1.0
+				_play(_model.windup_animation, fit, true, true)
+		EnemyGrunt.State.LAUNCHED:
+			if changed:
+				_play(_model.launched_animation, 1.0, true, true)
+		EnemyGrunt.State.KNOCKDOWN, EnemyGrunt.State.DEAD:
+			if changed:
+				_play(_model.down_animation, 2.5, true, true)
+		_:
+			var flat := Vector3(_enemy.velocity.x, 0.0, _enemy.velocity.z)
+			var speed := flat.length()
+			if speed < 0.25:
+				_play(_model.idle_animation, _pace)
+				return
+			# O inimigo olha para o herói enquanto rodeia ou recua: de lado o corpo vira
+			# para onde anda; de costas o ciclo toca de trás para a frente.
+			var facing := get_parent_node_3d().global_basis.orthonormalized()
+			var ahead := flat.dot(-facing.z) / speed
+			var aside := flat.dot(facing.x) / speed
+			var direction := 1.0
+			if ahead < -0.35:
+				direction = -1.0
+				_turn = clampf(atan2(aside, -ahead), -1.0, 1.0) * deg_to_rad(strafe_turn)
+			else:
+				_turn = clampf(atan2(-aside, ahead), -deg_to_rad(strafe_turn), deg_to_rad(strafe_turn))
+			if speed < _model.run_threshold or direction < 0.0:
+				_play(_model.walk_animation, direction * _pace * clampf(speed / _model.walk_reference_speed, 0.5, 2.0))
+			else:
+				_play(_model.run_animation, _pace * clampf(speed / _model.run_reference_speed, 0.6, 2.2))
+
+
+# `hold`: ao acabar, fica parada no último quadro (golpes, aviso, queda).
+# `start`: ponto (s) de onde a animação começa quando reinicia.
+func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hold: bool = false,
+		start: float = 0.0) -> void:
+	if not _anim or not _anim.has_animation(animation):
+		return
+	_held = hold
+	_impact_left = 0.0
+	if animation == _current and not restart and _anim.is_playing():
+		_anim.speed_scale = speed
+		return
+	_current = animation
+	_anim.speed_scale = speed
+	_anim.play(animation, BLEND)
+	if restart:
+		_anim.seek(start)
+
+
+func _on_attack_started(attack: AttackData) -> void:
+	if not _anim:
+		return
+	var animation: StringName = _model.attack_animations.get(attack.id, _model.default_attack)
+	if not _anim.has_animation(animation):
+		return
+	var startup := attack.startup_frames / 60.0
+	var impact: float = _model.attack_impacts.get(animation, 0.0)
+	if impact > 0.0 and startup > 0.0:
+		# A preparação cabe no tempo do golpe (o impacto cai no quadro ativo) e o resto
+		# segue em velocidade natural, em vez de espremer a animação inteira.
+		var speed := clampf(impact / startup, _model.windup_speed_min, _model.windup_speed_max)
+		_play(animation, speed, true, true, maxf(0.0, impact - startup * speed))
+		_impact_left = startup
+		return
+	var total := (attack.startup_frames + attack.active_frames + attack.recovery_frames) / 60.0
+	_play(animation, _anim.get_animation(animation).length / maxf(total, 0.05), true, true)
+
+
+func _on_hit_received(_hit: HitData) -> void:
+	if not _anim or _model.hit_animations.is_empty() or (_edit and _edit.frozen):
+		return
+	if _enemy.state == EnemyGrunt.State.LAUNCHED or _enemy.state == EnemyGrunt.State.KNOCKDOWN:
+		_play(_model.launched_animation, 1.0, true, true)
+		return
+	# Alterna as reações para o combo do herói ter leitura.
+	_hit_count += 1
+	_play(_model.hit_animations[_hit_count % _model.hit_animations.size()], 1.0, true, true)

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HeroRanking" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/hero_ranking.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+player_name = "VOCÊ"
+rivals = Array[String](["VÉRTICE", "DAMA ÍON", "COLOSSO", "FAROL", "TROVOADA", "SENHORITA ZERO", "MARRETA"])
+rival_trust = PackedFloat32Array(88, 74, 61, 47, 35, 24, 12)

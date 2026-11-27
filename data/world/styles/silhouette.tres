@@ -10,7 +10,7 @@ display_name = "Silhueta"
 shader = ExtResource("2")
 silhouette_mode = true
 parameters = Dictionary[StringName, Variant]({
-&"sky_sample": Color(0.62, 0.75, 0.82, 1),
+&"sky_sample": Color(0.07, 0.09, 0.2, 1),
 &"background_color": Color(0.98, 0.85, 0.68, 1),
 &"sky_tolerance": 0.10
 })

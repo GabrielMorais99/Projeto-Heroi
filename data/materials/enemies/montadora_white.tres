@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Material" path="res://data/materials/outline.tres" id="1_c3cb4"]
+[ext_resource type="Shader" path="res://shaders/toon.gdshader" id="2_y5xbi"]
+
+[resource]
+render_priority = 0
+next_pass = ExtResource("1_c3cb4")
+shader = ExtResource("2_y5xbi")
+shader_parameter/albedo = Color(0.95, 0.96, 1, 1)
+shader_parameter/bands = null
+shader_parameter/shadow_tint = null
+shader_parameter/rim_amount = null
+shader_parameter/rim_color = null
+shader_parameter/unlit = null
+shader_parameter/scenery = null
+shader_parameter/paper_color = null

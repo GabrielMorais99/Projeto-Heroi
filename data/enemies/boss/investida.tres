@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="attack"]
+
+[resource]
+script = ExtResource("attack")
+id = &"investida"
+damage = 16.0
+hitstun_frames = 22
+hitstop_frames = 9
+screen_shake = 0.23
+knockback = Vector3(0, 2, 6)
+hitbox_size = Vector3(1.4, 1.6, 1.6)
+hitbox_offset = Vector3(0, 1, 0.6)
+lunge_speed = 30.0

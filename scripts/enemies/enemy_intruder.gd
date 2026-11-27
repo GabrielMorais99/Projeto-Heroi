@@ -1,12 +1,10 @@
 class_name EnemyIntruder
 extends EnemyGrunt
 
-# Intruso (GDD 4.1, ADR-004): vive numa única dimensão 2D (PlaneLock.home_layer)
-# e só existe para o herói quando ele está nela. Ao entrar nessa camada, um rasgo
-# aparece perto do herói e, depois de `breach_delay`, o Intruso atravessa por ele.
-# Quando o herói sai da camada, o Intruso some (fica preso na dimensão dele).
+# O Intruso só atravessa o rasgo se o herói permanecer na camada-lar até o fim do aviso.
 
 @export var breach_delay: float = 1.0
+@export var breach_label: String = "INTRUSO"
 @export var breach_distance: float = 3.5
 @export var tear_material: Material
 
@@ -17,17 +15,34 @@ var _tear: MeshInstance3D
 func _ready() -> void:
 	super._ready()
 	_vanish()
+	if _plane.is_home(Dimension.layer):
+		_start_breach.call_deferred(_breach_serial)
 
 
-func _on_hero_layer_changed(new_layer: int, _previous_layer: int) -> void:
+func _on_hero_layer_changed(new_layer: int, previous_layer: int) -> void:
 	_breach_serial += 1
-	if new_layer == _plane.home_layer and state != State.DEAD:
+	if state == State.DEAD:
+		return
+	if visible and _plane.is_home(previous_layer) and _plane.is_home(new_layer):
+		var spot := Dimension.project_to_plane(global_position)
+		if spot.distance_to(_player.global_position) > 8.0:
+			var along := (spot - _player.global_position).dot(Dimension.plane_axis)
+			var direction := -Dimension.plane_axis if along < 0.0 else Dimension.plane_axis
+			spot = _breach_spot(_player, direction * breach_distance)
+		var facing := _visual.rotation
+		_plane.move_to_layer(new_layer)
+		global_position = spot
+		_visual.rotation = facing
+		reset_physics_interpolation()
+		return
+	_vanish()
+	if _plane.is_home(new_layer):
 		_start_breach(_breach_serial)
-	else:
-		_vanish()
 
 
 func _start_breach(serial: int) -> void:
+	if serial != _breach_serial or state == State.DEAD:
+		return
 	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
 	if not player:
 		return
@@ -35,9 +50,10 @@ func _start_breach(serial: int) -> void:
 	var side := signf(player.facing_direction.dot(axis))
 	if side == 0.0:
 		side = 1.0
-	var spot := Dimension.project_to_plane(player.global_position + axis * side * breach_distance)
+	_plane.move_to_layer(Dimension.layer)
+	var spot := _breach_spot(player, axis * side * _breach_offset())
 	_show_tear(spot)
-	get_tree().call_group(&"hud", &"show_alert", "INTRUSO — %s" % Dimension.layer_name(_plane.home_layer))
+	get_tree().call_group(&"hud", &"show_alert", "%s — %s" % [breach_label, Dimension.layer_name(_plane.layer)])
 	await get_tree().create_timer(breach_delay, false).timeout
 	if serial != _breach_serial or state == State.DEAD or not is_inside_tree():
 		return
@@ -54,6 +70,29 @@ func _start_breach(serial: int) -> void:
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig:
 		rig.shake(0.18, 0.2)
+
+
+func _breach_offset() -> float:
+	return breach_distance
+
+
+func _breach_spot(player: PlayerController, offset: Vector3) -> Vector3:
+	var origin := Dimension.project_to_plane(player.global_position)
+	var collider: CollisionShape3D = $CollisionShape3D
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = collider.shape
+	query.transform = Transform3D(Basis.IDENTITY, origin + collider.position + Vector3.UP * 0.05)
+	query.collision_mask = collision_mask
+	query.exclude = [player.get_rid(), get_rid()]
+	query.motion = offset
+	var space := get_world_3d().direct_space_state
+	var fraction := space.cast_motion(query)[0]
+	if offset.length() * fraction < PlaneLock.MIN_PLAYER_DISTANCE:
+		query.motion = -offset
+		var opposite := space.cast_motion(query)[0]
+		if opposite > fraction:
+			return origin - offset * opposite
+	return origin + offset * fraction
 
 
 func _vanish() -> void:

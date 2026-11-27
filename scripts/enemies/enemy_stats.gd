@@ -9,6 +9,11 @@ extends Resource
 @export var preferred_distance: float = 2.5
 @export var windup_time: float = 0.45
 @export var attack: AttackData
+## Golpes emendados depois de `attack` enquanto o herói estiver a até `combo_reach`.
+@export var combo: Array[AttackData] = []
+@export var combo_reach: float = 2.6
+## Velocidade (m/s) com que rodeia o herói enquanto espera a vez; 0 = fica parado.
+@export var circle_speed: float = 0.0
 @export var attack_cooldown: float = 1.4
 @export var gravity: float = 28.0
 @export var knockdown_threshold_y: float = 8.0

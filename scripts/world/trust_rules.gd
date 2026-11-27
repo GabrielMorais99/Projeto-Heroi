@@ -3,6 +3,10 @@ extends Resource
 
 @export_group("Teto de poder")
 @export_range(0.0, 100.0) var start_value: float = 50.0
+## Teto da Confiança. O herói deste jogo não tem teto: os dados usam um valor enorme.
+@export var max_value: float = 100.0
+## Piso da Confiança: ela nunca cai abaixo disto (o herói deste jogo fica sempre no topo).
+@export var min_value: float = 0.0
 @export var tier_thresholds: PackedFloat32Array = [0.0, 25.0, 50.0, 75.0, 100.0]
 @export var damage_by_tier: PackedFloat32Array = [0.8, 0.9, 1.0, 1.15, 1.3]
 
@@ -14,6 +18,7 @@ extends Resource
 @export_range(0.01, 10.0, 0.01, "or_greater") var combo_timeout: float = 1.2
 @export var combo_bonus: float = 3.0
 @export var defeat_bonus: float = 4.0
+@export var boss_defeat_bonus: float = 15.0
 @export var launched_defeat_bonus: float = 2.0
 @export var damage_penalty_multiplier: float = 0.6
 

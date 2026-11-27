@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="attack"]
+
+[resource]
+script = ExtResource("attack")
+id = &"recorte"
+active_frames = 1
+recovery_frames = 0
+damage = 12.0
+hitstun_frames = 18
+hitstop_frames = 8
+screen_shake = 0.18
+knockback = Vector3(0, 2, 4)
+hitbox_size = Vector3(0.2, 0.75, 1.2)
+hitbox_offset = Vector3(0, 0, 0)

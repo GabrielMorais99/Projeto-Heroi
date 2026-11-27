@@ -1,0 +1,134 @@
+class_name VillainLookModel
+extends EnemyLookModel
+
+# Vilão humano (tarefa 015): um corpo humanoide (VRM) instanciado como filho,
+# repintado por dados. Ao entrar em cena este nó troca os materiais do corpo
+# pelo toon_character.gdshader (usando as texturas do próprio modelo), fixa a
+# expressão do rosto e junta as bibliotecas de animação ao AnimationPlayer.
+
+const CHARACTER_SHADER: Shader = preload("res://shaders/toon_character.gdshader")
+const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
+
+## Bibliotecas de animação (prefixo -> biblioteca) do mesmo esqueleto do corpo.
+@export var libraries: Dictionary[StringName, AnimationLibrary] = {}
+@export var styles: Array[CharacterSurfaceStyle] = []
+## Expressão do rosto (animação de expressão do VRM) e o quanto ela pesa.
+@export var expression: StringName = &"angry"
+@export_range(0.0, 1.0) var expression_weight: float = 1.0
+@export var outline_width: float = 0.008
+## Giro (graus) que desvira as mãos nas animações convertidas; as de prefixo
+## `untwisted_prefix` (captura de movimento) já vêm certas.
+@export var hand_twist: float = 90.0
+@export var untwisted_prefix: String = "m/"
+## Variação por indivíduo: um tom de pele sorteado e a altura (fração para mais ou para menos).
+@export var skin_tones: Array[Color] = []
+@export var height_jitter: float = 0.0
+
+var _player: AnimationPlayer
+var _painted: Array[MeshInstance3D] = []
+var _twist: HeroBoneOffset
+
+
+func _ready() -> void:
+	var skeletons := find_children("*", "Skeleton3D", true, false)
+	var players := find_children("*", "AnimationPlayer", true, false)
+	if skeletons.is_empty() or players.is_empty():
+		push_warning("VillainLookModel sem esqueleto ou AnimationPlayer.")
+		return
+	var skeleton := skeletons[0] as Skeleton3D
+	_player = players[0] as AnimationPlayer
+	for prefix: StringName in libraries:
+		if not _player.has_animation_library(prefix):
+			_player.add_animation_library(prefix, libraries[prefix])
+	_apply_expression()
+	_twist = HeroBoneOffset.new()
+	_twist.name = &"HandTwist"
+	for side: String in ["Left", "Right"]:
+		_twist.offsets[StringName(side + "LowerArm")] = Vector3(hand_twist * 0.5, 0, 0)
+		_twist.offsets[StringName(side + "Hand")] = Vector3(hand_twist * 0.5, 0, 0)
+	skeleton.add_child(_twist)
+	var root_lock := HeroRootLock.new()
+	root_lock.name = &"RootLock"
+	skeleton.add_child(root_lock)
+	var tone := Color.WHITE
+	if not skin_tones.is_empty():
+		tone = skin_tones.pick_random()
+	if height_jitter > 0.0:
+		scale *= 1.0 + randf_range(-height_jitter, height_jitter)
+	for node: Node in skeleton.find_children("*", "MeshInstance3D", true, false):
+		_paint(node as MeshInstance3D, tone)
+
+
+func _process(delta: float) -> void:
+	if _twist and _player:
+		var mocap := String(_player.current_animation).begins_with(untwisted_prefix)
+		_twist.influence = move_toward(_twist.influence, 0.0 if mocap else 1.0, delta * 8.0)
+
+
+# Solta os materiais montados antes de as malhas serem destruídas: sem isso o
+# renderizador de teste (headless) acusa material nulo quando o inimigo sai de cena.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for instance: MeshInstance3D in _painted:
+		if is_instance_valid(instance):
+			for surface: int in instance.get_surface_override_material_count():
+				instance.set_surface_override_material(surface, null)
+
+
+func _style_for(material_name: String) -> CharacterSurfaceStyle:
+	for style: CharacterSurfaceStyle in styles:
+		if style and style.match != "" and material_name.contains(style.match):
+			return style
+	return null
+
+
+func _paint(instance: MeshInstance3D, tone: Color) -> void:
+	if not instance.mesh:
+		return
+	_painted.append(instance)
+	var outline := ShaderMaterial.new()
+	outline.shader = OUTLINE_SHADER
+	outline.set_shader_parameter(&"outline_width", outline_width)
+	for surface: int in instance.mesh.get_surface_count():
+		var source := instance.mesh.surface_get_material(surface) as ShaderMaterial
+		if not source:
+			continue
+		var style := _style_for(source.resource_name)
+		var material := ShaderMaterial.new()
+		material.shader = CHARACTER_SHADER
+		material.set_shader_parameter(&"albedo_texture", source.get_shader_parameter(&"_MainTex"))
+		if style:
+			material.set_shader_parameter(&"alpha_cut", 2.0 if style.hidden else style.alpha_cut)
+			material.set_shader_parameter(&"skin_split", style.skin_split)
+			material.set_shader_parameter(&"albedo", style.skin_tint * tone if style.skin_split else Color.WHITE)
+			material.set_shader_parameter(&"cloth_color", style.color)
+			material.set_shader_parameter(&"recolor", style.recolor)
+			material.set_shader_parameter(&"gain", style.gain)
+			material.set_shader_parameter(&"unlit", style.unlit)
+			if style.mask.has_area():
+				material.set_shader_parameter(&"mask_rect", Vector4(style.mask.position.x, style.mask.position.y,
+						style.mask.end.x, style.mask.end.y))
+				material.set_shader_parameter(&"mask_color", style.mask_color)
+			if style.outline and not style.hidden:
+				material.next_pass = outline
+		instance.set_surface_override_material(surface, material)
+
+
+# Fixa no rosto os blend shapes da animação de expressão do VRM.
+func _apply_expression() -> void:
+	if expression.is_empty() or expression_weight <= 0.0 or not _player.has_animation(expression):
+		return
+	var animation := _player.get_animation(expression)
+	var base := _player.get_node(_player.root_node)
+	for track: int in animation.get_track_count():
+		if animation.track_get_type(track) != Animation.TYPE_BLEND_SHAPE or animation.track_get_key_count(track) == 0:
+			continue
+		var path := animation.track_get_path(track)
+		var mesh := base.get_node_or_null(NodePath(path.get_concatenated_names())) as MeshInstance3D
+		if not mesh or path.get_subname_count() == 0:
+			continue
+		var shape := mesh.find_blend_shape_by_name(path.get_subname(0))
+		if shape >= 0:
+			var value: float = animation.track_get_key_value(track, animation.track_get_key_count(track) - 1)
+			mesh.set_blend_shape_value(shape, value * expression_weight)

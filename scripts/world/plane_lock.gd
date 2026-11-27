@@ -14,6 +14,7 @@ const MIN_PLAYER_DISTANCE: float = 1.2
 const GHOST_TRANSPARENCY: float = 0.55
 
 @export var home_layer: int = 0
+@export var extra_home_layers: Array[int] = []
 @export var drag_timeout: float = 3.0
 @export var draggable: bool = true
 
@@ -37,11 +38,15 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if layer == home_layer or delta <= 0.0:
+	if is_home(layer) or delta <= 0.0:
 		return
 	_away_left = maxf(0.0, _away_left - delta)
 	if _away_left == 0.0:
 		move_to_layer(home_layer)
+
+
+func is_home(candidate: int) -> bool:
+	return candidate == home_layer or candidate in extra_home_layers
 
 
 func is_with_hero() -> bool:
@@ -78,12 +83,12 @@ func move_to_layer(new_layer: int) -> void:
 
 
 func _on_hit_received(_hit: HitData) -> void:
-	if layer != home_layer:
+	if not is_home(layer):
 		_away_left = drag_timeout
 
 
 func _on_hero_layer_changed(_new_layer: int, previous_layer: int) -> void:
-	if layer != home_layer and layer == previous_layer:
+	if not is_home(layer) and layer == previous_layer:
 		move_to_layer(home_layer)
 	_refresh_ghost()
 

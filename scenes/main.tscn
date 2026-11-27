@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_boss.tscn" id="boss"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_intruder.tscn" id="intruder"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/combat/training_dummy.tscn" id="2"]
@@ -11,12 +12,25 @@
 [ext_resource type="Material" path="res://data/materials/ramp.tres" id="ramp"]
 [ext_resource type="Material" path="res://data/materials/wall.tres" id="wall"]
 [ext_resource type="Material" path="res://data/materials/platform.tres" id="platform"]
+[ext_resource type="PackedScene" path="res://scenes/world/hero_city.tscn" id="city"]
+
+[sub_resource type="GDScript" id="BossSpawner"]
+script/source = "extends EnemySpawner
+
+func _on_enemy_died() -> void:
+	_living -= 1
+	await get_tree().create_timer(20.0, false).timeout
+	var boss := enemy_scene.instantiate() as EnemyBoss
+	boss.transform = _formation[0]
+	_track(boss)
+	add_child(boss)
+"
 
 [sub_resource type="Environment" id="Environment"]
 background_mode = 1
-background_color = Color(0.62, 0.75, 0.82, 1)
+background_color = Color(0.07, 0.09, 0.2, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.84, 0.91, 1, 1)
+ambient_light_color = Color(0.55, 0.62, 0.95, 1)
 ambient_light_energy = 0.6
 
 [node name="Arena" type="Node3D"]
@@ -26,7 +40,11 @@ environment = SubResource("Environment")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.94, -0.6, 0)
+light_color = Color(0.72, 0.8, 1, 1)
+light_energy = 0.9
 shadow_enabled = true
+
+[node name="HeroCity" parent="." instance=ExtResource("city")]
 
 [node name="Floor" type="CSGBox3D" parent="."]
 position = Vector3(0, -0.5, 0)
@@ -77,30 +95,6 @@ position = Vector3(9, 1.5, -9)
 size = Vector3(4, 3, 5)
 use_collision = true
 material = ExtResource("box")
-
-[node name="NorthWall" type="CSGBox3D" parent="."]
-position = Vector3(0, 3, -30)
-size = Vector3(60, 6, 0.5)
-use_collision = true
-material = ExtResource("wall")
-
-[node name="SouthWall" type="CSGBox3D" parent="."]
-position = Vector3(0, 3, 30)
-size = Vector3(60, 6, 0.5)
-use_collision = true
-material = ExtResource("wall")
-
-[node name="WestWall" type="CSGBox3D" parent="."]
-position = Vector3(-30, 3, 0)
-size = Vector3(0.5, 6, 60)
-use_collision = true
-material = ExtResource("wall")
-
-[node name="EastWall" type="CSGBox3D" parent="."]
-position = Vector3(30, 3, 0)
-size = Vector3(0.5, 6, 60)
-use_collision = true
-material = ExtResource("wall")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(0, 0.05, 8)
@@ -179,4 +173,11 @@ script = ExtResource("4")
 enemy_scene = ExtResource("intruder")
 
 [node name="Intruso" parent="IntruderSpawner" instance=ExtResource("intruder")]
+position = Vector3(0, 0.05, 20)
+
+[node name="BossSpawner" type="Node3D" parent="."]
+script = SubResource("BossSpawner")
+enemy_scene = ExtResource("boss")
+
+[node name="Montadora" parent="BossSpawner" instance=ExtResource("boss")]
 position = Vector3(0, 0.05, 20)

@@ -1,0 +1,62 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled, cull_disabled;
+
+// Cel shading do toon.gdshader com textura, para personagens (tarefa 015).
+// Recolore por parâmetro em vez de por textura nova: separa pele de tecido pela
+// cor, tinge cada um, e pinta uma "máscara" num retângulo de UV.
+
+global uniform float silhouette_mode;
+instance uniform float highlight : instance_index(0) = 0.0;
+
+uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
+// Com `skin_split`, `albedo` multiplica só a pele; o resto recebe `cloth_color`.
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform vec4 cloth_color : source_color = vec4(1.0);
+uniform bool skin_split = false;
+// 0 = textura × cor; 1 = brilho da textura × `gain` × cor (tingir de verdade).
+uniform float recolor : hint_range(0.0, 1.0) = 0.0;
+uniform float gain = 1.0;
+// Acima de 1 a superfície some inteira.
+uniform float alpha_cut = 0.5;
+// Retângulo de UV (u0, v0, u1, v1) pintado de `mask_color`; zerado = sem máscara.
+uniform vec4 mask_rect = vec4(0.0);
+uniform vec4 mask_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform int bands : hint_range(2, 4) = 3;
+uniform vec4 shadow_tint : source_color = vec4(0.50, 0.55, 0.64, 1.0);
+uniform bool unlit = false;
+
+void fragment() {
+	vec4 texel = texture(albedo_texture, UV);
+	if (texel.a < alpha_cut || alpha_cut > 1.0) {
+		discard;
+	}
+	vec3 color = texel.rgb;
+	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	vec3 dyed = clamp(vec3(luma) * gain, 0.0, 1.0) * cloth_color.rgb;
+	vec3 cloth = mix(color * cloth_color.rgb, dyed, recolor);
+	float skin = skin_split ? smoothstep(0.06, 0.14, color.r - color.b) * step(0.3, color.r) : 0.0;
+	vec3 base = mix(cloth, color * albedo.rgb, skin);
+	if (UV.x > mask_rect.x && UV.x < mask_rect.z && UV.y > mask_rect.y && UV.y < mask_rect.w) {
+		base = mask_color.rgb * mix(0.8, 1.0, luma);
+	}
+	ALBEDO = base;
+	SPECULAR = 0.0;
+	if (silhouette_mode > 0.5) {
+		float gray = dot(base, vec3(0.2126, 0.7152, 0.0722));
+		vec3 accent = clamp(mix(vec3(gray), base, 1.35), 0.0, 1.0);
+		EMISSION = mix(vec3(0.0), accent, step(0.5, highlight));
+		ALBEDO = vec3(0.0);
+	} else if (unlit) {
+		EMISSION = base;
+	} else {
+		EMISSION = base * shadow_tint.rgb;
+	}
+}
+
+void light() {
+	if (silhouette_mode < 0.5 && !unlit) {
+		float intensity = clamp(dot(NORMAL, LIGHT) * ATTENUATION, 0.0, 1.0);
+		float level = min(floor(intensity * float(bands)), float(bands - 1)) / float(bands - 1);
+		DIFFUSE_LIGHT += level * (vec3(1.0) - shadow_tint.rgb) * LIGHT_COLOR / PI;
+	}
+}

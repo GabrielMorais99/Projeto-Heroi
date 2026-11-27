@@ -4,5 +4,5 @@
 
 [resource]
 shader = ExtResource("toon")
-shader_parameter/albedo = Color(0.76, 0.37, 0.2, 1)
+shader_parameter/albedo = Color(0.86, 0.84, 0.80, 1)
 shader_parameter/scenery = true
