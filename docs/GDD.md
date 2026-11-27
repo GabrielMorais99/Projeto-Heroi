@@ -45,7 +45,7 @@ Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 |---|---|
 | **Parar o Tempo** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
 | **Antigravidade** | Os inimigos à frente caem para cima e despencam. |
-| **Golpe Eco** | O próximo chute que acertar se repete sozinho. |
+| **Golpe Eco** | Fica armado até o próximo golpe acertar; esse golpe se repete sozinho logo depois, como um fantasma do herói. |
 | **Tele Push** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |

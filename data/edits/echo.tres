@@ -12,6 +12,6 @@ min_tier = 0
 trust_cost = 0.0
 cooldown = 1.5
 style_duration = 0.6
-window = 3.0
+window = 0.0
 delay = 0.35
 damage_ratio = 0.6

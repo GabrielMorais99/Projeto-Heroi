@@ -297,9 +297,14 @@ func _draw_edit_slot(origin: Vector2, edit: RealityEdit, key: String, player: Pl
 		label = "Soltar o Tempo"
 	var left := _edits.cooldown_left(edit)
 	var ready := left <= 0.0 and _edits.is_unlocked(edit)
+	var armed := edit.id == &"echo" and player and player.is_echo_armed()
 	_draw_panel(origin, extent, accent if ready else TRACK)
 	if is_e:
 		draw_rect(Rect2(origin, extent), Color(accent, 0.9), false, 2.0)
+	if armed:
+		# Eco armado: moldura pulsando na cor do poder até o próximo golpe acertar.
+		var pulse := 0.55 + 0.45 * sin(Time.get_ticks_msec() * 0.008)
+		draw_rect(Rect2(origin - Vector2(3.0, 3.0), extent + Vector2(6.0, 6.0)), Color(accent, pulse), false, 3.0)
 	var center := origin + Vector2(extent.x * 0.5 + 2.0, 34.0)
 	EditIcons.draw(self, edit.id, center, 18.0, accent if ready else Color(MUTED, 0.6), label)
 	var name := EditIcons.short_name(edit.id, label)

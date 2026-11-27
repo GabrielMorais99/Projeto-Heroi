@@ -721,7 +721,12 @@ func _drag_victims() -> void:
 
 func arm_echo(edit: EchoEdit) -> void:
 	_echo = edit
-	_echo_left = edit.window
+	_echo_left = edit.window if edit.window > 0.0 else INF
+
+
+## Golpe Eco armado, esperando o próximo golpe acertar.
+func is_echo_armed() -> bool:
+	return _echo != null and _echo_left > 0.0
 
 
 # Eco: repete o golpe no lugar e na orientação em que ele acertou, com parte do dano.
