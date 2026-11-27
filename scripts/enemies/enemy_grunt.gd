@@ -91,6 +91,13 @@ func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
 
 
 func _on_layer_changed(_layer: int) -> void:
+	# Exilado: larga o golpe que preparava (sem o vermelho do preparo) e vira desenho em pé
+	# na cor normal.
+	if _plane.is_exiled() and state != State.DEAD:
+		_set_state(State.IDLE)
+		_flash_left = 0.0
+		_body.material_override = null
+		_body.scale = Vector3.ONE
 	if _plane.on_plane and is_instance_valid(_player):
 		var side := (_player.global_position - global_position).dot(Dimension.plane_axis)
 		if not is_zero_approx(side):

@@ -50,7 +50,7 @@ Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
 | **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
-| **Exílio** | Joga todos os inimigos a até 14 m (o raio do Parar o Tempo) para uma camada onde o herói não está, com estalo e filtro de rabisco: caem e viram desenho congelado, com o mesmo traço do herói no modo Desenho, na superfície mais perto (na parede, se houver uma colada; senão deitados no chão). Intocáveis até o herói usar de novo, que os traz de volta lançados no ar. |
+| **Exílio** | Joga todos os inimigos a até 14 m, a chefe inclusive, (o raio do Parar o Tempo) para uma camada onde o herói não está, com estalo e filtro de rabisco: caem e viram desenho congelado, com o mesmo traço do herói no modo Desenho, na superfície mais perto (na parede, se houver uma colada; senão deitados no chão). Intocáveis até o herói usar de novo, que os traz de volta lançados no ar. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).

@@ -24,6 +24,8 @@ const GAP_WALL_INSET: float = 0.04
 @export var extra_home_layers: Array[int] = []
 @export var drag_timeout: float = 3.0
 @export var draggable: bool = true
+## Pode ir para o Exílio (vale até para quem não é arrastável, como a chefe).
+@export var exilable: bool = true
 
 var layer: int = 0
 var on_plane: bool:
@@ -86,7 +88,7 @@ func correct_drift() -> void:
 ## Exílio: vai para `new_layer` sem sair do lugar e fica lá congelado (sem prazo) até o herói
 ## trazê-lo de volta com `recall` ou entrar na mesma dimensão.
 func exile(new_layer: int) -> void:
-	if not draggable:
+	if not exilable:
 		return
 	_away_left = INF
 	var edit := _body.get_node_or_null(^"EditTarget") as EditTarget
@@ -101,7 +103,9 @@ func recall() -> void:
 		_away_left = 0.0
 		move_to_layer(Dimension.layer)
 	else:
-		drag_to(Dimension.layer)
+		# Vem mesmo sem ser arrastável (a chefe): fica um tempo com o herói e depois volta para casa.
+		_away_left = drag_timeout
+		move_to_layer(Dimension.layer)
 
 
 func drag_to(new_layer: int) -> void:
