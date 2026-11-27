@@ -19,10 +19,14 @@ const EXILE_LIFT: float = 0.03
 const EXILE_TRANSPARENCY: float = 0.25
 ## Outra dimensão: o exilado voa até a parede alta mais perto (até esta distância) e vira
 ## pichação nela; sem parede por perto, fica deitado no chão.
-const EXILE_WALL_REACH: float = 8.0
+const EXILE_WALL_REACH: float = 6.0
 ## Distância do corpo à parede enquanto pichado e inclinação máxima do grafite (graus).
 const GRAFFITI_GAP: float = 0.45
 const GRAFFITI_TILT: float = 12.0
+## Mancha de spray atrás do pichado: tamanho (m) e cores sorteadas.
+const SPLAT_SIZE: float = 2.6
+const SPLAT_COLORS: Array[Color] = [Color(1.0, 0.25, 0.7), Color(1.0, 0.85, 0.15), Color(0.2, 0.95, 1.0),
+		Color(0.55, 1.0, 0.3), Color(1.0, 0.5, 0.15)]
 
 @export var home_layer: int = 0
 @export var extra_home_layers: Array[int] = []
@@ -41,6 +45,7 @@ var _away_left: float = 0.0
 var _exile_model: Node3D
 var _exile_rest: Transform3D
 var _graffiti_overlays: Dictionary[GeometryInstance3D, Material] = {}
+var _splat: MeshInstance3D
 
 
 func _ready() -> void:
@@ -176,6 +181,9 @@ func _refresh_exile_pose() -> void:
 			var lie := Basis((Vector3.UP + forward).normalized(), PI)
 			model.global_basis = _flatten(Vector3.UP) * (lie * model.global_basis)
 			model.global_position = _body.global_position - forward * EXILE_LIE_BACK + Vector3.UP * EXILE_LIFT
+			# Pichado no chão: tinta opaca e a mancha de spray no piso.
+			_apply_graffiti(model)
+			_spray(_body.global_position + Vector3.UP * 0.015, Vector3.UP, false)
 		else:
 			# Pichado: o corpo vai para o pé da parede e o desenho fica em pé nela, virado
 			# para fora, meio torto como grafite e com o traço chapado do modo Desenho.
@@ -190,6 +198,7 @@ func _refresh_exile_pose() -> void:
 			var spot: Vector3 = wall.position + normal * EXILE_LIFT
 			model.global_position = Vector3(spot.x, foot.y + 0.1, spot.z)
 			_apply_graffiti(model)
+			_spray(Vector3(wall.position.x, foot.y + 1.0, wall.position.z) + normal * 0.015, normal, true)
 		model.reset_physics_interpolation()
 	elif _exile_model:
 		_clear_graffiti()
@@ -218,6 +227,35 @@ func _clear_graffiti() -> void:
 		if is_instance_valid(mesh):
 			mesh.material_overlay = _graffiti_overlays[mesh]
 	_graffiti_overlays.clear()
+	if is_instance_valid(_splat):
+		_splat.queue_free()
+	_splat = null
+
+
+# Mancha de spray colada na superfície (parede ou chão), que se abre em 0,25 s.
+func _spray(where: Vector3, normal: Vector3, drips: bool) -> void:
+	if is_instance_valid(_splat):
+		_splat.queue_free()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/graffiti_splat.gdshader")
+	material.set_shader_parameter(&"paint", SPLAT_COLORS.pick_random())
+	material.set_shader_parameter(&"seed", randf() * 100.0)
+	material.set_shader_parameter(&"drips", drips)
+	material.set_shader_parameter(&"reveal", 0.0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * SPLAT_SIZE
+	_splat = MeshInstance3D.new()
+	_splat.mesh = quad
+	_splat.material_override = material
+	_splat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_splat.top_level = true
+	_body.add_child(_splat)
+	# O quad olha para +Z: alinhar +Z com a normal da superfície.
+	var up := Vector3.UP if absf(normal.y) < 0.9 else Vector3.FORWARD
+	_splat.global_transform = Transform3D(Basis.looking_at(-normal, up), where)
+	var grow := _splat.create_tween()
+	grow.tween_method(func(value: float) -> void: material.set_shader_parameter(&"reveal", value), 0.0, 1.0, 0.25) \
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 func _apply_transparency(node: Node, alpha: float) -> void:
