@@ -102,6 +102,7 @@ var _shift_pressed_usec: int = -1
 var _selector_mouse: Vector2 = Vector2.ZERO
 var selecting_edit: bool = false
 var paper_mode: bool = false
+var _wall_entry_hold: bool = false
 var wall_mode: bool = false
 var wall_normal: Vector3 = Vector3.BACK
 var _edit_from_wheel: bool = false
@@ -563,6 +564,8 @@ func _update_wall(delta: float) -> bool:
 			return false
 		wall_mode = true
 		wall_normal = ahead.get_normal()
+		# O "frente" que levou até a parede não vira "subir" na hora: só depois de soltar.
+		_wall_entry_hold = true
 		_attacks.cancel()
 		wall_changed.emit(true)
 	if Input.is_action_just_pressed("jump"):
@@ -571,7 +574,10 @@ func _update_wall(delta: float) -> bool:
 	var tangent := Vector3.UP.cross(wall_normal).normalized()
 	if tangent.dot(_rig.global_basis.x) < 0.0:
 		tangent = -tangent
-	velocity = tangent * input.x * wall_speed + Vector3.UP * -input.y * wall_speed
+	if _wall_entry_hold and input.y > -0.3:
+		_wall_entry_hold = false
+	var climb := 0.0 if _wall_entry_hold else -input.y
+	velocity = tangent * input.x * wall_speed + Vector3.UP * climb * wall_speed
 	move_and_slide()
 	# Continua encostado? Cola de volta na superfície e acompanha a curva da parede.
 	var contact := move_and_collide(-wall_normal * 0.5, true)

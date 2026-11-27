@@ -189,6 +189,9 @@ func _hero_gap() -> float:
 func _keep_personal_space() -> void:
 	if state in [State.LAUNCHED, State.DEAD] or _passes_through_hero() or not is_instance_valid(_player) or not _plane.is_with_hero():
 		return
+	# Em modo Desenho o herói é uma pintura intocável: não empurra ninguém.
+	if _player.paper_mode or _player.wall_mode:
+		return
 	if absf(_player.global_position.y - global_position.y) > 1.5:
 		return
 	var away := global_position - _player.global_position
