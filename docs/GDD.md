@@ -31,7 +31,7 @@ O Estalo de dimensão tem dois usos:
 | Entrada | O que faz |
 |---|---|
 | **Toque** | **Modo Desenho.** A câmera e o cenário continuam em 3D; só o herói vira um desenho chapado e fica intocável. Andando contra uma parede, ele **entra nela** e passa a andar pela superfície, para os lados e para cima. |
-| **Segurar** | Abre a **roda de dimensões** em câmera lenta; o mouse escolhe. O mundo inteiro vai para aquele estilo, com câmera lateral e movimento travado num plano. |
+| **Segurar** | Abre a **roda de dimensões** em câmera lenta; o mouse escolhe. O mundo **vira uma página de quadrinho**: a página vira, a luta passa a ser um quadro com borda de nanquim, câmera lateral e movimento travado num plano, com um quadrinho de close do herói (ou do Intruso que rasgou a tela), título do capítulo, número da página e onomatopeias nos golpes. Cada dimensão é um estilo de desenho da página. Voltar ao Real **rasga a página**. |
 
 - Ao estalar para outra dimensão, os inimigos a até 7 m **vão junto**. A luta continua lá.
 - **Intruso (perseguidor):** luta no Real com os outros e, quando o herói estala para outra dimensão, vai atrás rasgando a tela, mas só alcança **uma** (a dele). Se o herói for para outra, ele fica para trás; se o herói voltar ao Real, ele fica preso 2 s na dimensão dele antes de voltar. A fuga é trocar de dimensão.

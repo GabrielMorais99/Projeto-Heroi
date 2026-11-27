@@ -15,3 +15,5 @@ parameters = Dictionary[StringName, Variant]({
 &"grid_strength": 0.12
 })
 tint_flash = Color(0.55, 1, 0.75, 1)
+page_paper = Color(0.16, 0.18, 0.2, 1)
+page_ink = Color(0.6, 1, 0.55, 1)

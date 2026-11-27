@@ -18,3 +18,5 @@ parameters = Dictionary[StringName, Variant]({
 &"color_d": Color(0.98, 0.97, 0.35, 1)
 })
 tint_flash = Color(0.29, 1, 0.94, 1)
+page_paper = Color(0.1, 0.08, 0.18, 1)
+page_ink = Color(0.35, 0.95, 1, 1)

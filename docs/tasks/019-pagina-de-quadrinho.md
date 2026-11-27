@@ -1,6 +1,6 @@
 # Tarefa 019 — O 2D como página de quadrinho
 
-Complexidade: **alta** (shader de tela + transição de dimensão) · Estado: briefing
+Complexidade: **alta** (shader de tela + transição de dimensão) · Estado: **implementado** pelo orquestrador (2026-11-27). `scripts/ui/comic_page.gd`, `shaders/comic_page.gdshader`, `shaders/comic_turn.gdshader`, cores de página nos estilos; `tests/comic_page_test.gd` 12 OK; capturas `docs/capturas/019-*.png`. A cena da página é montada em código (sem `.tscn` próprio).
 
 Pedido do Gabriel: o modo 2D (segurar Q, escolher uma dimensão na roda) "não tem contexto": o mundo só vira câmera lateral com um filtro. Direção escolhida: **página de quadrinho**. Ao estalar para uma dimensão 2D o mundo se dobra numa página de HQ: a luta vira quadros com bordas, com onomatopeias, e cada dimensão é um estilo de desenho da página. Voltar ao 3D **rasga a página**.
 

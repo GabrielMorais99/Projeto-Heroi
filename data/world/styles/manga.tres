@@ -16,3 +16,5 @@ parameters = Dictionary[StringName, Variant]({
 &"edge_threshold": 0.19
 })
 tint_flash = Color(1, 1, 1, 1)
+page_paper = Color(0.97, 0.96, 0.92, 1)
+page_ink = Color(0.03, 0.03, 0.04, 1)
