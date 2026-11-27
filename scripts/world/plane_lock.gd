@@ -12,6 +12,11 @@ signal layer_changed(new_layer: int)
 
 const MIN_PLAYER_DISTANCE: float = 1.2
 const GHOST_TRANSPARENCY: float = 0.55
+## Exilado (jogado em outra dimensão): vira um desenho deitado no chão, quase sem espessura.
+const EXILE_THICKNESS: float = 0.06
+const EXILE_LIE_BACK: float = 0.9
+const EXILE_LIFT: float = 0.03
+const EXILE_TRANSPARENCY: float = 0.25
 
 @export var home_layer: int = 0
 @export var extra_home_layers: Array[int] = []
@@ -27,6 +32,8 @@ var on_plane: bool:
 @onready var _hurtbox: Hurtbox = _body.get_node("Hurtbox")
 
 var _away_left: float = 0.0
+var _exile_model: Node3D
+var _exile_rest: Transform3D
 
 
 func _ready() -> void:
@@ -51,6 +58,12 @@ func is_home(candidate: int) -> bool:
 
 func is_with_hero() -> bool:
 	return layer == Dimension.layer
+
+
+## Fora de casa e longe do herói: foi jogado em outra dimensão. Fica congelado como um
+## desenho no chão até o herói entrar nela ou o tempo acabar.
+func is_exiled() -> bool:
+	return not is_home(layer) and not is_with_hero()
 
 
 func constrain_velocity(v: Vector3) -> Vector3:
@@ -110,8 +123,39 @@ func _snap_to_plane() -> void:
 
 
 func _refresh_ghost() -> void:
-	var alpha := 0.0 if is_with_hero() else GHOST_TRANSPARENCY
+	var alpha := 0.0 if is_with_hero() else (EXILE_TRANSPARENCY if is_exiled() else GHOST_TRANSPARENCY)
 	_apply_transparency(_body, alpha)
+	_refresh_exile_pose()
+
+
+# Deita o modelo no chão (cabeça para onde ele olhava, rosto para cima), achatado como
+# uma pintura no piso, e para as animações. Desfaz ao voltar.
+func _refresh_exile_pose() -> void:
+	var model := _body.get_node_or_null(^"Visual/Model") as Node3D
+	if not model:
+		return
+	if is_exiled():
+		if _exile_model:
+			return
+		if model.top_level:
+			model.top_level = false
+		_exile_model = model
+		_exile_rest = model.transform
+		model.process_mode = Node.PROCESS_MODE_DISABLED
+		var forward := -(model.get_parent_node_3d().global_basis.z)
+		forward.y = 0.0
+		forward = forward.normalized() if not forward.is_zero_approx() else Vector3.FORWARD
+		var lie := Basis((Vector3.UP + forward).normalized(), PI)
+		var keep := 1.0 - EXILE_THICKNESS
+		var flat := Basis(Vector3.RIGHT, Vector3.UP * (1.0 - keep), Vector3.BACK)
+		model.global_basis = flat * (lie * model.global_basis)
+		model.global_position = _body.global_position - forward * EXILE_LIE_BACK + Vector3.UP * EXILE_LIFT
+		model.reset_physics_interpolation()
+	elif _exile_model:
+		_exile_model.transform = _exile_rest
+		_exile_model.process_mode = Node.PROCESS_MODE_INHERIT
+		_exile_model.reset_physics_interpolation()
+		_exile_model = null
 
 
 func _apply_transparency(node: Node, alpha: float) -> void:

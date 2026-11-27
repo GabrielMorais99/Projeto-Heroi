@@ -101,6 +101,10 @@ const LIBRARY: StringName = &"p"
 @export var paper_thickness: float = 0.06
 ## Dentro da parede: quanto o desenho recua do centro do herói até a superfície (m).
 @export var wall_inset: float = 0.37
+## No chão: quanto o desenho deitado recua (m, para o centro do corpo cair no herói) e
+## quanto fica acima do piso para não piscar com ele.
+@export var floor_lie_back: float = 0.9
+@export var floor_lift: float = 0.03
 ## Giro (graus, em torno do braço) que desvira as mãos das animações convertidas.
 @export var hand_twist: float = 90.0
 ## Esquiva com dash: a cada tantos desvios ele some para o lado e volta (metros, segundos).
@@ -339,6 +343,22 @@ func _update_paper() -> void:
 		if position != Vector3.ZERO:
 			position = Vector3.ZERO
 		return
+	var base := get_parent_node_3d().global_basis * _rest_basis
+	# No chão (fora da parede) ele vira uma pintura deitada no piso, como na parede: a
+	# cabeça aponta para onde ele anda e o rosto fica para cima. No ar, folha virada
+	# para a câmera.
+	if not _player.wall_mode and _player.is_on_floor():
+		var forward := _player.facing_direction
+		forward.y = 0.0
+		if forward.is_zero_approx():
+			return
+		forward = forward.normalized()
+		# Meia-volta em torno da bissetriz de cima e frente: troca as duas (cabeça -> frente,
+		# rosto -> cima) e espelha o lado, sem distorcer.
+		var lie := Basis((Vector3.UP + forward).normalized(), PI)
+		global_basis = _flatten(Vector3.UP) * (lie * base)
+		global_position = _player.global_position - forward * floor_lie_back + Vector3.UP * floor_lift
+		return
 	# Dentro da parede ele é uma pintura na superfície; fora, uma folha virada para a câmera.
 	var normal := _player.wall_normal if _player.wall_mode else -camera.global_basis.z
 	normal.y = 0.0
@@ -349,12 +369,16 @@ func _update_paper() -> void:
 		global_position = _player.global_position - normal * wall_inset
 	elif position != Vector3.ZERO:
 		position = Vector3.ZERO
+	global_basis = _flatten(normal) * base
+
+
+## Achata ao longo de `normal`, mantendo `paper_thickness` da espessura.
+func _flatten(normal: Vector3) -> Basis:
 	var keep := 1.0 - paper_thickness
-	var squash := Basis(
+	return Basis(
 			Vector3.RIGHT - normal * (keep * normal.x),
 			Vector3.UP - normal * (keep * normal.y),
 			Vector3.BACK - normal * (keep * normal.z))
-	global_basis = squash * (get_parent_node_3d().global_basis * _rest_basis)
 
 
 func _add_hand_pose(skeleton: Skeleton3D, pose_name: StringName, a: Dictionary[StringName, Vector3],

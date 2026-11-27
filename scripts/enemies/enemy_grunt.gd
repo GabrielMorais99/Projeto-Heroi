@@ -87,6 +87,13 @@ func _physics_process(delta: float) -> void:
 
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
+	# Jogado em outra dimensão: congelado no chão como desenho, só a gravidade age.
+	if _plane.is_exiled():
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
+		move_and_slide()
+		return
 	var offset := Vector3.ZERO
 	var engaged := false
 	if _player and not _player.health.is_dead() and _can_receive_hit() and _plane.is_with_hero():
