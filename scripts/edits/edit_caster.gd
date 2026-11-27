@@ -109,12 +109,27 @@ func _finish_cast(duration: float, edit: RealityEdit) -> void:
 
 
 func _apply_style(edit: RealityEdit) -> void:
-	if not edit.style:
+	if not edit.style and edit.style_cycle.is_empty():
 		return
 	_style_serial += 1
 	var serial := _style_serial
 	var layer := Dimension.layer
-	Dimension.set_style(edit.style)
-	await get_tree().create_timer(edit.style_duration, false).timeout
+	if edit.style_cycle.is_empty():
+		Dimension.set_style(edit.style)
+		await get_tree().create_timer(edit.style_duration, false).timeout
+	else:
+		# Efeito colorido que pisca por vários filtros, sem repetir o mesmo duas vezes seguidas.
+		var order := edit.style_cycle.duplicate()
+		order.shuffle()
+		var left := edit.style_duration
+		var index := 0
+		while left > 0.0:
+			Dimension.set_style(order[index % order.size()], false)
+			index += 1
+			var step := minf(edit.style_cycle_step, left)
+			left -= step
+			await get_tree().create_timer(step, false).timeout
+			if serial != _style_serial or Dimension.layer != layer:
+				return
 	if serial == _style_serial and Dimension.layer == layer:
 		Dimension.set_style(Dimension.layer_style(layer))

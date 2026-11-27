@@ -11,6 +11,10 @@ extends Resource
 @export var cooldown: float = 6.0
 @export var style: RealityStyle
 @export var style_duration: float = 1.0
+## Se tiver filtros aqui, o efeito alterna entre eles (ordem sorteada) a cada `style_cycle_step` s
+## durante `style_duration`, em vez de usar só `style`.
+@export var style_cycle: Array[RealityStyle] = []
+@export var style_cycle_step: float = 0.1
 
 
 func can_execute(_caster: PlayerController) -> bool:

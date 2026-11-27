@@ -1,12 +1,18 @@
-[gd_resource type="Resource" format=3]
+[gd_resource type="Resource" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/edits/banish_edit.gd" id="1"]
 [ext_resource type="Resource" path="res://data/world/styles/scribble.tres" id="2"]
+[ext_resource type="Resource" path="res://data/world/styles/pop.tres" id="3"]
+[ext_resource type="Resource" path="res://data/world/styles/neon_flat.tres" id="4"]
+[ext_resource type="Resource" path="res://data/world/styles/pixel.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="6"]
 
 [resource]
 script = ExtResource("1")
 style = ExtResource("2")
 style_duration = 1.0
+style_cycle = Array[ExtResource("6")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("2")])
+style_cycle_step = 0.1
 reach = 14.0
 id = &"banish"
 display_name = "Exílio"

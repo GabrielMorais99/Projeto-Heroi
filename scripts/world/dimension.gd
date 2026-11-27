@@ -52,8 +52,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			return
 
 
-func set_style(style: RealityStyle) -> void:
-	var changed := current_style != style
+## `announce` falso troca o filtro sem avisar (sem letreiro nem bônus): para as trocas rápidas de um efeito.
+func set_style(style: RealityStyle, announce: bool = true) -> void:
+	var changed := announce and current_style != style
 	current_style = style
 	RenderingServer.global_shader_parameter_set(&"silhouette_mode", 1.0 if style and style.silhouette_mode else 0.0)
 	if style and style.shader:
