@@ -36,7 +36,7 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
 		["G", "pegar objeto; G de novo: transformar"],
-		["V", "transformação: cabelo branco e aura"],
+		["V", "transformação: estalo e cabelo branco"],
 		["T", "provocar"],
 		["Parado", "desvia sozinho dos golpes"],
 	]},

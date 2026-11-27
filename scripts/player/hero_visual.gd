@@ -85,9 +85,11 @@ const LIBRARY: StringName = &"p"
 ## Depois de um combo deste tamanho, ajeita o colarinho.
 @export var collar_after_combo: int = 4
 @export var taunt_key: Key = KEY_T
-## Transformação: cabelo branco e aura. Liga e desliga nesta tecla.
+## Transformação: cabelo branco, com o estalo da Pausa. Liga e desliga nesta tecla.
 @export var transform_key: Key = KEY_V
-@export var aura_color: Color = Color(0.75, 0.95, 1.0)
+## Transformação: filtro de tela no estalo (o mesmo da Pausa) e quanto dura.
+@export var transform_style: RealityStyle = preload("res://data/world/styles/silhouette.tres")
+@export var transform_style_duration: float = 1.0
 ## Segundo pulo (no ar): cambalhota capturada, a partir deste instante da animação.
 @export var air_flip_animation: StringName = &"m/front_flip"
 @export var air_flip_start: float = 0.35
@@ -165,8 +167,7 @@ var _last_attacker: Node3D
 var transformed: bool = false
 var _hair: MeshInstance3D
 var _white_hair: ShaderMaterial
-var _aura: MeshInstance3D
-var _aura_light: OmniLight3D
+var _transform_serial: int = 0
 var _was_airborne: bool = false
 var _hand_twist: HeroBoneOffset
 var _paper_material: ShaderMaterial
@@ -510,8 +511,6 @@ func _set_base(state: StringName) -> void:
 func _process(delta: float) -> void:
 	_sync_flash()
 	_update_paper()
-	if _aura and _aura.visible:
-		_aura.global_position = _player.global_position + Vector3.UP * 0.95
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
 	var grounded := _player.is_on_floor()
 	var acting := _action_playing()
@@ -866,7 +865,7 @@ func _on_combo_changed(count: int) -> void:
 	_last_combo = count
 
 
-## Transformação: o cabelo fica branco e uma aura sobe em volta do corpo.
+## Transformação: estala os dedos e o cabelo fica branco (sem aura).
 func set_transformed(active: bool) -> void:
 	if active == transformed:
 		return
@@ -875,19 +874,22 @@ func set_transformed(active: bool) -> void:
 		_hair = _model.find_child("Hair", true, false) as MeshInstance3D
 	if active and _hair and not _white_hair:
 		_white_hair = _make_white_hair()
+	_transform_serial += 1
+	var serial := _transform_serial
+	# Mesmo estalo da Pausa (mão e tela em silhueta), sem parar o tempo: o cabelo muda
+	# no clique dos dedos, com a tela em silhueta.
+	_play_snap()
+	await get_tree().create_timer(snap_raise + 0.03 + snap_click, true, false, true).timeout
+	if serial != _transform_serial:
+		return
 	if _hair:
-		_hair.set_surface_override_material(0, _white_hair if active else null)
-	if not _aura:
-		_make_aura()
-	_aura.visible = active
-	_aura_light.visible = active
-	if active:
-		_aura.scale = Vector3.ONE * 0.4
-		var burst := _aura.create_tween().set_ignore_time_scale(true)
-		burst.tween_property(_aura, ^"scale", Vector3.ONE * 1.25, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		burst.tween_property(_aura, ^"scale", Vector3.ONE, 0.25)
-		_spawn_swirls()
-	_player.reality_snap.emit(&"transform" if active else &"revert")
+		_hair.set_surface_override_material(0, _white_hair if transformed else null)
+	_player.reality_snap.emit(&"transform" if transformed else &"revert")
+	var layer := Dimension.layer
+	Dimension.set_style(transform_style)
+	await get_tree().create_timer(transform_style_duration, true, false, true).timeout
+	if serial == _transform_serial and Dimension.layer == layer:
+		Dimension.set_style(Dimension.layer_style(layer))
 
 
 # Copia o material do cabelo com a textura clareada: branco com as mechas ainda visíveis.
@@ -911,31 +913,6 @@ func _make_white_hair() -> ShaderMaterial:
 		material.set_shader_parameter(&"_ShadeTexture", white)
 	material.set_shader_parameter(&"_ShadeColor", Color(0.78, 0.84, 0.95))
 	return material
-
-
-func _make_aura() -> void:
-	var shader_material := ShaderMaterial.new()
-	shader_material.shader = preload("res://shaders/hero_aura.gdshader")
-	shader_material.set_shader_parameter(&"color", aura_color)
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.58
-	capsule.height = 2.3
-	capsule.radial_segments = 32
-	capsule.rings = 16
-	capsule.material = shader_material
-	_aura = MeshInstance3D.new()
-	_aura.name = &"Aura"
-	_aura.mesh = capsule
-	_aura.top_level = true
-	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_aura.hide()
-	add_child(_aura)
-	_aura_light = OmniLight3D.new()
-	_aura_light.light_color = aura_color
-	_aura_light.light_energy = 1.6
-	_aura_light.omni_range = 5.0
-	_aura_light.hide()
-	_aura.add_child(_aura_light)
 
 
 ## Teclas do herói: provocação e transformação.

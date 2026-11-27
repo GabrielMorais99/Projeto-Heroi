@@ -19,7 +19,7 @@ Um herói que **reescreve a realidade** e não tem limite de poder: ninguém o t
 - Assinatura: o **Estalo** de dedos, gatilho de todo poder de realidade.
 - Corpo: modelo humanoide com captura de movimento. Chutes altos e longos, giros, esquiva com o mínimo de movimento.
 - Manias: joga uma **moeda dourada** quando está parado, ajeita o colarinho depois de um combo longo, provoca os inimigos chamando com os dedos e se agacha à vontade quando ninguém o ameaça.
-- **Transformação:** cabelo branco e aura. Por enquanto é só visual.
+- **Transformação:** estalo com o mesmo efeito de tela da Pausa (sem parar o tempo) e o cabelo fica branco. Por enquanto é só visual.
 
 ## 4. Sistemas centrais
 
