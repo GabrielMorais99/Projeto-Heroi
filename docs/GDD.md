@@ -39,7 +39,7 @@ O Estalo de dimensão tem dois usos:
 - Implementação: um único mundo 3D. O "2D" é câmera ortográfica, trava de eixo e filtro de tela. Nunca dois jogos separados.
 
 ### 4.2 Estalo de realidade
-Oito poderes numa roda (segurar a tecla, câmera lenta, mouse escolhe). O toque repete o último escolhido. Nenhum tem custo; cada um tem só uma recarga curta.
+Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E lança o escolhido. **Atalhos 1–4** lançam quatro poderes na hora, sem roda e até no meio do combo (padrão: Piscar, Inverter, Pausa, Colar); com a roda aberta, apertar 1–4 põe o poder apontado naquele atalho. Nenhum tem custo; cada um tem recarga própria e curta, então dá para encadear poderes diferentes em sequência.
 
 | Poder | Efeito |
 |---|---|

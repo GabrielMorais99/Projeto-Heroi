@@ -8,8 +8,14 @@ extends Node
 signal edit_cast(edit: RealityEdit)
 signal edit_failed(edit: RealityEdit, reason: String)
 signal selection_changed(index: int)
+signal quick_changed
+
+const QUICK_COUNT: int = 4
 
 @export var slots: Array[RealityEdit] = []
+## Atalhos 1–4: índice em `slots` de cada um (lançam direto, sem roda).
+## Padrão: Piscar, Inverter, Pausa, Recortar e colar.
+@export var quick_slots: Array[int] = [4, 1, 0, 3]
 
 var selected: int = 0
 var _cooldowns: Dictionary[StringName, float] = {}
@@ -31,6 +37,32 @@ func cooldown_ratio(edit: RealityEdit) -> float:
 	return _cooldowns.get(edit.id, 0.0) / duration
 
 
+func cooldown_left(edit: RealityEdit) -> float:
+	return _cooldowns.get(edit.id, 0.0)
+
+
+func quick_edit(quick: int) -> RealityEdit:
+	if quick < 0 or quick >= quick_slots.size():
+		return null
+	var index := quick_slots[quick]
+	return slots[index] if index >= 0 and index < slots.size() else null
+
+
+## Põe o poder `slot_index` no atalho `quick`; se ele já estava noutro atalho, os dois trocam.
+func assign_quick(quick: int, slot_index: int) -> void:
+	if quick < 0 or quick >= quick_slots.size() or slot_index < 0 or slot_index >= slots.size():
+		return
+	var previous := quick_slots.find(slot_index)
+	if previous >= 0 and previous != quick:
+		quick_slots[previous] = quick_slots[quick]
+	quick_slots[quick] = slot_index
+	quick_changed.emit()
+
+
+func quick_of(slot_index: int) -> int:
+	return quick_slots.find(slot_index)
+
+
 func is_unlocked(edit: RealityEdit) -> bool:
 	return Trust.get_tier() >= edit.min_tier
 
@@ -43,9 +75,14 @@ func cycle(step: int) -> void:
 
 
 func try_cast() -> bool:
-	if slots.is_empty() or _player.paste_aim != null:
+	if slots.is_empty():
 		return false
-	var edit := slots[selected]
+	return try_cast_edit(slots[selected])
+
+
+func try_cast_edit(edit: RealityEdit) -> bool:
+	if edit == null or _player.paste_aim != null:
+		return false
 	if not is_unlocked(edit):
 		edit_failed.emit(edit, "Confiança insuficiente")
 		return false

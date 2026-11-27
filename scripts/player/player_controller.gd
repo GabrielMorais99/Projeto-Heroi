@@ -69,6 +69,10 @@ var facing_direction: Vector3:
 		return -_facing.global_basis.z
 
 var paste_aim: PasteAim
+## Atalho 1–4 apertado, esperando o momento de lançar (buffer curto, como os golpes).
+var _quick_pending: int = -1
+var _quick_pending_left: float = 0.0
+const QUICK_BUFFER: float = 0.2
 ## Botões que confirmaram a mira: o segurar-para-combo só volta depois de soltar.
 var _hold_blocked: Dictionary[StringName, bool] = {}
 var mark_marker: TeleportMarker
@@ -242,6 +246,16 @@ func _cast_reality() -> void:
 ## Interrompe o golpe em andamento (ex.: ao abrir a mira do Recortar e colar).
 func cancel_attack() -> void:
 	_attacks.cancel()
+
+
+## Atalho 1–4: lança o poder daquele atalho na hora (a Pausa, com o tempo parado, solta).
+func _cast_quick(quick: int) -> void:
+	var edit := edits.quick_edit(quick)
+	if edit == null:
+		return
+	if edit.id == &"pause" and release_time():
+		return
+	edits.try_cast_edit(edit)
 
 
 func is_time_stopped() -> bool:
@@ -439,16 +453,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			_attacks.buffer_input(action)
 			return
-	if selecting_edit and event is InputEventKey and event.pressed:
-		var slot := (event as InputEventKey).physical_keycode - KEY_1
-		if slot >= 0 and slot < edits.slots.size():
-			_set_edit_choice(slot)
+	if selecting_edit and event is InputEventKey and event.pressed and not event.is_echo():
+		# Na roda, 1–4 põe o poder apontado naquele atalho.
+		var quick := (event as InputEventKey).physical_keycode - KEY_1
+		if quick >= 0 and quick < EditCaster.QUICK_COUNT:
+			edits.assign_quick(quick, edits.selected)
+			edit_selector.emit(true, edits.selected)
 			get_viewport().set_input_as_handled()
 			return
 	if selecting_dimension and event is InputEventKey and event.pressed:
 		var number := (event as InputEventKey).physical_keycode - KEY_1
 		if number >= 0 and number < Dimension.layer_count():
 			_set_selector_choice(number)
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventKey and event.pressed and not event.is_echo() and not selecting_edit:
+		var quick := (event as InputEventKey).physical_keycode - KEY_1
+		if quick >= 0 and quick < EditCaster.QUICK_COUNT:
+			_quick_pending = quick
+			_quick_pending_left = QUICK_BUFFER
 			get_viewport().set_input_as_handled()
 			return
 	if _attacks.is_attacking():
@@ -876,6 +899,13 @@ func _physics_process(delta: float) -> void:
 		edits.cycle(-1)
 	if _read_edit_input() and (free_to_act or _attacks.can_cancel()):
 		_cast_reality()
+	if _quick_pending >= 0:
+		_quick_pending_left -= delta
+		if free_to_act or _attacks.can_cancel():
+			_cast_quick(_quick_pending)
+			_quick_pending = -1
+		elif _quick_pending_left <= 0.0:
+			_quick_pending = -1
 	var direction := Vector3.ZERO if selecting_dimension or selecting_edit else get_move_direction()
 	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
 	if jump_input and free_to_act:

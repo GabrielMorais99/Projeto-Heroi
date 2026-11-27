@@ -28,10 +28,9 @@ const MUTED := Color(0.62, 0.66, 0.74)
 	{"title": "PODERES", "lines": [
 		["Q (toque)", "vira desenho: câmera 3D, intocável"],
 		["Q (segurar)", "câmera lenta: escolha a dimensão"],
-		["E (toque)", "estalo: repete o último poder escolhido"],
-		["E de novo", "solta o tempo parado"],
-		["E (segurar)", "Pausa, Inverter, Eco, Recortar e colar,"],
-		["", "Piscar, Trocar, Marca e Outra dimensão"],
+		["1  2  3  4", "atalhos: lançam o poder na hora, até no combo"],
+		["E (toque)", "estalo: lança o poder escolhido na roda"],
+		["E (segurar)", "roda dos 8 poderes; 1–4 põe no atalho"],
 		["Na mira", "E, J ou clique esq. cola. Q cancela."],
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
@@ -156,9 +155,14 @@ func _on_edit_selector(open: bool, choice: int, player: PlayerController) -> voi
 		_edit_menu.hide()
 		return
 	var names := PackedStringArray()
-	for edit: RealityEdit in player.edits.slots:
+	var ids: Array[StringName] = []
+	var quick := PackedInt32Array()
+	for i in player.edits.slots.size():
+		var edit := player.edits.slots[i]
 		names.append("Soltar o tempo" if edit.id == &"pause" and player.is_time_stopped() else edit.display_label(player))
-	_edit_menu.open(names, choice)
+		ids.append(edit.id)
+		quick.append(player.edits.quick_of(i))
+	_edit_menu.open(names, choice, ids, quick)
 
 
 func _label(text: String, font_size: int, color: Color) -> Label:
