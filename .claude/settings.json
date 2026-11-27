@@ -1,11 +1,5 @@
 {
-  "enabledMcpjsonServers": ["godot"],
-  "extraKnownMarketplaces": {
-    "skillsmith": {
-      "source": { "source": "github", "repo": "jame581/skillsmith" }
-    }
-  },
-  "enabledPlugins": {
-    "godot-prompter@skillsmith": true
-  }
+  "enabledMcpjsonServers": [
+    "godot"
+  ]
 }
