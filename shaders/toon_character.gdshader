@@ -8,7 +8,7 @@ render_mode ambient_light_disabled, specular_disabled, cull_disabled;
 global uniform float silhouette_mode;
 instance uniform float highlight : instance_index(0) = 0.0;
 
-uniform sampler2D albedo_texture : source_color, filter_linear_mipmap;
+uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap;
 // Com `skin_split`, `albedo` multiplica só a pele; o resto recebe `cloth_color`.
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform vec4 cloth_color : source_color = vec4(1.0);

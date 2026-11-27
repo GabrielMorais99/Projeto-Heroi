@@ -48,7 +48,7 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	if _status != "":
 		var width := font.get_string_size(_status, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 54.0
-		var box := Rect2(Vector2((size.x - width) * 0.5, 84.0), Vector2(width, 32.0))
+		var box := Rect2(Vector2((size.x - width) * 0.5, 112.0), Vector2(width, 32.0))
 		draw_rect(box, INK)
 		draw_rect(Rect2(box.position, Vector2(4.0, box.size.y)), LIVE)
 		draw_circle(box.position + Vector2(22.0, 16.0), 5.0, LIVE)

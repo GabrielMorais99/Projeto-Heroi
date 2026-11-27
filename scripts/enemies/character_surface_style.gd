@@ -1,9 +1,9 @@
 class_name CharacterSurfaceStyle
 extends Resource
 
-# Como pintar uma superfície do corpo de um vilão (tarefa 015). Vale para as
-# superfícies cujo nome de material contém `match` ("Hair", "Tops_01_CLOTH_01",
-# "Face_00_SKIN"...). Vira parâmetros do shaders/toon_character.gdshader.
+# Como pintar uma superfície do corpo de um vilão (tarefas 015 e 017). Vale para as
+# superfícies cujo "malha/material" contém `match` ("Hoodie", "Ch08_hair",
+# "Head_Geo"...). Vira parâmetros do shaders/toon_character.gdshader.
 
 @export var match: String = ""
 @export var hidden: bool = false
@@ -11,6 +11,8 @@ extends Resource
 @export var skin_split: bool = false
 @export var skin_tint: Color = Color.WHITE
 @export var color: Color = Color.WHITE
+## Sem `skin_split`: esta superfície é pele e recebe o tom de pele sorteado do indivíduo.
+@export var toned: bool = false
 ## 0 = textura × cor; 1 = tinge (brilho da textura × `gain` × cor).
 @export_range(0.0, 1.0) var recolor: float = 0.0
 @export var gain: float = 1.0
