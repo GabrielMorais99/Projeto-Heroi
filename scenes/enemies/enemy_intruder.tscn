@@ -94,7 +94,6 @@ show_hitboxes = false
 
 [node name="EditTarget" type="Node" parent="."]
 script = ExtResource("edit_target")
-immune_to_invert = true
 
 [node name="SteppedVisual" type="Node" parent="." node_paths=PackedStringArray("visual")]
 script = ExtResource("stepped")

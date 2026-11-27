@@ -44,13 +44,13 @@ Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 | Poder | Efeito |
 |---|---|
 | **Parar o Tempo** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
-| **Antigravidade** | Os inimigos à frente caem para cima e despencam. |
+| **Antigravidade** | Todos os inimigos a até 12 m sobem devagar e ficam flutuando por 4 s, prontos para o combo aéreo; depois despencam. |
 | **Golpe Eco** | Fica armado até o próximo golpe acertar; esse golpe se repete sozinho logo depois, como um fantasma do herói. |
 | **Tele Push** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
 | **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
-| **Dimensão Gap** | Joga os inimigos numa camada onde o herói não está: ficam congelados no lugar e na pose exatos em que estavam, visíveis só como fantasma e intocáveis. Usar de novo perto deles os traz de volta, lançados no ar. |
+Joga todos os inimigos a até 25 m numa camada onde o herói não está: ficam congelados no lugar e na pose exatos em que estavam, visíveis só como fantasma e intocáveis. Usar de novo perto deles os traz de volta, lançados no ar. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).

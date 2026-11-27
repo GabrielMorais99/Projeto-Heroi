@@ -299,12 +299,14 @@ func reality_targets() -> Array[PlaneLock]:
 
 
 # Inimigos exilados (desenhos congelados de outra dimensão) ao alcance dos poderes.
-func exiled_in_reach() -> Array[PlaneLock]:
+func exiled_in_reach(reach: float = -1.0) -> Array[PlaneLock]:
+	if reach < 0.0:
+		reach = recall_reach
 	var found: Array[PlaneLock] = []
 	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
 		var body := enemy as Node3D
-		if lock and body and lock.is_exiled() and body.global_position.distance_to(global_position) <= recall_reach:
+		if lock and body and lock.is_exiled() and body.global_position.distance_to(global_position) <= reach:
 			found.append(lock)
 	return found
 

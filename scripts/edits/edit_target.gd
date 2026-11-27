@@ -56,13 +56,15 @@ func store_hit(hit: HitData) -> void:
 	_stored_hitstun = maxf(_stored_hitstun, hit.hitstun)
 
 
-func invert(duration: float, fall_damage: float) -> void:
+## Antigravidade: sobe (gravidade invertida × `lift`) até `height` acima de onde estava e
+## fica flutuando lá; ao fim de `duration`, despenca e toma `fall_damage` ao tocar o chão.
+func invert(duration: float, fall_damage: float, height: float = CEILING_HEIGHT, lift: float = 1.0) -> void:
 	if immune_to_invert:
 		return
 	_invert_serial += 1
 	var serial := _invert_serial
-	ceiling_y = body.global_position.y + CEILING_HEIGHT
-	gravity_scale = -1.0
+	ceiling_y = body.global_position.y + height
+	gravity_scale = -lift
 	await get_tree().create_timer(duration, false).timeout
 	if serial == _invert_serial and is_inside_tree():
 		gravity_scale = 1.0

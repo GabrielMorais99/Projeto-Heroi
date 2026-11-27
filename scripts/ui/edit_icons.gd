@@ -27,13 +27,13 @@ const SHORT_NAMES: Dictionary[StringName, String] = {
 }
 const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"pause": "Congela os inimigos em volta. Estale de novo e os golpes guardados estouram juntos.",
-	&"invert": "Quem está à frente cai para cima e depois despenca.",
+	&"invert": "Todo mundo em volta flutua por 4 s. Depois, despenca.",
 	&"echo": "O próximo chute que acertar se repete sozinho.",
 	&"teleport": "Teleporta quem você acabou de acertar para onde mirar: no alto, em cima de outro inimigo ou contra uma parede.",
 	&"blink": "Você some e reaparece atrás do inimigo mirado.",
 	&"swap": "Você e o inimigo mirado trocam de lugar.",
 	&"mark": "Crava uma âncora aqui. Use de novo para voltar a ela de onde estiver.",
-	&"banish": "Joga os inimigos na Dimensão Gap: ficam congelados ali mesmo, intocáveis. De novo: traz de volta.",
+	&"banish": "Joga todos até 25 m na Dimensão Gap: congelados ali mesmo, intocáveis. De novo: traz de volta.",
 }
 
 
