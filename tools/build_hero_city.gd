@@ -76,6 +76,8 @@ const FIXED_LOTS: Array[Array] = [
 const ALLEYS: Array[Array] = [[-19, -16, -62, -30], [-62, -30, -12, -9], [17, 20, 30, 62]]
 
 var _rng := RandomNumberGenerator.new()
+var _pickup_script: Script = load("res://scripts/world/pickup_prop.gd")
+var _pickups: int = 0
 var _toon: Shader = load("res://shaders/toon.gdshader")
 var _building_shader: Shader = load("res://shaders/building.gdshader")
 var _screen_shader: Shader = load("res://shaders/screen.gdshader")
@@ -145,6 +147,15 @@ func _own(node: Node, root: Node) -> void:
 	for child: Node in node.get_children():
 		child.owner = root
 		_own(child, root)
+
+
+# Objeto que o herói pega e transmuta (tecla G), posto ao lado do mobiliário.
+# `kind`: 0 lata, 1 saco de lixo, 2 placa (PickupProp.Kind).
+func _pickup(parent: Node, kind: int, at: Vector3, rot_y: float = 0.0) -> void:
+	var prop := _group(parent, "Pickup", at + Vector3.UP * 0.03, rot_y)
+	prop.set_script(_pickup_script)
+	prop.set(&"kind", kind)
+	_pickups += 1
 
 
 func _group(parent: Node, group_name: String, at := Vector3.ZERO, rot_y: float = 0.0) -> Node3D:
@@ -566,6 +577,7 @@ func _build_back(slot: Node3D, width: float) -> void:
 		_block(slot, "LitWindow", Vector3(-half * 0.2, 4.4, 0.03), Vector3(0.9, 0.7, 0.04), WARM_LIGHT, false, Vector3.ZERO, true)
 	if _rng.randf() < 0.4:
 		_block(slot, "Crate", Vector3(half * 0.2, 0.3, 0.4), Vector3(0.6, 0.6, 0.6), Color(0.36, 0.28, 0.18))
+		_pickup(slot, 1, Vector3(half * 0.2 + 0.7, 0, 0.6))
 
 
 # Letreiro vertical de neon, perpendicular à fachada, legível dos dois lados.
@@ -811,6 +823,7 @@ func _build_bench(parent: Node, at: Vector3) -> void:
 		_block(bench, "Leg", Vector3(sign * 0.85, 0.22, 0), Vector3(0.1, 0.44, 0.5), METAL)
 	_block(bench, "Bin", Vector3(1.7, 0.45, 0), Vector3(0.5, 0.9, 0.5), Color(0.14, 0.42, 0.32), true)
 	_block(bench, "BinLid", Vector3(1.7, 0.94, 0), Vector3(0.56, 0.08, 0.56), METAL)
+	_pickup(bench, 1, Vector3(2.35, 0, 0.3))
 
 
 func _build_totem(parent: Node, at: Vector3) -> void:
@@ -833,10 +846,13 @@ func _build_vending(parent: Node, at: Vector3) -> void:
 			_block(machine, "Can", Vector3(-0.36 + column * 0.16, 0.85 + row * 0.38, 0.4), Vector3(0.1, 0.22, 0.01),
 					ACCENTS[(row + column) % ACCENTS.size()])
 	_block(machine, "Slot", Vector3(0, 0.32, 0.385), Vector3(0.85, 0.22, 0.02), METAL)
+	_pickup(machine, 0, Vector3(0.2, 0, 0.85))
 
 
 func _build_kiosk(parent: Node, at: Vector3) -> void:
 	var kiosk := _group(parent, "Kiosk", at)
+	_pickup(kiosk, 2, Vector3(2.3, 0, 0.9), 0.5)
+	_pickup(kiosk, 0, Vector3(-2.1, 0, 1.0))
 	_block(kiosk, "Counter", Vector3(0, 0.6, 0), Vector3(3.2, 1.2, 1.6), Color(0.70, 0.68, 0.64), true)
 	_block(kiosk, "Stripe", Vector3(0, 0.6, 0.81), Vector3(3.2, 0.36, 0.02), ACCENTS[0], false, Vector3.ZERO, true)
 	for sign: float in [-1.0, 1.0]:
@@ -851,6 +867,7 @@ func _build_kiosk(parent: Node, at: Vector3) -> void:
 
 func _build_van(parent: Node, at: Vector3) -> void:
 	var van := _group(parent, "BroadcastVan", at)
+	_pickup(van, 2, Vector3(1.2, 0, 1.7), -0.4)
 	_block(van, "Body", Vector3(0.6, 1.5, 0), Vector3(4.2, 2.2, 2.1), Color(0.80, 0.82, 0.86), true)
 	_block(van, "Cab", Vector3(-2.2, 1.15, 0), Vector3(1.5, 1.5, 2.0), Color(0.80, 0.82, 0.86), true)
 	_block(van, "Windshield", Vector3(-2.75, 1.45, 0), Vector3(0.45, 0.7, 1.8), GLASS.darkened(0.5), false, Vector3(0, 0, -0.35))

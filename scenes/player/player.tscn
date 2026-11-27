@@ -102,6 +102,7 @@ script = ExtResource("hero_transmute")
 forms = Array[ExtResource("attack_data")]([ExtResource("transmute_beam"), ExtResource("transmute_blade"), ExtResource("transmute_burst"), ExtResource("transmute_shrink")])
 
 [node name="Combos" type="Node" parent="."]
+prop_count = 0
 script = ExtResource("hero_combos")
 
 [node name="Fx" type="Node" parent="."]
