@@ -60,6 +60,7 @@ size = Vector3(0.18, 0.04, 1)
 [node name="Montadora" groups=["boss", "enemies"] instance=ExtResource("intruder")]
 script = ExtResource("boss")
 stats = ExtResource("stats")
+pursuer = false
 breach_label = "A MONTADORA"
 
 [node name="CollisionShape3D" parent="."]

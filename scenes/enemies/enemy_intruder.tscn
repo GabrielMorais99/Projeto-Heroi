@@ -41,6 +41,7 @@ height = 1.6
 [node name="Intruso" type="CharacterBody3D" groups=["enemies"]]
 collision_layer = 0
 script = ExtResource("grunt")
+pursuer = true
 stats = ExtResource("stats")
 windup_material = ExtResource("windup")
 flash_material = ExtResource("hit_flash")
@@ -82,7 +83,7 @@ script = ExtResource("health")
 
 [node name="PlaneLock" type="Node" parent="."]
 script = ExtResource("plane")
-home_layer = 2
+extra_home_layers = Array[int]([2])
 draggable = false
 
 [node name="AttackRunner" type="Node" parent="." node_paths=PackedStringArray("facing_node")]

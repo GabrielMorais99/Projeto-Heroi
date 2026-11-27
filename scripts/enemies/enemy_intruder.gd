@@ -2,7 +2,17 @@ class_name EnemyIntruder
 extends EnemyGrunt
 
 # O Intruso só atravessa o rasgo se o herói permanecer na camada-lar até o fim do aviso.
+#
+# Perseguidor (`pursuer`, o Paparazzo): vive no Real com os outros e, quando o herói
+# estala para outra dimensão, vai atrás dele rasgando a tela — mas só alcança UMA
+# (`reach_layer`). Se o herói for para outra, ele fica para trás no Real. Quando o herói
+# sai da dimensão dele, fica preso lá por `return_delay` antes de voltar ao Real: é a
+# janela para fugir de volta ao 3D.
 
+## Perseguidor: começa no Real e segue o herói só até `reach_layer`.
+@export var pursuer: bool = false
+@export var reach_layer: int = 2
+@export var return_delay: float = 2.0
 @export var breach_delay: float = 1.0
 @export var breach_label: String = "INTRUSO"
 @export var breach_distance: float = 3.5
@@ -14,12 +24,17 @@ var _tear: MeshInstance3D
 
 func _ready() -> void:
 	super._ready()
+	if pursuer:
+		return
 	_vanish()
 	if _plane.is_home(Dimension.layer):
 		_start_breach.call_deferred(_breach_serial)
 
 
 func _on_hero_layer_changed(new_layer: int, previous_layer: int) -> void:
+	if pursuer:
+		_pursue(new_layer)
+		return
 	_breach_serial += 1
 	if state == State.DEAD:
 		return
@@ -38,6 +53,71 @@ func _on_hero_layer_changed(new_layer: int, previous_layer: int) -> void:
 	_vanish()
 	if _plane.is_home(new_layer):
 		_start_breach(_breach_serial)
+
+
+func _pursue(new_layer: int) -> void:
+	_breach_serial += 1
+	var serial := _breach_serial
+	if state == State.DEAD:
+		return
+	_hide_tear()
+	super._on_hero_layer_changed(new_layer, _plane.layer)
+	if new_layer == _plane.layer:
+		return
+	if new_layer == reach_layer:
+		if _is_hunting():
+			get_tree().call_group(&"hud", &"show_alert", "%s VEM ATRÁS — %s" % [breach_label, Dimension.layer_name(new_layer)])
+			_follow(serial, new_layer)
+		return
+	if _plane.layer == reach_layer:
+		# O herói saiu da dimensão dele: fica preso lá um pouco, depois volta ao Real.
+		_return_to_real(serial)
+	elif new_layer != 0 and _is_hunting():
+		get_tree().call_group(&"hud", &"show_alert", "%s NÃO ALCANÇA %s" % [breach_label, Dimension.layer_name(new_layer)])
+
+
+# Está na caça: vivo, por perto e na mesma camada de onde o herói acabou de sair.
+func _is_hunting() -> bool:
+	if not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
+	return _player != null and not _player.health.is_dead() \
+			and global_position.distance_to(_player.global_position) <= stats.aggro_range
+
+
+func _follow(serial: int, layer_to: int) -> void:
+	var player := _player
+	var axis := Dimension.plane_axis
+	var side := -signf((global_position - player.global_position).dot(axis))
+	if side == 0.0:
+		side = 1.0
+	# O rasgo abre do lado de onde ele vinha, a um passo do herói.
+	var spot := _breach_spot(player, axis * -side * _breach_offset())
+	_show_tear(spot)
+	await get_tree().create_timer(breach_delay, false).timeout
+	if serial != _breach_serial or state == State.DEAD or not is_inside_tree() or Dimension.layer != layer_to:
+		return
+	_hide_tear()
+	_plane.move_to_layer(layer_to)
+	global_position = spot
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	_face(player.global_position - spot)
+	_set_state(State.CHASE)
+	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
+	if rig:
+		rig.shake(0.18, 0.2)
+
+
+func _return_to_real(serial: int) -> void:
+	await get_tree().create_timer(return_delay, false).timeout
+	if serial != _breach_serial or state == State.DEAD or not is_inside_tree():
+		return
+	if Dimension.layer == 0:
+		get_tree().call_group(&"hud", &"show_alert", "%s VOLTOU" % breach_label)
+	_plane.move_to_layer(0)
+	reset_physics_interpolation()
+	if Dimension.layer == 0:
+		_set_state(State.CHASE)
 
 
 func _start_breach(serial: int) -> void:

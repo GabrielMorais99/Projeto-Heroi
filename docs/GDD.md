@@ -34,7 +34,8 @@ O Estalo de dimensão tem dois usos:
 | **Segurar** | Abre a **roda de dimensões** em câmera lenta; o mouse escolhe. O mundo inteiro vai para aquele estilo, com câmera lateral e movimento travado num plano. |
 
 - Ao estalar para outra dimensão, os inimigos a até 7 m **vão junto**. A luta continua lá.
-- **Intrusos** e o chefe têm uma dimensão-lar e só entram nela, rasgando a tela depois de um aviso.
+- **Intruso (perseguidor):** luta no Real com os outros e, quando o herói estala para outra dimensão, vai atrás rasgando a tela, mas só alcança **uma** (a dele). Se o herói for para outra, ele fica para trás; se o herói voltar ao Real, ele fica preso 2 s na dimensão dele antes de voltar. A fuga é trocar de dimensão.
+- O chefe tem duas dimensões-lar e só entra nelas, rasgando a tela depois de um aviso.
 - Implementação: um único mundo 3D. O "2D" é câmera ortográfica, trava de eixo e filtro de tela. Nunca dois jogos separados.
 
 ### 4.2 Estalo de realidade
