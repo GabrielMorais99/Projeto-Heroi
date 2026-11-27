@@ -187,6 +187,14 @@ func _passes_through_hero() -> bool:
 	return false
 
 
+## Volta de outra dimensão: sai do desenho lançado para o alto, aberto ao combo.
+func pop_from_exile() -> void:
+	if state == State.DEAD:
+		return
+	velocity = Vector3.UP * 9.0
+	_set_state(State.LAUNCHED)
+
+
 func _begin_attack() -> void:
 	_combo_index = 0
 	_set_state(State.ATTACK)

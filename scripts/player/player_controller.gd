@@ -35,6 +35,8 @@ signal wall_changed(active: bool)
 ## Estalo de realidade: quanto tempo (s) depois de um chute ele ainda conta como parte do combo.
 @export var reality_combo_window: float = 1.2
 @export var reality_reach: float = 5.0
+## Alcance para trazer de volta os exilados (desenhos de outra dimensão).
+@export var recall_reach: float = 10.0
 @export var teleport_distance: float = 9.0
 @export var teleport_height: float = 3.5
 ## Velocidade (m/s) andando dentro da parede.
@@ -259,7 +261,26 @@ func reality_targets() -> Array[PlaneLock]:
 	return targets
 
 
-# Joga o alvo numa dimensão onde o herói não está; ele volta sozinho depois do tempo de arrasto.
+# Inimigos exilados (desenhos congelados de outra dimensão) ao alcance dos poderes.
+func exiled_in_reach() -> Array[PlaneLock]:
+	var found: Array[PlaneLock] = []
+	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+		var body := enemy as Node3D
+		if lock and body and lock.is_exiled() and body.global_position.distance_to(global_position) <= recall_reach:
+			found.append(lock)
+	return found
+
+
+# Traz o exilado de volta e o solta no ar, pronto para o combo.
+func recall_target(target: PlaneLock) -> void:
+	target.recall()
+	var enemy := target.get_parent()
+	if enemy.has_method(&"pop_from_exile"):
+		enemy.call(&"pop_from_exile")
+
+
+# Joga o alvo numa dimensão onde o herói não está; ele fica lá congelado até ser trazido de volta.
 func banish_target(target: PlaneLock) -> void:
 	var count := Dimension.layer_count()
 	if count < 2:
@@ -267,7 +288,7 @@ func banish_target(target: PlaneLock) -> void:
 	var away := _last_2d_layer if Dimension.layer == 0 else 0
 	if away == Dimension.layer:
 		away = (Dimension.layer + 1) % count
-	target.drag_to(away)
+	target.exile(away)
 
 
 # Teleporta o alvo para longe, no ar, na direção em que o herói olha.

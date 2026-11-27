@@ -17,6 +17,8 @@ const EXILE_THICKNESS: float = 0.06
 const EXILE_LIE_BACK: float = 0.9
 const EXILE_LIFT: float = 0.03
 const EXILE_TRANSPARENCY: float = 0.25
+## Encostado numa parede (até esta distância), o exilado vira pintura nela em vez do chão.
+const EXILE_WALL_REACH: float = 1.6
 
 @export var home_layer: int = 0
 @export var extra_home_layers: Array[int] = []
@@ -75,6 +77,24 @@ func constrain_velocity(v: Vector3) -> Vector3:
 func correct_drift() -> void:
 	if on_plane:
 		_body.global_position = Dimension.project_to_plane(_body.global_position)
+
+
+## Outra dimensão: vai para `new_layer` e fica lá congelado (sem prazo) até o herói
+## trazê-lo de volta com `recall` ou entrar na mesma dimensão.
+func exile(new_layer: int) -> void:
+	if not draggable:
+		return
+	_away_left = INF
+	move_to_layer(new_layer)
+
+
+## Traz de volta à dimensão do herói (ou para casa, se o herói estiver nela).
+func recall() -> void:
+	if is_home(Dimension.layer):
+		_away_left = 0.0
+		move_to_layer(Dimension.layer)
+	else:
+		drag_to(Dimension.layer)
 
 
 func drag_to(new_layer: int) -> void:
@@ -145,11 +165,19 @@ func _refresh_exile_pose() -> void:
 		var forward := -(model.get_parent_node_3d().global_basis.z)
 		forward.y = 0.0
 		forward = forward.normalized() if not forward.is_zero_approx() else Vector3.FORWARD
-		var lie := Basis((Vector3.UP + forward).normalized(), PI)
-		var keep := 1.0 - EXILE_THICKNESS
-		var flat := Basis(Vector3.RIGHT, Vector3.UP * (1.0 - keep), Vector3.BACK)
-		model.global_basis = flat * (lie * model.global_basis)
-		model.global_position = _body.global_position - forward * EXILE_LIE_BACK + Vector3.UP * EXILE_LIFT
+		var wall := _nearby_wall()
+		if wall.is_empty():
+			# No chão: cabeça para onde ele olhava, rosto para cima.
+			var lie := Basis((Vector3.UP + forward).normalized(), PI)
+			model.global_basis = _flatten(Vector3.UP) * (lie * model.global_basis)
+			model.global_position = _body.global_position - forward * EXILE_LIE_BACK + Vector3.UP * EXILE_LIFT
+		else:
+			# Na parede: em pé, virado para fora, pintado na superfície.
+			var normal: Vector3 = wall.normal
+			var turn := Basis(Vector3.UP, forward.signed_angle_to(normal, Vector3.UP))
+			model.global_basis = _flatten(normal) * (turn * model.global_basis)
+			var spot: Vector3 = wall.position + normal * EXILE_LIFT
+			model.global_position = Vector3(spot.x, _body.global_position.y, spot.z)
 		model.reset_physics_interpolation()
 	elif _exile_model:
 		_exile_model.transform = _exile_rest
@@ -163,3 +191,41 @@ func _apply_transparency(node: Node, alpha: float) -> void:
 		if child is GeometryInstance3D:
 			(child as GeometryInstance3D).transparency = alpha
 		_apply_transparency(child, alpha)
+
+
+## Achata ao longo de `normal`, mantendo `EXILE_THICKNESS` da espessura.
+func _flatten(normal: Vector3) -> Basis:
+	var keep := 1.0 - EXILE_THICKNESS
+	return Basis(
+			Vector3.RIGHT - normal * (keep * normal.x),
+			Vector3.UP - normal * (keep * normal.y),
+			Vector3.BACK - normal * (keep * normal.z))
+
+
+# Parede vertical a até EXILE_WALL_REACH do corpo (o ponto mais perto), ou vazio.
+func _nearby_wall() -> Dictionary:
+	var space := _body.get_world_3d().direct_space_state
+	var origin := _body.global_position + Vector3.UP * 0.9
+	var best: Dictionary = {}
+	var best_distance := INF
+	for i in 8:
+		var direction := Vector3.FORWARD.rotated(Vector3.UP, TAU * i / 8.0)
+		var query := PhysicsRayQueryParameters3D.create(origin, origin + direction * EXILE_WALL_REACH, 1)
+		query.exclude = [_body.get_rid()]
+		var hit := space.intersect_ray(query)
+		if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.3:
+			continue
+		# Só parede de verdade: tem que cobrir o corpo inteiro (um raio na altura da cabeça
+		# também bate), não a lateral baixa de uma rampa ou caixa.
+		var high := origin + Vector3.UP * 1.2
+		var high_query := PhysicsRayQueryParameters3D.create(high, high + direction * (EXILE_WALL_REACH + 0.3), 1)
+		high_query.exclude = [_body.get_rid()]
+		if space.intersect_ray(high_query).is_empty():
+			continue
+		var distance := origin.distance_to(hit.position)
+		if distance < best_distance:
+			best_distance = distance
+			var flat_normal: Vector3 = hit.normal
+			flat_normal.y = 0.0
+			best = {"position": hit.position, "normal": flat_normal.normalized()}
+	return best
