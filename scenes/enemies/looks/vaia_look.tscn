@@ -122,7 +122,7 @@ height = 0.09
 radial_segments = 20
 rings = 1
 
-[node name="Vaia" type="Node3D" unique_id=1573139536]
+[node name="Vaia" type="Node3D" unique_id=674674533]
 script = ExtResource("1_w84oq")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_y6l2h"),
@@ -155,25 +155,25 @@ run_reference_speed = 3.6
 [node name="Body" parent="." unique_id=673918731 instance=ExtResource("5_2hob5")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
-[node name="BackGear" type="BoneAttachment3D" parent="." unique_id=793531029]
+[node name="BackGear" type="BoneAttachment3D" parent="." unique_id=1263778456]
 bone_name = "UpperChest"
 bone_idx = 4
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="BackGear" unique_id=868080234]
+[node name="Holder" type="Node3D" parent="BackGear" unique_id=1596481399]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4780555e-18, -1.1773441, -0.0037271436)
 
-[node name="Megaphone" type="Node3D" parent="BackGear/Holder" unique_id=882515060]
+[node name="Megaphone" type="Node3D" parent="BackGear/Holder" unique_id=1326230817]
 transform = Transform3D(0.62161, -0.7833269, 0, 0.7833269, 0.62161, 0, 0, 0, 1, 0, 1.17, -0.17)
 
-[node name="Cone" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=2105971176]
+[node name="Cone" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=397422642]
 mesh = SubResource("CylinderMesh_4boeu")
 
-[node name="Rim" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=1790101944]
+[node name="Rim" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=285906328]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
 mesh = SubResource("CylinderMesh_lxdb4")
 
-[node name="Grip" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=1468219291]
+[node name="Grip" type="MeshInstance3D" parent="BackGear/Holder/Megaphone" unique_id=1571583504]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.19, 0)
 mesh = SubResource("CylinderMesh_1sj6f")

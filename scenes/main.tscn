@@ -6,6 +6,8 @@
 [ext_resource type="PackedScene" path="res://scenes/combat/training_dummy.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_grunt.tscn" id="3"]
 [ext_resource type="Script" path="res://scripts/enemies/enemy_spawner.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/enemies/encounter_director.gd" id="encounter_director"]
+[ext_resource type="Resource" path="res://data/encounters/praca.tres" id="encounter"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="5"]
 [ext_resource type="Material" path="res://data/materials/floor.tres" id="floor"]
 [ext_resource type="Material" path="res://data/materials/box.tres" id="box"]
@@ -148,8 +150,9 @@ use_collision = true
 material = ExtResource("platform")
 
 [node name="EnemySpawner" type="Node3D" parent="."]
-script = ExtResource("4")
+script = ExtResource("encounter_director")
 enemy_scene = ExtResource("3")
+encounter = ExtResource("encounter")
 
 [node name="ArenaGruntA" parent="EnemySpawner" instance=ExtResource("3")]
 position = Vector3(-9, 0.05, 5)

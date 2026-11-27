@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_grunt.tscn" id="grunt"]
+[ext_resource type="Resource" path="res://data/enemies/puxador_stats.tres" id="stats"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/looks/puxador_look.tscn" id="look_model"]
+
+[node name="Puxador" instance=ExtResource("grunt")]
+stats = ExtResource("stats")
+
+[node name="Look" parent="Visual/Model"]
+model_scene = ExtResource("look_model")

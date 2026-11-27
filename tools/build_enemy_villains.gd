@@ -39,6 +39,7 @@ func _initialize() -> void:
 	_save(_build_vaia(), "vaia_look")
 	_save(_build_paparazzo(), "paparazzo_look")
 	_save(_build_montadora(), "montadora_look")
+	_save(_build_puxador(), "puxador_look")
 	quit(1 if _failed else 0)
 
 
@@ -231,6 +232,38 @@ func _build_vaia() -> Node3D:
 	_tube(megaphone, "Cone", Vector3.ZERO, 0.11, 0.035, 0.3, horn)
 	_tube(megaphone, "Rim", Vector3(0, 0.16, 0), 0.118, 0.118, 0.025, rim)
 	_tube(megaphone, "Grip", Vector3(0, -0.19, 0), 0.03, 0.03, 0.09, dark)
+	return root
+
+
+# --- Puxador: o chefe da torcida que fecha a onda da praça (tarefa 016) ---------------------
+
+func _build_puxador() -> Node3D:
+	var gold := Color(1.0, 0.72, 0.12)
+	var red := Color(0.9, 0.12, 0.1)
+	var styles: Array[Resource] = [
+		_style("Hair", {&"color": red, &"recolor": 1.0, &"gain": 22.0}),
+		_style("Face_00_SKIN", {&"skin_split": true, &"skin_tint": Color(0.8, 0.66, 0.58), &"color": red, &"recolor": 1.0,
+				&"gain": 22.0, &"mask": Rect2(0.0, 0.665, 1.0, 0.335), &"mask_color": Color(0.06, 0.05, 0.07)}),
+		_style("Body_00_SKIN", {&"skin_split": true, &"skin_tint": Color(0.8, 0.66, 0.58), &"color": gold,
+				&"recolor": 1.0, &"gain": 3.0}),
+		_style("Tops_01_CLOTH_01", {&"color": Color(0.07, 0.06, 0.08), &"recolor": 1.0, &"gain": 3.0}),
+		_style("Tops_01_CLOTH_02", {&"color": Color(0.5, 0.07, 0.09), &"recolor": 1.0, &"gain": 1.6}),
+		_style("Shoes", {&"color": gold, &"recolor": 1.0, &"gain": 6.0}),
+		_style("EyeIris", {&"color": gold, &"recolor": 1.0, &"gain": 2.6, &"outline": false, &"unlit": true}),
+	]
+	styles.append_array(_face_details())
+	var root := _new_look("Puxador", 1.18, styles)
+	_attacks(root, {
+		&"grunt_attack": &"p/Punch_Cross", &"vaia_jab": &"p/Punch_Jab", &"vaia_cross": &"p/Punch_Cross",
+		&"vaia_hook": &"m/side_kick", &"puxador_kick": &"m/low_kick",
+	}, &"p/Punch_Cross", &"p/Punch_Enter")
+	# Megafone dourado na mão esquerda: é com ele que puxa a vaia.
+	var horn := _material("puxador_horn", gold)
+	var dark := _material("puxador_dark", Color(0.09, 0.07, 0.10))
+	var hand := _attach(root, "LeftHand", "Megaphone", true)
+	_tube(hand, "Grip", Vector3(0.07, 0.03, 0.0), 0.022, 0.022, 0.12, dark)
+	_tube(hand, "Cone", Vector3(0.07, 0.22, 0.0), 0.12, 0.035, 0.3, horn)
+	_tube(hand, "Rim", Vector3(0.07, 0.38, 0.0), 0.128, 0.128, 0.025, dark)
 	return root
 
 

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/encounter_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/enemies/encounter_wave.gd" id="wave"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_elite.tscn" id="elite"]
+
+[sub_resource type="Resource" id="first"]
+script = ExtResource("wave")
+announce = "AO VIVO: A TORCIDA PAGA CHEGOU"
+
+[sub_resource type="Resource" id="second"]
+script = ExtResource("wave")
+announce = "SEGUNDA LEVA"
+spawn_points = PackedVector3Array(-20, 0.05, -14, 20, 0.05, -16, -22, 0.05, 14, 22, 0.05, 13, 0, 0.05, -22)
+
+[sub_resource type="Resource" id="third"]
+script = ExtResource("wave")
+announce = "O PUXADOR DA VAIA"
+enemy_scene = ExtResource("elite")
+spawn_points = PackedVector3Array(0, 0.05, -20)
+
+[resource]
+script = ExtResource("data")
+waves = Array[ExtResource("wave")]([SubResource("first"), SubResource("second"), SubResource("third")])
