@@ -44,6 +44,13 @@ func freeze(duration: float) -> void:
 		_release()
 
 
+## Descongela na hora (o herói soltou o tempo); os golpes guardados estouram como no fim normal.
+func unfreeze() -> void:
+	if frozen:
+		_freeze_serial += 1
+		_release()
+
+
 func store_hit(hit: HitData) -> void:
 	_stored_knockback += hit.knockback_world
 	_stored_hitstun = maxf(_stored_hitstun, hit.hitstun)

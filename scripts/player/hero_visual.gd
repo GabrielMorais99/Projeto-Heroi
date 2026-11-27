@@ -8,25 +8,113 @@ const LIBRARY: StringName = &"p"
 
 @export var model_scene: PackedScene
 @export var animations: AnimationLibrary
+## Biblioteca de animações capturadas, convertida por retarget_mixamo.gd (fora do repositório).
+@export_file("*.res") var mocap_moves: String = "res://assets/models/protagonista/hero_mixamo.res"
+## Biblioteca gravada por tools/bake_hero_moves.gd.
+@export_file("*.res") var saved_moves: String = "res://assets/models/protagonista/hero_moves.res"
 ## Golpe (AttackData.id) -> animação da biblioteca.
 @export var attack_animations: Dictionary[StringName, StringName] = {
-	&"light_1": &"Punch_Jab",
-	&"light_2": &"Punch_Cross",
-	&"light_3": &"Melee_Hook",
-	&"heavy_1": &"Melee_Hook",
-	&"launcher": &"Punch_Cross",
-	&"air_light_1": &"Punch_Jab",
-	&"air_light_2": &"Punch_Cross",
-	&"air_heavy": &"Sword_Attack",
+	&"light_1": &"m/side_kick",
+	&"light_2": &"m/front_kick",
+	&"light_3": &"m/roundhouse_kick",
+	&"heavy_1": &"m/high_kick",
+	&"launcher": &"m/spin_back_kick",
+	&"air_light_1": &"x/FlyingKnee",
+	&"air_light_2": &"x/FrontKick",
+	&"air_heavy": &"x/DiveKick",
 }
-@export var idle_animation: StringName = &"Idle"
-@export var jog_animation: StringName = &"Jog_Fwd"
-@export var sprint_animation: StringName = &"Sprint"
-@export var air_animation: StringName = &"Jump"
-@export var jump_animation: StringName = &"Jump_Start"
-@export var hit_animation: StringName = &"Hit_Chest"
-@export var snap_animation: StringName = &"Spell_Simple_Shoot"
+## Instante (s) do impacto nas animações convertidas; as feitas à mão trazem o seu.
+@export var attack_impacts: Dictionary[StringName, float] = {
+	&"p/Punch_Jab": 0.22,
+	&"p/Punch_Cross": 0.3,
+	&"m/side_kick": 0.62,
+	&"m/front_kick": 0.95,
+	&"m/roundhouse_kick": 0.95,
+	&"m/high_kick": 0.65,
+	&"m/spin_back_kick": 0.9,
+	&"m/low_kick": 0.55,
+}
+@export var idle_animation: StringName = &"m/stand_idle"
+## Esquivas capturadas: animação -> instante (s) em que o corpo começa a sair da linha.
+@export var dodge_animations: Dictionary[StringName, float] = {
+	&"m/dodge_right": 0.3,
+	&"m/dodge_retreat": 0.25,
+	&"m/dodge_advance": 0.3,
+}
+## Velocidade da preparação dos golpes capturados (1 = natural).
+@export var windup_play_speed: float = 1.3
+@export var walk_animation: StringName = &"p/Walk_Formal"
+@export var jog_animation: StringName = &"p/Jog_Fwd"
+@export var land_animation: StringName = &"p/Jump_Land"
+@export var sprint_animation: StringName = &"p/Sprint"
+@export var air_animation: StringName = &"p/Jump"
+@export var jump_animation: StringName = &"p/Jump_Start"
+## Pulo correndo: cambalhota para a frente.
+@export var flip_animation: StringName = &"x/FrontFlip"
+@export var flip_min_speed: float = 3.0
+@export var hit_animation: StringName = &"p/Hit_Chest"
+## Fluidez: tempo de mistura entre animações (s) e limites de velocidade dos golpes.
+@export var blend_time: float = 0.22
+@export var action_blend: float = 0.14
+@export var windup_speed_max: float = 2.2
+@export var follow_speed_min: float = 0.75
+@export var follow_speed_max: float = 1.25
+## Estalo de dedos (pose por cima da animação): subida, espera, estalo, permanência e descida, em segundos.
+@export var snap_raise: float = 0.07
+@export var snap_click: float = 0.04
+@export var snap_hold: float = 0.4
+@export var snap_lower: float = 0.2
+@export var snap_spark_color: Color = Color(0.6, 0.95, 1.0)
+@export var snap_spark_size: float = 0.5
+## Traços circulares que giram em volta do herói no estalo.
+@export var snap_swirl_color: Color = Color(1.0, 0.72, 0.68, 0.9)
+@export var snap_swirl_count: int = 3
+## Braços baixos: quanto a pose de mão no bolso pesa sobre as animações capturadas (0 a 1).
+@export_range(0.0, 1.0) var pocket_weight: float = 0.8
+## A cada quantos desvios ele apara o golpe com as costas da mão (0 desliga).
+@export var deflect_every: int = 4
+## Toureiro: a cada quantos desvios ele conduz o atacante para passar direto (0 desliga),
+## e a que distância do herói o atacante vai parar, já do outro lado.
+@export var matador_every: int = 5
+@export var matador_distance: float = 2.0
+## Descanso: depois deste tempo parado (s), ele se agacha à vontade.
+@export var rest_after: float = 14.0
+@export var rest_animation: StringName = &"p/Crouch_Idle"
+## Depois de um combo deste tamanho, ajeita o colarinho.
+@export var collar_after_combo: int = 4
+@export var taunt_key: Key = KEY_T
+## Transformação: cabelo branco e aura. Liga e desliga nesta tecla.
+@export var transform_key: Key = KEY_V
+@export var aura_color: Color = Color(0.75, 0.95, 1.0)
+## Segundo pulo (no ar): cambalhota capturada, a partir deste instante da animação.
+@export var air_flip_animation: StringName = &"m/front_flip"
+@export var air_flip_start: float = 0.35
+## Parado, o herói joga uma ficha para o alto de tempos em tempos (segundos).
+@export var token_wait_min: float = 3.0
+@export var token_wait_max: float = 6.0
+@export var token_height: float = 0.55
+@export var token_flight: float = 0.75
+@export var token_color: Color = Color(1.0, 0.78, 0.2)
+## Modo Desenho: espessura do herói (1 = normal) na direção da câmera.
+@export var paper_thickness: float = 0.06
+## Dentro da parede: quanto o desenho recua do centro do herói até a superfície (m).
+@export var wall_inset: float = 0.37
+## Giro (graus, em torno do braço) que desvira as mãos das animações convertidas.
+@export var hand_twist: float = 90.0
+## Esquiva com dash: a cada tantos desvios ele some para o lado e volta (metros, segundos).
+@export var dodge_dash_every: int = 3
+@export var dodge_dash_distance: float = 1.3
+@export var dodge_dash_time: float = 0.07
+@export var dodge_dash_away: float = 0.14
+## Dash: o herói some e deixa um rastro de imagens que se apagam.
+@export var dash_hides_model: bool = true
+@export var dash_ghost_interval: float = 0.03
+@export var dash_ghost_duration: float = 0.3
+@export var dash_ghost_color: Color = Color(0.45, 0.92, 1.0, 0.7)
 ## Velocidade (m/s) em que cada ciclo foi animado; usada para os pés não patinarem.
+@export var walk_reference_speed: float = 1.5
+## Abaixo desta velocidade (m/s) ele anda em vez de correr.
+@export var walk_max_speed: float = 3.0
 @export var jog_reference_speed: float = 3.6
 @export var sprint_reference_speed: float = 7.0
 ## Acima desta fração da velocidade máxima o herói usa a corrida.
@@ -38,7 +126,120 @@ var _player: PlayerController
 var _player_animations: AnimationPlayer
 var _meshes: Array[GeometryInstance3D] = []
 var _action_left: float = 0.0
+## Golpe em curso: nome da animação, tempo decorrido e os dois trechos (até o impacto e depois).
+var _action_name: StringName
+var _action_time: float = 0.0
+var _action_startup: float = 0.0
+var _action_follow_speed: float = 1.0
 var _flash: Material
+var _model: Node3D
+var _snap_pose: HeroHandPose
+var _snap_tween: Tween
+var _token_pose: HeroHandPose
+var _dodge_pose: HeroHandPose
+var _dodge_count: int = 0
+var _dodge_tween: Tween
+var _last_position: Vector3
+var _paper: bool = false
+var _pockets: Array[HeroHandPose] = []
+var _gesture_pose: HeroHandPose
+var _gesture_tween: Tween
+var _last_combo: int = 0
+var _last_attacker: Node3D
+var transformed: bool = false
+var _hair: MeshInstance3D
+var _white_hair: ShaderMaterial
+var _aura: MeshInstance3D
+var _aura_light: OmniLight3D
+var _was_airborne: bool = false
+var _hand_twist: HeroBoneOffset
+var _paper_material: ShaderMaterial
+var _rest_basis: Basis
+var _token_tween: Tween
+var _token: MeshInstance3D
+## Fase do voo da ficha: 0 = saiu da mão, 1 = voltou.
+var _token_air: float = 0.0
+var _idle_time: float = 0.0
+var _token_wait: float = 3.0
+## Pontos presos às mãos: [direita, esquerda].
+var _palms: Array[Node3D] = []
+var _fingertips: Array[Node3D] = []
+
+const SNAP_PINCH: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 35, 55), &"LowerArm": Vector3(0, -20, -135), &"Hand": Vector3(0, 0, 0),
+	&"ThumbMetacarpal": Vector3(45, -20, 0), &"ThumbProximal": Vector3(20, 0, 0),
+	&"IndexProximal": Vector3(0, 0, 25), &"IndexIntermediate": Vector3(0, 0, 30), &"IndexDistal": Vector3(0, 0, 15),
+	&"MiddleProximal": Vector3(0, 0, 55), &"MiddleIntermediate": Vector3(0, 0, 70), &"MiddleDistal": Vector3(0, 0, 30),
+	&"RingProximal": Vector3(0, 0, 80), &"RingIntermediate": Vector3(0, 0, 90), &"RingDistal": Vector3(0, 0, 40),
+	&"LittleProximal": Vector3(0, 0, 85), &"LittleIntermediate": Vector3(0, 0, 90), &"LittleDistal": Vector3(0, 0, 40),
+}
+const SNAP_CLICK: Dictionary[StringName, Vector3] = {
+	&"Hand": Vector3(0, 0, 10), &"ThumbMetacarpal": Vector3(30, 10, 0),
+	&"IndexProximal": Vector3(0, 0, 10), &"IndexIntermediate": Vector3(0, 0, 15), &"IndexDistal": Vector3(0, 0, 5),
+	&"MiddleProximal": Vector3(0, 0, 90), &"MiddleIntermediate": Vector3(0, 0, 95), &"MiddleDistal": Vector3(0, 0, 45),
+}
+## Mão à frente, palma para cima, ficha apoiada nos dedos com o polegar por baixo.
+const TOKEN_HOLD: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 20, 72), &"LowerArm": Vector3(180, 95, 0), &"Hand": Vector3(0, 0, 0),
+	&"ThumbMetacarpal": Vector3(35, -25, 0), &"ThumbProximal": Vector3(25, 0, 0),
+	&"IndexProximal": Vector3(0, 0, 35), &"IndexIntermediate": Vector3(0, 0, 50), &"IndexDistal": Vector3(0, 0, 25),
+	&"MiddleProximal": Vector3(0, 0, 50), &"MiddleIntermediate": Vector3(0, 0, 60), &"MiddleDistal": Vector3(0, 0, 30),
+	&"RingProximal": Vector3(0, 0, 60), &"RingIntermediate": Vector3(0, 0, 70), &"RingDistal": Vector3(0, 0, 35),
+	&"LittleProximal": Vector3(0, 0, 65), &"LittleIntermediate": Vector3(0, 0, 75), &"LittleDistal": Vector3(0, 0, 35),
+}
+## Desvio da Presciência, sem sair do lugar: o tronco some da linha do golpe e a cabeça
+## continua olhando o inimigo. Com `left`, o gesto espelha para o outro lado.
+const DODGE_SIDE: Dictionary[StringName, Vector3] = {
+	&"Spine": Vector3(0, -12, 20), &"Chest": Vector3(0, -8, 16), &"UpperChest": Vector3(0, -6, 12),
+	&"Neck": Vector3(0, 12, -18), &"Head": Vector3(0, 12, -20),
+}
+## Braço solto ao lado do corpo, mão na altura do bolso. As animações capturadas vêm com
+## guarda de luta; o herói luta de braços baixos, então esta pose entra por cima delas.
+const POCKET_ARM: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(14, 0, 74), &"LowerArm": Vector3(0, 48, 0), &"Hand": Vector3(0, 0, 0),
+	&"ThumbMetacarpal": Vector3(25, -15, 0),
+	&"IndexProximal": Vector3(0, 0, 50), &"IndexIntermediate": Vector3(0, 0, 55), &"IndexDistal": Vector3(0, 0, 30),
+	&"MiddleProximal": Vector3(0, 0, 55), &"MiddleIntermediate": Vector3(0, 0, 60), &"MiddleDistal": Vector3(0, 0, 30),
+	&"RingProximal": Vector3(0, 0, 60), &"RingIntermediate": Vector3(0, 0, 60), &"RingDistal": Vector3(0, 0, 30),
+	&"LittleProximal": Vector3(0, 0, 60), &"LittleIntermediate": Vector3(0, 0, 60), &"LittleDistal": Vector3(0, 0, 30),
+}
+## Aparar com as costas da mão: antebraço sobe à frente do rosto (A) e a mão varre para fora (B).
+const DEFLECT_A: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 40, 50), &"LowerArm": Vector3(0, -15, -125), &"Hand": Vector3(0, 0, 10),
+}
+const DEFLECT_B: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 0, 42), &"LowerArm": Vector3(0, -55, -105), &"Hand": Vector3(0, 0, -30),
+}
+## Ajeitar o colarinho: mão sobe ao pescoço (A) e dá um puxão curto (B).
+const COLLAR_A: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 48, 48), &"LowerArm": Vector3(-90, 138, 0), &"Hand": Vector3(0, 0, 0),
+	&"IndexProximal": Vector3(0, 0, 60), &"IndexIntermediate": Vector3(0, 0, 70),
+	&"MiddleProximal": Vector3(0, 0, 70), &"MiddleIntermediate": Vector3(0, 0, 80),
+	&"RingProximal": Vector3(0, 0, 80), &"RingIntermediate": Vector3(0, 0, 85),
+	&"LittleProximal": Vector3(0, 0, 85), &"LittleIntermediate": Vector3(0, 0, 85),
+}
+const COLLAR_B: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 44, 54), &"Hand": Vector3(0, 0, 18),
+}
+## Provocação: braço estendido à frente, palma para cima (A), dedos chamando (B).
+const BECKON_A: Dictionary[StringName, Vector3] = {
+	&"UpperArm": Vector3(0, 80, 18), &"LowerArm": Vector3(180, 12, 0), &"Hand": Vector3(0, 0, -12),
+	&"IndexProximal": Vector3(0, 0, 8), &"IndexIntermediate": Vector3(0, 0, 8),
+	&"MiddleProximal": Vector3(0, 0, 8), &"MiddleIntermediate": Vector3(0, 0, 8),
+	&"RingProximal": Vector3(0, 0, 10), &"RingIntermediate": Vector3(0, 0, 10),
+	&"LittleProximal": Vector3(0, 0, 12), &"LittleIntermediate": Vector3(0, 0, 12),
+}
+const BECKON_B: Dictionary[StringName, Vector3] = {
+	&"Hand": Vector3(0, 0, 20),
+	&"IndexProximal": Vector3(0, 0, 75), &"IndexIntermediate": Vector3(0, 0, 80),
+	&"MiddleProximal": Vector3(0, 0, 80), &"MiddleIntermediate": Vector3(0, 0, 85),
+	&"RingProximal": Vector3(0, 0, 80), &"RingIntermediate": Vector3(0, 0, 85),
+	&"LittleProximal": Vector3(0, 0, 80), &"LittleIntermediate": Vector3(0, 0, 85),
+}
+const TOKEN_FLICK: Dictionary[StringName, Vector3] = {
+	&"Hand": Vector3(0, 0, -20), &"ThumbMetacarpal": Vector3(-10, 5, 0), &"ThumbProximal": Vector3(-10, 0, 0),
+}
+var _ghost_left: float = 0.0
 
 
 func _ready() -> void:
@@ -47,13 +248,59 @@ func _ready() -> void:
 		push_warning("HeroVisual sem modelo, animações ou PlayerController.")
 		set_process(false)
 		return
-	var model := model_scene.instantiate() as Node3D
-	add_child(model)
+	_model = model_scene.instantiate() as Node3D
+	add_child(_model)
+	var model := _model
+	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hands := HeroBoneOffset.new()
+	hands.name = &"HandTwist"
+	for side: String in ["Left", "Right"]:
+		hands.offsets[StringName(side + "LowerArm")] = Vector3(hand_twist * 0.5, 0, 0)
+		hands.offsets[StringName(side + "Hand")] = Vector3(hand_twist * 0.5, 0, 0)
+	skeleton.add_child(hands)
+	_hand_twist = hands
+	var root_lock := HeroRootLock.new()
+	root_lock.name = &"RootLock"
+	skeleton.add_child(root_lock)
+	_dodge_pose = _add_hand_pose(skeleton, &"DodgePose", DODGE_SIDE, {})
+	_player.prescience_dodged.connect(_on_prescience_dodged)
+	_last_position = _player.global_position
+	for left: bool in [false, true]:
+		var pocket := _add_hand_pose(skeleton, &"PocketLeft" if left else &"PocketRight", POCKET_ARM, {})
+		pocket.left = left
+		_pockets.append(pocket)
+	_gesture_pose = _add_hand_pose(skeleton, &"GesturePose", DEFLECT_A, DEFLECT_B)
+	_player.combo_changed.connect(_on_combo_changed)
+	_player.dodged_attacker.connect(func(attacker: Node3D) -> void: _last_attacker = attacker)
+	_token_pose = _add_hand_pose(skeleton, &"TokenPose", TOKEN_HOLD, TOKEN_FLICK)
+	_snap_pose = _add_hand_pose(skeleton, &"SnapPose", SNAP_PINCH, SNAP_CLICK)
+	for side: String in ["Right", "Left"]:
+		var mirror := -1.0 if side == "Left" else 1.0
+		_palms.append(_add_hand_point(skeleton, side, Vector3(-0.085 * mirror, -0.03, 0.01)))
+		_fingertips.append(_add_hand_point(skeleton, side, Vector3(-0.12 * mirror, -0.03, 0.01)))
+	_token = _make_token()
+	_token_wait = token_wait_min
 	_player_animations = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_player_animations.add_animation_library(LIBRARY, animations)
+	# Animações capturadas (chutes, esquivas, cambalhotas), convertidas do Mixamo.
+	if ResourceLoader.exists(mocap_moves):
+		_player_animations.add_animation_library(&"m", load(mocap_moves) as AnimationLibrary)
+	# Golpes e esquivas: a biblioteca salva (editável no Godot) vale; sem ela, gera na hora.
+	var moves := load(saved_moves) as AnimationLibrary if ResourceLoader.exists(saved_moves) else null
+	_player_animations.add_animation_library(&"x", moves if moves else HeroMoves.build(skeleton, hand_twist))
 	for mesh: Node in model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh as GeometryInstance3D)
 	_player.jumped.connect(_on_jumped)
+	_rest_basis = transform.basis
+	_paper_material = ShaderMaterial.new()
+	_paper_material.shader = preload("res://shaders/paper_hero.gdshader")
+	_player.paper_changed.connect(_on_paper_changed)
+	_player.reality_snap.connect(func(kind: StringName) -> void:
+		if kind not in [&"pick", &"transform", &"revert"]:
+			_play_snap())
+	_player.landed.connect(_on_landed)
+	_player.dashed.connect(_on_dashed)
+	_player.dash_ended.connect(_on_dash_ended)
 	var attacks := _player.get_node(^"AttackRunner") as AttackRunner
 	attacks.attack_started.connect(_on_attack_started)
 	attacks.attack_ended.connect(_on_attack_ended)
@@ -64,75 +311,553 @@ func _ready() -> void:
 	_play(idle_animation, 0.0)
 
 
+func _on_paper_changed(active: bool) -> void:
+	_paper = active
+	_flash = null
+	for mesh in _meshes:
+		mesh.material_overlay = _paper_material if active else null
+
+
+## Modo Desenho: o corpo fica chapado como uma folha virada para a câmera, no mundo 3D.
+func _update_paper() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if not _paper or not camera:
+		if transform.basis != _rest_basis:
+			transform.basis = _rest_basis
+		if position != Vector3.ZERO:
+			position = Vector3.ZERO
+		return
+	# Dentro da parede ele é uma pintura na superfície; fora, uma folha virada para a câmera.
+	var normal := _player.wall_normal if _player.wall_mode else -camera.global_basis.z
+	normal.y = 0.0
+	if normal.is_zero_approx():
+		return
+	normal = normal.normalized()
+	if _player.wall_mode:
+		global_position = _player.global_position - normal * wall_inset
+	elif position != Vector3.ZERO:
+		position = Vector3.ZERO
+	var keep := 1.0 - paper_thickness
+	var squash := Basis(
+			Vector3.RIGHT - normal * (keep * normal.x),
+			Vector3.UP - normal * (keep * normal.y),
+			Vector3.BACK - normal * (keep * normal.z))
+	global_basis = squash * (get_parent_node_3d().global_basis * _rest_basis)
+
+
+func _add_hand_pose(skeleton: Skeleton3D, pose_name: StringName, a: Dictionary[StringName, Vector3],
+		b: Dictionary[StringName, Vector3]) -> HeroHandPose:
+	var pose := HeroHandPose.new()
+	pose.name = pose_name
+	pose.pose_a = a
+	pose.pose_b = b
+	pose.influence = 0.0
+	skeleton.add_child(pose)
+	return pose
+
+
+## Ponto preso à mão; `offset` é em metros, nos eixos do esqueleto em repouso.
+func _add_hand_point(skeleton: Skeleton3D, side: String, offset: Vector3) -> Node3D:
+	var bone := skeleton.find_bone(side + "Hand")
+	var attachment := BoneAttachment3D.new()
+	attachment.name = side + "HandPoint"
+	skeleton.add_child(attachment)
+	attachment.bone_idx = bone
+	var point := Node3D.new()
+	attachment.add_child(point)
+	var rest := skeleton.get_bone_global_rest(bone)
+	point.position = rest.affine_inverse() * (rest.origin + offset)
+	return point
+
+
+## Moeda dourada que o herói joga para o alto quando está parado.
+func _make_token() -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.032
+	mesh.bottom_radius = 0.032
+	mesh.height = 0.006
+	mesh.radial_segments = 20
+	mesh.rings = 1
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = token_color
+	mesh.material = material
+	var token := MeshInstance3D.new()
+	token.name = &"Token"
+	token.mesh = mesh
+	token.top_level = true
+	token.hide()
+	add_child(token)
+	return token
+
+
+## No 2D a câmera vê o herói de lado: o gesto vai para o braço virado para ela.
+func _camera_side_left() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if not camera or not Dimension.is_2d():
+		return false
+	return (camera.global_position - _model.global_position).dot(_model.global_basis.x) > 0.0
+
+
 func _process(delta: float) -> void:
 	_sync_flash()
+	_update_paper()
+	if _aura and _aura.visible:
+		_aura.global_position = _player.global_position + Vector3.UP * 0.95
+	# As animações capturadas ("m/") já vêm com as mãos certas; o giro corretivo é só das outras.
+	var twist := 0.0 if String(_player_animations.current_animation).begins_with("m/") else 1.0
+	_hand_twist.influence = move_toward(_hand_twist.influence, twist, delta * 8.0)
+	# Mãos nos bolsos nas animações capturadas e na caminhada; livres na corrida e no ar.
+	var current := String(_player_animations.current_animation)
+	var calm := current.begins_with("m/") or current == String(walk_animation)
+	var pocket_target := pocket_weight if calm and _player.is_on_floor() else 0.0
+	for pocket in _pockets:
+		pocket.influence = move_toward(pocket.influence, pocket_target, delta * 5.0)
+	_update_token(delta)
+	_last_position = _player.global_position
+	_was_airborne = not _player.is_on_floor()
+	if _player.is_invulnerable:
+		_ghost_left -= delta
+		if _ghost_left <= 0.0:
+			_ghost_left = dash_ghost_interval
+			_spawn_ghost()
 	if _action_left > 0.0:
 		_action_left = maxf(0.0, _action_left - delta)
+		_action_time += delta
+		if _action_startup > 0.0 and _action_time >= _action_startup:
+			_action_startup = 0.0
+			_player_animations.speed_scale = _action_follow_speed
 		return
 	if not _player.is_on_floor():
-		_play(air_animation, 0.12)
+		if not _finishing_action():
+			_play(air_animation, blend_time)
 		return
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
 	if speed < 0.4:
-		_play(idle_animation, 0.2)
+		# Parado, o golpe termina o movimento inteiro antes de voltar à postura.
+		if not _finishing_action():
+			var resting := rest_after > 0.0 and _idle_time >= rest_after and not _token.visible \
+					and _player_animations.has_animation(rest_animation)
+			_play(rest_animation if resting else idle_animation, blend_time + (0.5 if resting else 0.1))
+	elif speed < walk_max_speed and not _player.is_invulnerable:
+		_play(walk_animation, blend_time, clampf(speed / walk_reference_speed, 0.7, 1.9))
 	elif _player.is_invulnerable or speed > _player.stats.move_speed * sprint_threshold:
-		_play(sprint_animation, 0.12, clampf(speed / sprint_reference_speed, 0.8, 2.2))
+		_play(sprint_animation, blend_time, clampf(speed / sprint_reference_speed, 0.8, 1.8))
 	else:
-		_play(jog_animation, 0.15, clampf(speed / jog_reference_speed, 0.6, 1.6))
+		_play(jog_animation, blend_time, clampf(speed / jog_reference_speed, 0.6, 1.5))
+
+
+func _finishing_action() -> bool:
+	if _action_name.is_empty() or _player_animations.current_animation != _action_name:
+		_action_name = &""
+		return false
+	if _player_animations.is_playing():
+		_player_animations.speed_scale = 1.0
+		return true
+	_action_name = &""
+	return false
 
 
 func _play(animation: StringName, blend: float, speed: float = 1.0) -> void:
-	var full := StringName("%s/%s" % [LIBRARY, animation])
-	if not _player_animations.has_animation(full):
+	if not _player_animations.has_animation(animation):
 		return
-	if _player_animations.current_animation == full:
-		_player_animations.speed_scale = speed
+	_action_name = &""
+	if _player_animations.current_animation == animation:
+		_player_animations.speed_scale = lerpf(_player_animations.speed_scale, speed, 1.0 - exp(-10.0 * get_process_delta_time()))
 		return
 	_player_animations.speed_scale = speed
-	_player_animations.play(full, blend)
+	_player_animations.play(animation, blend)
 
 
-## Toca uma ação inteira em `duration` segundos e segura a locomoção nesse tempo.
-func _play_action(animation: StringName, duration: float, blend: float = 0.06) -> void:
-	var full := StringName("%s/%s" % [LIBRARY, animation])
-	if not _player_animations.has_animation(full) or duration <= 0.0:
+## Toca uma ação e segura a locomoção por `duration` segundos. Com `impact` e `startup`, a
+## animação começa do ponto em que a preparação cabe no tempo do golpe (o impacto cai no
+## frame ativo) e depois segue em velocidade quase natural, para terminar sem corte.
+## `start_at` começa a animação mais adiante (pula o trecho parado do início).
+func _play_action(animation: StringName, duration: float, impact: float = 0.0, startup: float = 0.0,
+		start_at: float = 0.0) -> void:
+	if not _player_animations.has_animation(animation) or duration <= 0.0:
 		return
-	var length := _player_animations.get_animation(full).length
-	_player_animations.speed_scale = clampf(length / duration, 0.8, 3.0)
-	_player_animations.stop()
-	_player_animations.play(full, blend)
+	var length := _player_animations.get_animation(animation).length
+	_action_name = animation
+	_action_time = 0.0
 	_action_left = duration
+	var speed := 1.0
+	if impact > 0.0 and startup > 0.0:
+		_action_startup = startup
+		_action_follow_speed = clampf((length - impact) / maxf(duration - startup, 0.05), follow_speed_min, follow_speed_max)
+		speed = clampf(impact / startup, 0.8, windup_play_speed)
+		start_at = maxf(0.0, impact - startup * speed)
+	else:
+		_action_startup = 0.0
+		speed = clampf((length - start_at) / duration, 0.8, 2.0) if start_at <= 0.0 else 1.15
+	# Sem stop(): ele apagaria a mistura a partir da pose atual.
+	_player_animations.play(animation, minf(action_blend, maxf(startup, 0.04) * 0.6) if startup > 0.0 else action_blend)
+	_player_animations.speed_scale = speed
+	_player_animations.seek(start_at, true)
 
 
 func _on_jumped() -> void:
-	_play_action(jump_animation, 0.18)
+	# Segundo pulo, já no ar: cambalhota. O primeiro é um pulo comum.
+	if _was_airborne and _player_animations.has_animation(air_flip_animation):
+		_play_action(air_flip_animation, 0.6, 0.0, 0.0, air_flip_start)
+	else:
+		_play_action(jump_animation, 0.18)
+
+
+## Pouso: amortece com os joelhos em vez de voltar direto à postura.
+func _on_landed() -> void:
+	if _action_left > 0.0 or not _player_animations.has_animation(land_animation):
+		return
+	_play_action(land_animation, 0.16)
+	_player_animations.speed_scale = 1.6
+	_player_animations.seek(0.25, true)
 
 
 func _on_attack_started(attack: AttackData) -> void:
 	var animation: StringName = attack_animations.get(attack.id, &"")
 	if animation.is_empty():
 		return
+	var impact: float = attack_impacts.get(animation, HeroMoves.impact_of(String(animation).get_slice("/", 1)))
 	var frames := attack.startup_frames + attack.active_frames + attack.recovery_frames
-	_play_action(animation, frames / AttackRunner.FRAMES_PER_SECOND)
+	_play_action(animation, frames / AttackRunner.FRAMES_PER_SECOND, impact,
+			attack.startup_frames / AttackRunner.FRAMES_PER_SECOND)
 
 
 func _on_attack_ended() -> void:
 	_action_left = 0.0
+	_action_startup = 0.0
 
 
 func _on_hit_received(hit: HitData) -> void:
 	_play_action(hit_animation, maxf(hit.hitstun, 0.2))
+	_action_name = &""
 
 
 func _on_edit_cast(_edit: RealityEdit) -> void:
 	_play_snap()
 
 
-## Estalo: só quando o herói está livre, para não cortar golpe nem reação.
+## Estalo: o braço sobe e os dedos estalam por cima do que o corpo estiver fazendo
+## (andando, no ar). Não corta golpe nem reação. Ignora o hitstop do Estalo.
 func _play_snap() -> void:
-	if _action_left > 0.0 or not _player.is_on_floor():
+	if _action_left > 0.0:
 		return
-	_play_action(snap_animation, 0.4, 0.08)
+	_cancel_token()
+	if _snap_tween:
+		_snap_tween.kill()
+	_snap_pose.left = _camera_side_left()
+	_snap_pose.blend = 0.0
+	_snap_tween = create_tween().set_ignore_time_scale(true)
+	_snap_tween.tween_property(_snap_pose, ^"influence", 1.0, snap_raise)
+	_snap_tween.tween_interval(0.03)
+	_snap_tween.tween_callback(_spawn_spark)
+	_snap_tween.tween_property(_snap_pose, ^"blend", 1.0, snap_click)
+	_snap_tween.tween_interval(snap_hold)
+	_snap_tween.tween_property(_snap_pose, ^"influence", 0.0, snap_lower)
+
+
+## Traços de pincel em arco em volta do corpo: aparecem, giram e somem.
+func _spawn_swirls() -> void:
+	for i in snap_swirl_count:
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_color = snap_swirl_color
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = 0.93
+		mesh.outer_radius = 1.0
+		mesh.rings = 24
+		mesh.ring_segments = 4
+		mesh.material = material
+		var swirl := MeshInstance3D.new()
+		swirl.mesh = mesh
+		swirl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_player.get_parent().add_child(swirl)
+		swirl.global_position = _player.global_position + Vector3.UP * (0.5 + 0.45 * i)
+		swirl.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
+		var radius := 0.55 + 0.12 * i
+		swirl.scale = Vector3(radius * 0.5, 0.25, radius * 0.5)
+		var spin := swirl.create_tween().set_ignore_time_scale(true).set_parallel()
+		spin.tween_property(swirl, ^"scale", Vector3(radius, 0.25, radius), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		spin.tween_property(swirl, ^"rotation:y", swirl.rotation.y + TAU * 0.8, 0.45)
+		spin.tween_property(material, ^"albedo_color:a", 0.0, 0.3).set_delay(0.15)
+		spin.chain().tween_callback(swirl.queue_free)
+
+
+## Clarão curto na ponta dos dedos, no instante do estalo.
+func _spawn_spark() -> void:
+	_spawn_swirls()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = snap_spark_color
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.5
+	mesh.height = 1.0
+	mesh.radial_segments = 12
+	mesh.rings = 6
+	mesh.material = material
+	var spark := MeshInstance3D.new()
+	spark.mesh = mesh
+	_player.get_parent().add_child(spark)
+	spark.global_position = _fingertips[1 if _snap_pose.left else 0].global_position
+	spark.scale = Vector3.ONE * snap_spark_size * 0.15
+	var burst := spark.create_tween().set_ignore_time_scale(true).set_parallel()
+	burst.tween_property(spark, ^"scale", Vector3.ONE * snap_spark_size, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	burst.tween_property(material, ^"albedo_color:a", 0.0, 0.16)
+	burst.chain().tween_callback(spark.queue_free)
+
+
+## Parado e livre, o herói joga a ficha para o alto e apanha. Qualquer ação cancela.
+func _update_token(delta: float) -> void:
+	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
+	var idle := _action_left <= 0.0 and _player.is_on_floor() and speed < 0.4 \
+			and not _player.is_invulnerable and _snap_pose.influence <= 0.0 and _gesture_pose.influence <= 0.0
+	if not idle:
+		_idle_time = 0.0
+		_cancel_token()
+		return
+	_idle_time += delta
+	if _idle_time >= _token_wait and _idle_time < rest_after and not _token.visible:
+		_token_wait = _idle_time + randf_range(token_wait_min, token_wait_max)
+		_play_token()
+	if _token.visible:
+		var arc := 4.0 * token_height * _token_air * (1.0 - _token_air)
+		_token.global_position = _palms[1 if _token_pose.left else 0].global_position + Vector3.UP * arc
+		_token.global_basis = _model.global_basis.orthonormalized() * Basis(Vector3.RIGHT, _token_air * TAU * 5.0)
+
+
+func _play_token() -> void:
+	_token_pose.left = _camera_side_left()
+	_token_pose.blend = 0.0
+	_token_air = 0.0
+	_token.show()
+	_token_tween = create_tween()
+	_token_tween.tween_property(_token_pose, ^"influence", 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	for toss in 2:
+		_token_tween.tween_interval(0.15)
+		_token_tween.tween_property(self, ^"_token_air", 0.0, 0.0)
+		_token_tween.tween_property(_token_pose, ^"blend", 1.0, 0.06)
+		_token_tween.parallel().tween_property(self, ^"_token_air", 1.0, token_flight)
+		_token_tween.parallel().tween_property(_token_pose, ^"blend", 0.0, 0.12).set_delay(0.12)
+	_token_tween.tween_interval(0.2)
+	_token_tween.tween_property(_token_pose, ^"influence", 0.0, 0.3).set_trans(Tween.TRANS_SINE)
+	_token_tween.tween_callback(_end_token)
+
+
+func _end_token() -> void:
+	_token.hide()
+	_token_wait = randf_range(token_wait_min, token_wait_max)
+
+
+func _cancel_token() -> void:
+	if not _token.visible:
+		return
+	_token_tween.kill()
+	_end_token()
+	_token_tween = create_tween()
+	_token_tween.tween_property(_token_pose, ^"influence", 0.0, 0.1)
+
+
+## Desvio automático: ele não sai do lugar. Fica um rastro na pose em que estava e o
+## tronco some da linha do golpe, alternando direita, esquerda e para trás a cada golpe.
+func _on_prescience_dodged(perfect: bool) -> void:
+	_cancel_token()
+	var here := _model.global_transform
+	_model.global_position -= _player.global_position - _last_position
+	_spawn_ghost()
+	_model.global_transform = here
+	if perfect:
+		return
+	_dodge_count += 1
+	if _dodge_tween:
+		_dodge_tween.kill()
+	_model.position = Vector3.ZERO
+	_model.show()
+	if dodge_dash_every > 0 and _dodge_count % dodge_dash_every == 0:
+		_dodge_tween = create_tween().set_ignore_time_scale(true)
+		# Dash de ida e volta: some, reaparece ao lado, some de novo e volta ao lugar.
+		var side := Vector3(dodge_dash_distance * (1.0 if _dodge_count % 2 == 0 else -1.0), 0.0, 0.0)
+		_dodge_tween.tween_property(_model, ^"position", side, dodge_dash_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_dodge_tween.tween_callback(_spawn_ghost)
+		_dodge_tween.tween_interval(dodge_dash_away)
+		_dodge_tween.tween_callback(_spawn_ghost)
+		_dodge_tween.tween_property(_model, ^"position", Vector3.ZERO, dodge_dash_time * 1.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		return
+	# Esquiva de corpo inteiro, alternando os lados e, de vez em quando, para trás.
+	if _action_left > 0.0:
+		return
+	if matador_every > 0 and _dodge_count % matador_every == 0 and is_instance_valid(_last_attacker):
+		_matador(_last_attacker)
+		return
+	if deflect_every > 0 and _dodge_count % deflect_every == 0:
+		_play_gesture(DEFLECT_A, DEFLECT_B, 0.06, 0.08, 0.14, 0.25)
+		return
+	var names := dodge_animations.keys()
+	var pick: StringName = names[(_dodge_count + randi() % 2) % names.size()]
+	_play_action(pick, 0.3, 0.0, 0.0, dodge_animations[pick])
+
+
+## Toureiro: o atacante passa direto e vai parar do outro lado, de costas; o herói só
+## acompanha com o braço.
+func _matador(attacker: Node3D) -> void:
+	var through := _player.global_position - attacker.global_position
+	through.y = 0.0
+	if Dimension.is_2d():
+		through = Dimension.plane_axis * signf(through.dot(Dimension.plane_axis))
+	if through.is_zero_approx():
+		return
+	var where := _player.global_position + through.normalized() * matador_distance
+	where.y = attacker.global_position.y
+	attacker.global_position = where
+	attacker.reset_physics_interpolation()
+	_play_gesture(DEFLECT_A, DEFLECT_B, 0.06, 0.12, 0.2, 0.3)
+
+
+## Gesto de um braço por cima do que o corpo estiver fazendo: sobe (A), muda para B uma ou
+## mais vezes e desce. Usa o braço virado para a câmera no 2D.
+func _play_gesture(a: Dictionary[StringName, Vector3], b: Dictionary[StringName, Vector3], raise: float,
+		change: float, hold: float, lower: float, repeats: int = 1) -> void:
+	_cancel_token()
+	if _gesture_tween:
+		_gesture_tween.kill()
+	_gesture_pose.pose_a = a
+	_gesture_pose.pose_b = b
+	_gesture_pose.left = _camera_side_left()
+	_gesture_pose.blend = 0.0
+	_gesture_tween = create_tween().set_ignore_time_scale(true)
+	_gesture_tween.tween_property(_gesture_pose, ^"influence", 1.0, raise).set_trans(Tween.TRANS_SINE)
+	for i in repeats:
+		_gesture_tween.tween_property(_gesture_pose, ^"blend", 1.0, change).set_trans(Tween.TRANS_SINE)
+		_gesture_tween.tween_interval(hold)
+		if i < repeats - 1:
+			_gesture_tween.tween_property(_gesture_pose, ^"blend", 0.0, change).set_trans(Tween.TRANS_SINE)
+	_gesture_tween.tween_property(_gesture_pose, ^"influence", 0.0, lower).set_trans(Tween.TRANS_SINE)
+
+
+## Fim de um combo longo: ajeita o colarinho, sem pressa.
+func _on_combo_changed(count: int) -> void:
+	if count == 0 and _last_combo >= collar_after_combo and _action_left <= 0.0:
+		_play_gesture(COLLAR_A, COLLAR_B, 0.3, 0.12, 0.25, 0.4, 2)
+	_last_combo = count
+
+
+## Transformação: o cabelo fica branco e uma aura sobe em volta do corpo.
+func set_transformed(active: bool) -> void:
+	if active == transformed:
+		return
+	transformed = active
+	if not _hair:
+		_hair = _model.find_child("Hair", true, false) as MeshInstance3D
+	if active and _hair and not _white_hair:
+		_white_hair = _make_white_hair()
+	if _hair:
+		_hair.set_surface_override_material(0, _white_hair if active else null)
+	if not _aura:
+		_make_aura()
+	_aura.visible = active
+	_aura_light.visible = active
+	if active:
+		_aura.scale = Vector3.ONE * 0.4
+		var burst := _aura.create_tween().set_ignore_time_scale(true)
+		burst.tween_property(_aura, ^"scale", Vector3.ONE * 1.25, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		burst.tween_property(_aura, ^"scale", Vector3.ONE, 0.25)
+		_spawn_swirls()
+	_player.reality_snap.emit(&"transform" if active else &"revert")
+
+
+# Copia o material do cabelo com a textura clareada: branco com as mechas ainda visíveis.
+func _make_white_hair() -> ShaderMaterial:
+	var original := _hair.mesh.surface_get_material(0) as ShaderMaterial
+	var material := original.duplicate() as ShaderMaterial
+	var texture := original.get_shader_parameter(&"_MainTex") as Texture2D
+	if texture:
+		var image := texture.get_image()
+		if image.is_compressed():
+			image.decompress()
+		image.resize(512, 512, Image.INTERPOLATE_BILINEAR)
+		image.convert(Image.FORMAT_RGBA8)
+		for y in image.get_height():
+			for x in image.get_width():
+				var pixel := image.get_pixel(x, y)
+				var light := clampf(0.74 + pixel.get_luminance() * 1.7, 0.0, 1.0)
+				image.set_pixel(x, y, Color(light * 0.96, light * 0.98, light, pixel.a))
+		var white := ImageTexture.create_from_image(image)
+		material.set_shader_parameter(&"_MainTex", white)
+		material.set_shader_parameter(&"_ShadeTexture", white)
+	material.set_shader_parameter(&"_ShadeColor", Color(0.78, 0.84, 0.95))
+	return material
+
+
+func _make_aura() -> void:
+	var shader_material := ShaderMaterial.new()
+	shader_material.shader = preload("res://shaders/hero_aura.gdshader")
+	shader_material.set_shader_parameter(&"color", aura_color)
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.58
+	capsule.height = 2.3
+	capsule.radial_segments = 32
+	capsule.rings = 16
+	capsule.material = shader_material
+	_aura = MeshInstance3D.new()
+	_aura.name = &"Aura"
+	_aura.mesh = capsule
+	_aura.top_level = true
+	_aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aura.hide()
+	add_child(_aura)
+	_aura_light = OmniLight3D.new()
+	_aura_light.light_color = aura_color
+	_aura_light.light_energy = 1.6
+	_aura_light.omni_range = 5.0
+	_aura_light.hide()
+	_aura.add_child(_aura_light)
+
+
+## Teclas do herói: provocação e transformação.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key and key.pressed and not key.echo and key.physical_keycode == transform_key:
+		set_transformed(not transformed)
+		get_viewport().set_input_as_handled()
+		return
+	if key and key.pressed and not key.echo and key.physical_keycode == taunt_key and _action_left <= 0.0:
+		_play_gesture(BECKON_A, BECKON_B, 0.25, 0.16, 0.12, 0.35, 3)
+		get_viewport().set_input_as_handled()
+
+
+func _on_dashed() -> void:
+	_ghost_left = dash_ghost_interval
+	_spawn_ghost()
+	if dash_hides_model:
+		_model.hide()
+
+
+func _on_dash_ended() -> void:
+	_model.show()
+	_spawn_ghost()
+
+
+## Imagem do herói congelada na pose atual, numa cor só, que se apaga.
+func _spawn_ghost() -> void:
+	var ghost := _model.duplicate(0) as Node3D
+	for extra: Node in ghost.find_children("*", "AnimationPlayer", true, false) + ghost.find_children("*", "SkeletonModifier3D", true, false):
+		extra.free()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = dash_ghost_color
+	for mesh: Node in ghost.find_children("*", "GeometryInstance3D", true, false):
+		(mesh as GeometryInstance3D).material_override = material
+		(mesh as GeometryInstance3D).material_overlay = null
+	_player.get_parent().add_child(ghost)
+	ghost.global_transform = _model.global_transform
+	ghost.show()
+	var fade := ghost.create_tween()
+	fade.tween_property(material, ^"albedo_color:a", 0.0, dash_ghost_duration)
+	fade.tween_callback(ghost.queue_free)
 
 
 func _sync_flash() -> void:
@@ -141,4 +866,5 @@ func _sync_flash() -> void:
 		return
 	_flash = wanted
 	for mesh in _meshes:
-		mesh.material_overlay = _flash
+		# O piscar de dano tem prioridade; sem ele, volta o traço de desenho se estiver ligado.
+		mesh.material_overlay = _flash if _flash else (_paper_material if _paper else null)

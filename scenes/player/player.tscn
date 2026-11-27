@@ -16,6 +16,15 @@
 [ext_resource type="Material" path="res://data/materials/damage_flash.tres" id="damage_flash"]
 [ext_resource type="Script" path="res://scripts/world/stepped_visual.gd" id="stepped"]
 [ext_resource type="Script" path="res://scripts/player/hero_visual.gd" id="hero_visual"]
+[ext_resource type="Script" path="res://scripts/ui/controls_panel.gd" id="controls_panel"]
+[ext_resource type="Script" path="res://scripts/player/hero_transmute.gd" id="hero_transmute"]
+[ext_resource type="Script" path="res://scripts/player/hero_combos.gd" id="hero_combos"]
+[ext_resource type="Resource" path="res://data/combat/transmute/transmute_beam.tres" id="transmute_beam"]
+[ext_resource type="Resource" path="res://data/combat/transmute/transmute_blade.tres" id="transmute_blade"]
+[ext_resource type="Resource" path="res://data/combat/transmute/transmute_burst.tres" id="transmute_burst"]
+[ext_resource type="Resource" path="res://data/combat/transmute/transmute_shrink.tres" id="transmute_shrink"]
+[ext_resource type="Script" path="res://scripts/player/hero_fx.gd" id="hero_fx"]
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="attack_data"]
 [ext_resource type="PackedScene" path="res://assets/models/protagonista/protagonista.vrm" id="hero_model"]
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/protagonista_anims.res" id="hero_anims"]
 
@@ -43,6 +52,7 @@ flash_material = ExtResource("damage_flash")
 script = ExtResource("5")
 facing_node = NodePath("../Visual")
 target_mask = 2
+show_hitboxes = false
 
 [node name="EditCaster" type="Node" parent="."]
 script = ExtResource("8")
@@ -87,6 +97,19 @@ model_scene = ExtResource("hero_model")
 animations = ExtResource("hero_anims")
 flash_source = NodePath("../Body")
 
+[node name="Transmute" type="Node" parent="."]
+script = ExtResource("hero_transmute")
+forms = Array[ExtResource("attack_data")]([ExtResource("transmute_beam"), ExtResource("transmute_blade"), ExtResource("transmute_burst"), ExtResource("transmute_shrink")])
+
+[node name="Combos" type="Node" parent="."]
+script = ExtResource("hero_combos")
+
+[node name="Fx" type="Node" parent="."]
+script = ExtResource("hero_fx")
+
+[node name="ControlsPanel" type="CanvasLayer" parent="."]
+script = ExtResource("controls_panel")
+
 [node name="CameraRig" type="Node3D" parent="." groups=["camera_rig"]]
 top_level = true
 script = ExtResource("3")
@@ -99,4 +122,5 @@ current = true
 [node name="SteppedVisual" type="Node" parent="." node_paths=PackedStringArray("visual")]
 script = ExtResource("stepped")
 visual = NodePath("../Visual/Model")
+fps = 60.0
 highlight = true

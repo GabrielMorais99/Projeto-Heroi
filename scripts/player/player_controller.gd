@@ -8,11 +8,37 @@ signal dash_ended
 signal attack_hit(attack: AttackData, target: Hurtbox)
 signal combo_changed(count: int)
 signal prescience_dodged(perfect: bool)
+## Quem atacou no desvio que acabou de acontecer (sai antes de prescience_dodged).
+signal dodged_attacker(attacker: Node3D)
 signal dimension_selector(open: bool, choice: int)
+signal edit_selector(open: bool, choice: int)
+## Modo Desenho: o herói vira desenho chapado no mundo 3D, com a câmera normal.
+signal paper_changed(active: bool)
+## Estalo de realidade: `kind` diz o que ele fez (paper, pause, echo, invert, banish, teleport).
+signal reality_snap(kind: StringName)
+## Modo parede: no modo Desenho, o herói entra numa parede e anda pela superfície dela.
+signal wall_changed(active: bool)
 
 @export var flash_material: Material
 @export var stats: MovementStats
 @export var move_set: MoveSet
+## Combo fácil: segurar o botão de golpe por este tempo (s) repete o golpe e segue a rota.
+@export var hold_to_combo: bool = true
+@export var hold_combo_delay: float = 0.22
+## Seletor de dimensões: quanto o mouse precisa andar (px) para escolher uma fatia.
+@export var selector_mouse_radius: float = 50.0
+## Estalo: inimigos até esta distância (m) vão junto para a dimensão nova. 0 desliga.
+@export var shift_pull_radius: float = 7.0
+## Toque no Estalo liga e desliga o modo Desenho; segurar abre a roda de dimensões.
+## Com false, o toque troca entre o Real e a última dimensão 2D (regra antiga, usada nos testes).
+@export var tap_snap_paper: bool = true
+## Estalo de realidade: quanto tempo (s) depois de um chute ele ainda conta como parte do combo.
+@export var reality_combo_window: float = 1.2
+@export var reality_reach: float = 5.0
+@export var teleport_distance: float = 9.0
+@export var teleport_height: float = 3.5
+## Velocidade (m/s) andando dentro da parede.
+@export var wall_speed: float = 5.0
 @onready var health: Health = $Health
 @onready var _hurtbox: Hurtbox = $Hurtbox
 @onready var _facing: Node3D = $Visual
@@ -64,6 +90,16 @@ var selecting_dimension: bool = false
 var selector_choice: int = 0
 var _last_2d_layer: int = 1
 var _shift_pressed_usec: int = -1
+var _selector_mouse: Vector2 = Vector2.ZERO
+var selecting_edit: bool = false
+var paper_mode: bool = false
+var wall_mode: bool = false
+var wall_normal: Vector3 = Vector3.BACK
+var _edit_from_wheel: bool = false
+var _last_hit_attack: StringName
+var _last_hit_clock: float = -INF
+var _edit_pressed_usec: int = -1
+var _attack_hold: Dictionary[StringName, float] = {}
 var _pending_shift: int = -1
 var _pending_shift_left: float = 0.0
 var _echo: EchoEdit
@@ -72,6 +108,8 @@ var _echo_left: float = 0.0
 
 func _ready() -> void:
 	_spawn = global_position
+	if OS.get_cmdline_user_args().has("--classic-snap"):
+		tap_snap_paper = false
 	_hurtbox.accepts_hit = _can_receive_hit
 	_hurtbox.hit_received.connect(_on_hit_received)
 	health.died.connect(_on_died)
@@ -122,6 +160,170 @@ func _on_dimension_changed(new_mode: Dimension.Mode) -> void:
 		_dash_direction = facing if absf(along) < 0.35 else axis * signf(along)
 
 
+# Com o seletor aberto, o mouse escolhe a dimensão (e não gira a câmera).
+func _input(event: InputEvent) -> void:
+	if not (selecting_dimension or selecting_edit) or not event is InputEventMouseMotion:
+		return
+	var moved := (event as InputEventMouseMotion).screen_relative
+	_selector_mouse = (_selector_mouse + moved).limit_length(selector_mouse_radius * 1.6)
+	if _selector_mouse.length() >= selector_mouse_radius:
+		var count := Dimension.layer_count() if selecting_dimension else edits.slots.size()
+		var angle := fposmod(atan2(_selector_mouse.x, -_selector_mouse.y), TAU)
+		var pick := roundi(angle / (TAU / maxi(count, 1))) % maxi(count, 1)
+		if selecting_dimension:
+			_set_selector_choice(pick)
+		else:
+			_set_edit_choice(pick)
+	get_viewport().set_input_as_handled()
+
+
+func _set_edit_choice(pick: int) -> void:
+	if pick != edits.selected and pick < edits.slots.size():
+		edits.cycle(pick - edits.selected)
+		edit_selector.emit(true, edits.selected)
+
+
+# Edição de Realidade com a mesma lógica do Estalo: toque lança a Edição atual; segurar
+# abre a roda em câmera lenta (mouse, WASD ou números escolhem) e soltar lança a escolhida.
+func _read_edit_input() -> bool:
+	var now := Time.get_ticks_usec()
+	if Input.is_action_just_pressed("edit_cast"):
+		_edit_pressed_usec = now
+	if _edit_pressed_usec >= 0 and not selecting_edit and not selecting_dimension \
+			and Input.is_action_pressed("edit_cast") \
+			and (now - _edit_pressed_usec) / 1_000_000.0 >= SHIFT_HOLD_TIME:
+		selecting_edit = true
+		_selector_mouse = Vector2.ZERO
+		TimeControl.set_slowmo(SELECTOR_SLOWMO)
+		edit_selector.emit(true, edits.selected)
+	if selecting_edit:
+		var pick := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if pick.length() > 0.6:
+			var count := maxi(edits.slots.size(), 1)
+			_set_edit_choice(roundi(fposmod(atan2(pick.x, -pick.y), TAU) / (TAU / count)) % count)
+	if _edit_pressed_usec >= 0 and not Input.is_action_pressed("edit_cast"):
+		_edit_pressed_usec = -1
+		_edit_from_wheel = selecting_edit
+		if selecting_edit:
+			selecting_edit = false
+			TimeControl.clear_slowmo()
+			edit_selector.emit(false, edits.selected)
+		return true
+	return false
+
+
+# Estalo de realidade. Pela roda, lança a Edição escolhida. No toque, o efeito depende do
+# último chute que acertou: é o fecho do combo, não um poder solto.
+#   lançador -> joga os alvos em outra dimensão;  chute lateral -> teleporta para longe;
+#   chute pesado -> Inverter;  chute leve -> Eco;  sem combo -> Pausa.
+func _cast_reality() -> void:
+	if _edit_from_wheel:
+		# Na roda, escolher Pausa com o tempo parado solta o tempo.
+		if edits.slots[edits.selected].id == &"pause" and release_time():
+			return
+		edits.try_cast()
+		return
+	var kind: StringName = &"pause"
+	if _clock - _last_hit_clock <= reality_combo_window:
+		match _last_hit_attack:
+			&"launcher":
+				kind = &"banish"
+			&"light_3", &"air_light_2":
+				kind = &"teleport"
+			&"heavy_1", &"air_heavy":
+				kind = &"invert"
+			_:
+				kind = &"echo"
+	# Tempo parado e nenhum combo em curso: o mesmo estalo solta o tempo.
+	if kind == &"pause" and release_time():
+		return
+	match kind:
+		&"banish":
+			for target: PlaneLock in _reality_targets():
+				_banish(target)
+		&"teleport":
+			for target: PlaneLock in _reality_targets():
+				_teleport(target.get_parent() as Node3D)
+		_:
+			for index in edits.slots.size():
+				if edits.slots[index].id == kind:
+					edits.cycle(index - edits.selected)
+			if not edits.try_cast():
+				return
+	_last_hit_clock = -INF
+	reality_snap.emit(kind)
+
+
+func is_time_stopped() -> bool:
+	for node: Node in get_tree().get_nodes_in_group(&"edit_targets"):
+		var target := node as EditTarget
+		if target and target.frozen:
+			return true
+	return false
+
+
+## Solta todos os inimigos congelados. Devolve false se ninguém estava congelado.
+func release_time() -> bool:
+	if not is_time_stopped():
+		return false
+	for node: Node in get_tree().get_nodes_in_group(&"edit_targets"):
+		var target := node as EditTarget
+		if target and target.frozen:
+			target.unfreeze()
+	reality_snap.emit(&"resume")
+	return true
+
+
+# Quem o estalo alcança: os atingidos há pouco; sem eles, quem estiver por perto.
+func _reality_targets() -> Array[PlaneLock]:
+	var targets: Array[PlaneLock] = []
+	for key: Variant in _recent_victims.keys():
+		if is_instance_valid(key) and _clock - float(_recent_victims[key]) <= reality_combo_window:
+			targets.append(key as PlaneLock)
+	if targets.is_empty():
+		for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+			var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+			var body := enemy as Node3D
+			if lock and body and lock.is_with_hero() and body.global_position.distance_to(global_position) <= reality_reach:
+				targets.append(lock)
+	return targets
+
+
+# Joga o alvo numa dimensão onde o herói não está; ele volta sozinho depois do tempo de arrasto.
+func _banish(target: PlaneLock) -> void:
+	var count := Dimension.layer_count()
+	if count < 2:
+		return
+	var away := _last_2d_layer if Dimension.layer == 0 else 0
+	if away == Dimension.layer:
+		away = (Dimension.layer + 1) % count
+	target.drag_to(away)
+
+
+# Teleporta o alvo para longe, no ar, na direção em que o herói olha.
+func _teleport(body: Node3D) -> void:
+	if not body:
+		return
+	var where := global_position + _constrain_velocity(facing_direction).normalized() * teleport_distance
+	where.y = global_position.y + teleport_height
+	body.global_position = where
+	if body is CharacterBody3D:
+		(body as CharacterBody3D).velocity = Vector3.ZERO
+	body.reset_physics_interpolation()
+
+
+# Segurar o golpe equivale a apertar de novo assim que o combo permite.
+func _hold_to_combo(delta: float) -> void:
+	var mouse_free := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and Input.get_mouse_button_mask() != 0
+	for action: StringName in [&"attack_light", &"attack_heavy"]:
+		if not hold_to_combo or mouse_free or not Input.is_action_pressed(action):
+			_attack_hold[action] = 0.0
+			continue
+		_attack_hold[action] = _attack_hold.get(action, 0.0) + delta
+		if _attack_hold[action] >= hold_combo_delay and StringName(_attacks.get(&"_buffered_action")) == &"":
+			_attacks.buffer_input(action)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if health.is_dead() or _hitstun_left > 0.0:
 		return
@@ -130,6 +332,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	for action: StringName in [&"attack_light", &"attack_heavy"]:
 		if event.is_action_pressed(action):
 			_attacks.buffer_input(action)
+			return
+	if selecting_edit and event is InputEventKey and event.pressed:
+		var slot := (event as InputEventKey).physical_keycode - KEY_1
+		if slot >= 0 and slot < edits.slots.size():
+			_set_edit_choice(slot)
+			get_viewport().set_input_as_handled()
 			return
 	if selecting_dimension and event is InputEventKey and event.pressed:
 		var number := (event as InputEventKey).physical_keycode - KEY_1
@@ -147,7 +355,7 @@ func _unhandled_input(event: InputEvent) -> void:
 # Presciência (GDD 4.1): decide se o golpe conecta. Dash recém-iniciado = desvio
 # perfeito; Confiança no tier mínimo = desvio automático com custo; senão, acerta.
 func _can_receive_hit(hit: HitData) -> bool:
-	if health.is_dead() or _prescience_left > 0.0:
+	if health.is_dead() or _prescience_left > 0.0 or paper_mode:
 		return false
 	var rules := Trust.rules
 	if is_invulnerable:
@@ -163,6 +371,7 @@ func _can_receive_hit(hit: HitData) -> bool:
 func _prescience_dodge(hit: HitData, perfect: bool) -> void:
 	var rules := Trust.rules
 	_prescience_left = rules.prescience_invulnerability
+	dodged_attacker.emit(hit.attacker)
 	_spawn_afterimage()
 	if perfect:
 		_counter_left = rules.counter_window
@@ -221,6 +430,63 @@ func _on_layer_changed(new_layer: int, _previous_layer: int) -> void:
 	_hurtbox.layer = new_layer
 	if new_layer != 0:
 		_last_2d_layer = new_layer
+		_set_paper(false)
+
+
+# Modo parede. Entra quando o herói, em modo Desenho, anda contra uma parede vertical.
+# Lá dentro: esquerda/direita seguem a parede, frente/trás sobem e descem, sem gravidade.
+# Sai com pulo, ao desligar o modo Desenho, ou quando a parede acaba (subindo, ele sai
+# em cima dela). Devolve true enquanto o movimento do frame foi o da parede.
+func _update_wall(delta: float) -> bool:
+	if not paper_mode or Dimension.is_2d():
+		if wall_mode:
+			_leave_wall(Vector3.ZERO)
+		return false
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	if not wall_mode:
+		# Andando contra uma parede vertical? O teste de movimento não mexe no herói.
+		var direction := get_move_direction()
+		if direction.is_zero_approx():
+			return false
+		var ahead := move_and_collide(direction * 0.3, true)
+		if not ahead or absf(ahead.get_normal().y) > 0.3 or direction.dot(-ahead.get_normal()) < 0.5:
+			return false
+		wall_mode = true
+		wall_normal = ahead.get_normal()
+		_attacks.cancel()
+		wall_changed.emit(true)
+	if Input.is_action_just_pressed("jump"):
+		_leave_wall(wall_normal * 6.0 + Vector3.UP * stats.jump_speed)
+		return false
+	var tangent := Vector3.UP.cross(wall_normal).normalized()
+	if tangent.dot(_rig.global_basis.x) < 0.0:
+		tangent = -tangent
+	velocity = tangent * input.x * wall_speed + Vector3.UP * -input.y * wall_speed
+	move_and_slide()
+	# Continua encostado? Cola de volta na superfície e acompanha a curva da parede.
+	var contact := move_and_collide(-wall_normal * 0.5, true)
+	if contact and absf(contact.get_normal().y) < 0.3:
+		global_position += contact.get_travel()
+		wall_normal = contact.get_normal()
+	else:
+		_leave_wall(-wall_normal * 3.0 + Vector3.UP * 6.0 if input.y < -0.3 else Vector3.ZERO)
+		return false
+	if absf(input.x) > 0.1:
+		_face(tangent * signf(input.x), delta)
+	return true
+
+
+func _leave_wall(push: Vector3) -> void:
+	wall_mode = false
+	velocity = push
+	wall_changed.emit(false)
+
+
+func _set_paper(active: bool) -> void:
+	if active == paper_mode:
+		return
+	paper_mode = active
+	paper_changed.emit(active)
 
 
 # Estalo: toque rápido alterna entre o Real e a última dimensão 2D (no 2D, toque
@@ -245,6 +511,10 @@ func _read_shift_input() -> int:
 		if selecting_dimension:
 			_close_selector()
 			return selector_choice
+		if tap_snap_paper and Dimension.layer == 0:
+			_set_paper(not paper_mode)
+			reality_snap.emit(&"paper")
+			return -1
 		return 0 if Dimension.layer != 0 else _last_2d_layer
 	return -1
 
@@ -252,6 +522,7 @@ func _read_shift_input() -> int:
 func _open_selector() -> void:
 	selecting_dimension = true
 	selector_choice = _last_2d_layer if Dimension.layer == 0 else 0
+	_selector_mouse = Vector2.ZERO
 	TimeControl.set_slowmo(SELECTOR_SLOWMO)
 	dimension_selector.emit(true, selector_choice)
 
@@ -281,6 +552,13 @@ func _drag_victims() -> void:
 			if stunned and _clock - float(_recent_victims[key]) <= DRAG_WINDOW:
 				victim.drag_to(Dimension.layer)
 	_recent_victims.clear()
+	# O herói arrasta quem está por perto: a luta continua na dimensão para onde ele foi.
+	if shift_pull_radius > 0.0:
+		for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
+			var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+			var body := enemy as Node3D
+			if lock and body and body.global_position.distance_to(global_position) <= shift_pull_radius:
+				lock.drag_to(Dimension.layer)
 
 
 func arm_echo(edit: EchoEdit) -> void:
@@ -418,10 +696,13 @@ func _physics_process(delta: float) -> void:
 		var was_grounded := is_on_floor()
 		_slide(was_grounded)
 		return
+	if _update_wall(delta):
+		return
 	var grounded := is_on_floor()
 	var shift_input := shift_target >= 0
 	var jump_input := Input.is_action_just_pressed("jump")
 	var dash_input := Input.is_action_just_pressed("dash")
+	_hold_to_combo(delta)
 	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input, is_invulnerable)
 	var cancel_action := _attacks.cancel_action
 	var free_to_act := not _attacks.is_attacking()
@@ -436,9 +717,9 @@ func _physics_process(delta: float) -> void:
 		edits.cycle(1)
 	if Input.is_action_just_pressed("edit_prev"):
 		edits.cycle(-1)
-	if Input.is_action_just_pressed("edit_cast") and (free_to_act or _attacks.can_cancel()):
-		edits.try_cast()
-	var direction := Vector3.ZERO if selecting_dimension else get_move_direction()
+	if _read_edit_input() and (free_to_act or _attacks.can_cancel()):
+		_cast_reality()
+	var direction := Vector3.ZERO if selecting_dimension or selecting_edit else get_move_direction()
 	var jump_pressed := cancel_action == &"jump" or (free_to_act and jump_input)
 	if jump_input and free_to_act:
 		_buffer_left = stats.jump_buffer_time
@@ -554,6 +835,8 @@ func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
 	var victim := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
 	if victim:
 		_recent_victims[victim] = _clock
+	_last_hit_attack = attack.id
+	_last_hit_clock = _clock
 	combo_count += 1
 	_combo_left = Trust.rules.combo_timeout
 	combo_changed.emit(combo_count)

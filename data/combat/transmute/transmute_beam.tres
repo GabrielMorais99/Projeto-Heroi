@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"transmute_beam"
+damage = 22.0
+hitstun_frames = 30
+hitstop_frames = 6
+knockback = Vector3(0, 2.5, 11)
+hitbox_size = Vector3(1.8, 2.4, 16)
+hitbox_offset = Vector3(0, 1.1, 8.2)

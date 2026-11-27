@@ -6,10 +6,10 @@
 [resource]
 script = ExtResource("1")
 id = &"air_light_2"
-startup_frames = 4
+startup_frames = 8
 active_frames = 3
-recovery_frames = 10
-cancel_frame = 9
+recovery_frames = 13
+cancel_frame = 12
 damage = 5.0
 hitstun_frames = 18
 hitstop_frames = 4

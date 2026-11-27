@@ -7,10 +7,10 @@
 [resource]
 script = ExtResource("1")
 id = &"light_1"
-startup_frames = 4
+startup_frames = 7
 active_frames = 3
-recovery_frames = 10
-cancel_frame = 9
+recovery_frames = 13
+cancel_frame = 11
 damage = 4.0
 hitstun_frames = 14
 hitstop_frames = 4

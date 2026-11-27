@@ -4,3 +4,10 @@
 
 [resource]
 script = ExtResource("1")
+prescience_min_tier = 0
+prescience_cost = 0.0
+prescience_step = 0.0
+shift_cost_idle = 0.0
+start_value = 100.0
+max_value = 1000000.0
+min_value = 100.0

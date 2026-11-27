@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1")
 id = &"launcher"
-startup_frames = 7
+startup_frames = 11
 active_frames = 4
-recovery_frames = 14
-cancel_frame = 10
+recovery_frames = 18
+cancel_frame = 15
 damage = 6.0
 hitstun_frames = 30
 hitstop_frames = 7

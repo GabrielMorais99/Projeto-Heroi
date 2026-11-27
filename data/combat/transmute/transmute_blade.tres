@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"transmute_blade"
+damage = 18.0
+hitstun_frames = 28
+hitstop_frames = 5
+knockback = Vector3(0, 6, 5)
+hitbox_size = Vector3(8, 2.4, 5)
+hitbox_offset = Vector3(0, 1.1, 1.2)
