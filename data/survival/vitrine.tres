@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="SurvivalData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/survival_data.gd" id="data"]
+[ext_resource type="Script" path="res://scripts/enemies/survival_district.gd" id="district"]
+[ext_resource type="Script" path="res://scripts/enemies/survival_enemy.gd" id="enemy"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_grunt.tscn" id="vaia"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_intruder.tscn" id="paparazzo"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_elite.tscn" id="puxador"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/enemy_boss.tscn" id="montadora"]
+
+[sub_resource type="Resource" id="praca"]
+script = ExtResource("district")
+title = "PRAÇA DA VITRINE"
+radius = 24.0
+
+[sub_resource type="Resource" id="bancas"]
+script = ExtResource("district")
+title = "RUA DAS BANCAS"
+anchor = Vector3(-46, 0, 0)
+radius = 13.0
+
+[sub_resource type="Resource" id="galeria"]
+script = ExtResource("district")
+title = "GALERIA LUMINOSA"
+anchor = Vector3(46, 0, 19.5)
+radius = 11.0
+
+[sub_resource type="Resource" id="fliper"]
+script = ExtResource("district")
+title = "PÁTIO DO FLIPER"
+anchor = Vector3(46, 0, -10)
+radius = 13.0
+
+[sub_resource type="Resource" id="fundos"]
+script = ExtResource("district")
+title = "OS FUNDOS"
+anchor = Vector3(0, 0, 46)
+radius = 15.0
+
+[sub_resource type="Resource" id="torre"]
+script = ExtResource("district")
+title = "TORRE DO SINAL"
+anchor = Vector3(0, 0, -44)
+radius = 14.0
+boss_arena = true
+
+[sub_resource type="Resource" id="e_vaia"]
+script = ExtResource("enemy")
+scene = ExtResource("vaia")
+weight = 3.0
+
+[sub_resource type="Resource" id="e_paparazzo"]
+script = ExtResource("enemy")
+scene = ExtResource("paparazzo")
+cost = 2
+first_round = 2
+
+[sub_resource type="Resource" id="e_puxador"]
+script = ExtResource("enemy")
+scene = ExtResource("puxador")
+cost = 3
+first_round = 3
+
+[resource]
+script = ExtResource("data")
+districts = Array[ExtResource("district")]([SubResource("praca"), SubResource("bancas"), SubResource("galeria"), SubResource("fliper"), SubResource("fundos"), SubResource("torre")])
+enemies = Array[ExtResource("enemy")]([SubResource("e_vaia"), SubResource("e_paparazzo"), SubResource("e_puxador")])
+boss_scene = ExtResource("montadora")

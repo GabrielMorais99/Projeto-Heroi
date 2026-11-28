@@ -32,6 +32,8 @@ static var _attackers: int = 0
 @onready var _visual: Node3D = $Visual
 @onready var _body: MeshInstance3D = $Visual/Model/Body
 
+## Em caça (modo de sobrevivência): persegue o herói a qualquer distância.
+var hunting: bool = false
 var state: State = State.IDLE
 var _player: PlayerController
 var wall_pin_left: float = 0.0
@@ -134,7 +136,7 @@ func _physics_process(delta: float) -> void:
 	var engaged := false
 	if _player and not _player.health.is_dead() and _can_receive_hit() and _plane.is_with_hero():
 		offset = _plane.constrain_velocity(_player.global_position - global_position)
-		engaged = not calm and offset.length() <= stats.aggro_range
+		engaged = not calm and (hunting or offset.length() <= stats.aggro_range)
 	if not engaged and state in [State.CHASE, State.WINDUP, State.ATTACK]:
 		_set_state(State.IDLE)
 

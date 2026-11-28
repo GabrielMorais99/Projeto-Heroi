@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Projeto Heroi"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/survival.tscn"
 config/description="Ação com herói que molda a realidade e alterna o mundo entre 2D e 3D."
 config/features=PackedStringArray("4.7", "Forward Plus")
 

@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="arena"]
+[ext_resource type="Script" path="res://scripts/enemies/survival_director.gd" id="director"]
+[ext_resource type="Resource" path="res://data/survival/vitrine.tres" id="data"]
+
+[node name="Arena" instance=ExtResource("arena")]
+
+[node name="SurvivalDirector" type="Node3D" parent="."]
+script = ExtResource("director")
+data = ExtResource("data")
+replaces = Array[NodePath]([NodePath("../EnemySpawner"), NodePath("../IntruderSpawner"), NodePath("../BossSpawner"), NodePath("../ArenaDummyA"), NodePath("../ArenaDummyB"), NodePath("../SideCorridor/CorridorDummy")])

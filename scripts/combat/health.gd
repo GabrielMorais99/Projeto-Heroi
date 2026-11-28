@@ -26,5 +26,12 @@ func damage(amount: float) -> void:
 		died.emit()
 
 
+func heal(amount: float) -> void:
+	if is_dead() or amount <= 0.0:
+		return
+	current = minf(max_health, current + amount)
+	changed.emit(current, max_health)
+
+
 func is_dead() -> bool:
 	return current <= 0.0

@@ -126,9 +126,19 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
 - Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto.
 
+### 4.6 Formato — rounds de sobrevivência
+O jogo é sobreviver o maior número de rounds, com a cidade inteira aberta.
+- **Intervalo:** o letreiro anuncia o próximo round e o lugar (praça, Rua das Bancas, Galeria Luminosa, Pátio do Fliper, Os Fundos ou Torre do Sinal). Um marcador na tela aponta o caminho. Enter pula o intervalo.
+- **Caminho:** o round começa quando o herói chega ao lugar. Se ele não for, a Produção vai até ele.
+- **Luta:** os inimigos nascem em grupos perto do herói e o caçam a qualquer distância. O round acaba quando todos caem.
+- **Estilo vira vida:** no intervalo, o herói recupera 10% da vida por nota de estilo do round (D = 10%, SSS = 70%).
+- **Escalada:** cada round tem um orçamento maior. Vaias desde o início, Paparazzo a partir do round 2, Puxador a partir do 3. A cada 5 rounds, a Montadora na Torre do Sinal.
+- **Fim:** a vida do herói acaba. O quadro mostra rounds vencidos, derrotados, tempo, melhor nota e o recorde salvo.
+- Os números ficam em `data/survival/vitrine.tres`.
+
 ## 6. Escopo — fatia vertical
 - 1 protagonista, 1 cidade com praça central, 3 tipos de inimigo, 1 chefe.
-- Uma onda curta com começo, meio e fim, fechando com a nota de estilo.
+- Rounds de sobrevivência sem fim pela cidade, com recorde.
 - Modo Desenho, roda de dimensões, cinco poderes, combo pronto e objeto transformado.
 
 ## 7. Estado do roadmap
@@ -136,7 +146,7 @@ Feito: movimento e câmera; troca de dimensão; combate por dados; inimigos e ch
 
 Em aberto:
 - Rosto próprio para os vilões (hoje usam o corpo do herói repintado).
-- Onda com começo e fim.
+- Dois lugares ao mesmo tempo nos rounds altos; recompensas no intervalo.
 - Chute esticado: golpe carregado no 2D, com pausa dramática.
 - Estalo que acerta de longe e inimigos presos como desenho na parede.
 - Estilo de glitch entre as dimensões.

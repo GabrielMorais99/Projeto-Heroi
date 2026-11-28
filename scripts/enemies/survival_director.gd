@@ -1,0 +1,369 @@
+class_name SurvivalDirector
+extends Node3D
+
+# Modo de sobrevivência (tarefa 024): rounds sem fim pela cidade. Cada round acontece num
+# lugar; os inimigos nascem em grupos perto do herói e o caçam. Entre rounds há um intervalo
+# em que a nota de estilo vira vida. Se a vida do herói acaba, a transmissão sai do ar.
+
+signal round_started(number: int, district: SurvivalDistrict)
+signal round_cleared(number: int, grade: int)
+signal game_over(result: Dictionary)
+
+enum Phase { BREAK, TRAVEL, FIGHT, OVER }
+
+const WORLD_MASK: int = 1
+
+@export var data: SurvivalData
+## Nós da cena de treino que este modo substitui (apagados ao começar).
+@export var replaces: Array[NodePath] = []
+## Pula o intervalo e recomeça depois do fim.
+@export var skip_key: Key = KEY_ENTER
+## Onde o recorde fica salvo; vazio = não salva.
+@export var record_path: String = "user://sobrevivencia.cfg"
+
+var phase: Phase = Phase.BREAK
+var round_number: int = 0
+var district: SurvivalDistrict
+var defeated: int = 0
+var elapsed: float = 0.0
+var best_grade: int = 0
+var record_round: int = 0
+
+var _panel: SurvivalPanel
+var _player: PlayerController
+var _style: StyleRank
+var _timer: float = 0.0
+var _queue: Array[PackedScene] = []
+var _alive: Array[EnemyGrunt] = []
+var _far: Dictionary[EnemyGrunt, float] = {}
+var _squad_left: float = 0.0
+var _round_time: float = 0.0
+var _points_sum: float = 0.0
+var _peak: float = 0.0
+var _last_grade: int = 0
+
+
+func _ready() -> void:
+	for path: NodePath in replaces:
+		var node := get_node_or_null(path)
+		if node:
+			node.queue_free()
+	if not data or data.districts.is_empty() or data.enemies.is_empty():
+		set_process(false)
+		return
+	_load_record()
+	var layer := CanvasLayer.new()
+	layer.name = &"SurvivalLayer"
+	layer.layer = 4
+	add_child(layer)
+	_panel = SurvivalPanel.new()
+	layer.add_child(_panel)
+	_watch_player.call_deferred()
+	_prepare(data.warning_time)
+
+
+func _watch_player() -> void:
+	_player = get_tree().get_first_node_in_group(&"player") as PlayerController
+	if _player:
+		_player.health.died.connect(_on_player_died)
+
+
+## Inimigos vivos mais os que ainda vão nascer neste round.
+func remaining() -> int:
+	return _alive.size() + _queue.size()
+
+
+func living() -> Array[EnemyGrunt]:
+	return _alive
+
+
+func budget_for(number: int) -> int:
+	return data.base_budget + data.budget_per_round * number
+
+
+func max_alive_for(number: int) -> int:
+	return mini(data.alive_cap, int(data.alive_base + data.alive_per_round * number))
+
+
+func is_boss_round(number: int) -> bool:
+	return data.boss_every > 0 and data.boss_scene != null and number % data.boss_every == 0
+
+
+func _process(delta: float) -> void:
+	if not _player:
+		return
+	match phase:
+		Phase.BREAK:
+			_timer -= delta
+			if _timer <= 0.0:
+				phase = Phase.TRAVEL
+				_timer = data.travel_time
+		Phase.TRAVEL:
+			_timer -= delta
+			if _timer <= 0.0 or _hero_arrived():
+				_begin_fight()
+		Phase.FIGHT:
+			_tick_fight(delta)
+	_refresh_panel()
+
+
+func _hero_arrived() -> bool:
+	var offset := _player.global_position - district.anchor
+	offset.y = 0.0
+	return offset.length() <= district.radius
+
+
+# Próximo round: sorteia o lugar e dá `wait` segundos antes de ele começar.
+func _prepare(wait: float) -> void:
+	round_number += 1
+	district = _pick_district()
+	phase = Phase.BREAK
+	_timer = wait
+
+
+func _pick_district() -> SurvivalDistrict:
+	if round_number == 1:
+		return data.districts[0]
+	var boss := is_boss_round(round_number)
+	var options: Array[SurvivalDistrict] = []
+	for option: SurvivalDistrict in data.districts:
+		if boss and option.boss_arena:
+			return option
+		if option != district:
+			options.append(option)
+	return options.pick_random() if not options.is_empty() else data.districts[0]
+
+
+func _begin_fight() -> void:
+	phase = Phase.FIGHT
+	_round_time = 0.0
+	_points_sum = 0.0
+	_peak = 0.0
+	_squad_left = 0.0
+	_far.clear()
+	_fill_queue()
+	var boss := is_boss_round(round_number)
+	_alert("ROUND %d · %s" % [round_number, "A MONTADORA ENTRA EM CENA" if boss else district.title])
+	round_started.emit(round_number, district)
+
+
+func _fill_queue() -> void:
+	_queue.clear()
+	var budget := budget_for(round_number)
+	if is_boss_round(round_number):
+		_queue.append(data.boss_scene)
+		budget = int(budget * data.boss_escort)
+	while budget > 0:
+		var options: Array[SurvivalEnemy] = []
+		var total := 0.0
+		for option: SurvivalEnemy in data.enemies:
+			if option.scene and option.first_round <= round_number and option.cost <= budget:
+				options.append(option)
+				total += option.weight
+		if options.is_empty():
+			break
+		var roll := randf() * total
+		var chosen := options[-1]
+		for option: SurvivalEnemy in options:
+			roll -= option.weight
+			if roll <= 0.0:
+				chosen = option
+				break
+		_queue.append(chosen.scene)
+		budget -= maxi(chosen.cost, 1)
+
+
+func _tick_fight(delta: float) -> void:
+	_round_time += delta
+	elapsed += delta
+	if not _style:
+		var found := get_tree().root.find_children("*", "StyleRank", true, false)
+		if not found.is_empty():
+			_style = found[0] as StyleRank
+	if _style:
+		_peak = maxf(_peak, _style.points)
+		_points_sum += _style.points * delta
+	_squad_left -= delta
+	if not _queue.is_empty() and _squad_left <= 0.0:
+		_squad_left = data.squad_interval
+		var room := max_alive_for(round_number) - _alive.size()
+		for index: int in mini(mini(room, data.squad_size), _queue.size()):
+			_spawn(_queue.pop_front())
+	_pull_stragglers(delta)
+
+
+func _spawn(scene: PackedScene) -> void:
+	var enemy := scene.instantiate() as EnemyGrunt
+	if not enemy:
+		return
+	enemy.hunting = true
+	enemy.position = _find_spot()
+	_alive.append(enemy)
+	enemy.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
+	add_child(enemy)
+	enemy.reset_physics_interpolation()
+
+
+# Chão livre a alguns metros do herói e à vista dele (nada de nascer atrás de parede).
+func _find_spot() -> Vector3:
+	var hero := _player.global_position
+	var eye := hero + Vector3.UP * 1.1
+	var space := get_world_3d().direct_space_state
+	for attempt: int in 24:
+		var angle := randf() * TAU
+		var away := Vector3(cos(angle), 0.0, sin(angle)) * randf_range(data.spawn_min, data.spawn_max)
+		var sight := PhysicsRayQueryParameters3D.create(eye, eye + away, WORLD_MASK, [_player.get_rid()])
+		if not space.intersect_ray(sight).is_empty():
+			continue
+		var drop := PhysicsRayQueryParameters3D.create(eye + away, eye + away + Vector3.DOWN * 30.0, WORLD_MASK)
+		var ground := space.intersect_ray(drop)
+		if ground.is_empty() or (ground.normal as Vector3).y < 0.7:
+			continue
+		return (ground.position as Vector3) + Vector3.UP * 0.05
+	# Cercado de paredes: nasce colado no herói.
+	var near := randf() * TAU
+	return hero + Vector3(cos(near), 0.0, sin(near)) * 3.0
+
+
+# Quem ficou preso longe (ou caiu do mapa) volta para perto do herói. Exilado não conta.
+func _pull_stragglers(delta: float) -> void:
+	var hero := _player.global_position
+	for enemy: EnemyGrunt in _alive:
+		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+		var offset := enemy.global_position - hero
+		var fell := offset.y < -20.0
+		offset.y = 0.0
+		if not fell and (offset.length() <= data.leash or (lock and lock.is_drawn())):
+			_far.erase(enemy)
+			continue
+		_far[enemy] = _far.get(enemy, 0.0) + delta
+		if fell or _far[enemy] >= data.leash_time:
+			_far.erase(enemy)
+			enemy.global_position = _find_spot()
+			enemy.velocity = Vector3.ZERO
+			enemy.reset_physics_interpolation()
+
+
+func _on_enemy_died(enemy: EnemyGrunt) -> void:
+	_alive.erase(enemy)
+	_far.erase(enemy)
+	if phase != Phase.FIGHT:
+		return
+	defeated += 1
+	if remaining() == 0:
+		_clear_round()
+
+
+func _clear_round() -> void:
+	_last_grade = _grade()
+	best_grade = maxi(best_grade, _last_grade)
+	var health := _player.health
+	var before := health.current
+	health.heal(health.max_health * data.heal_per_grade * _last_grade)
+	var healed := int(roundf(health.current - before))
+	var text := "ROUND %d VENCIDO · NOTA %s" % [round_number, StyleRank.RANKS[_last_grade]]
+	if healed > 0:
+		text += " · +%d DE VIDA" % healed
+	_alert(text)
+	round_cleared.emit(round_number, _last_grade)
+	_prepare(data.break_time)
+
+
+# Nota do round: meio caminho entre a média da luta e o melhor momento (como na tarefa 016).
+func _grade() -> int:
+	var top := StyleRank.RANKS.size() - 1
+	if not _style:
+		return 1
+	var mean := _points_sum / maxf(_round_time, 0.01)
+	return clampi(int(ceilf((mean + _peak) * 0.5 / _style.points_per_rank)), 1, top)
+
+
+func _on_player_died() -> void:
+	if phase == Phase.OVER:
+		return
+	var reached := round_number - 1
+	phase = Phase.OVER
+	for enemy: EnemyGrunt in _alive:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	_alive.clear()
+	_queue.clear()
+	_far.clear()
+	var is_record := reached > record_round
+	if is_record:
+		record_round = reached
+		_save_record()
+	var result := {
+		&"round": reached,
+		&"defeated": defeated,
+		&"time": elapsed,
+		&"grade": best_grade,
+		&"record": record_round,
+		&"new_record": is_record,
+	}
+	_panel.show_results(data.title, result, OS.get_keycode_string(skip_key))
+	game_over.emit(result)
+
+
+## Recomeça do round 1.
+func restart() -> void:
+	round_number = 0
+	defeated = 0
+	elapsed = 0.0
+	best_grade = 0
+	_last_grade = 0
+	_panel.hide_results()
+	_prepare(data.warning_time)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if not _panel or not key or not key.pressed or key.echo or key.physical_keycode != skip_key:
+		return
+	if phase == Phase.OVER:
+		get_viewport().set_input_as_handled()
+		restart()
+	elif phase == Phase.BREAK:
+		get_viewport().set_input_as_handled()
+		_timer = 0.0
+
+
+func _refresh_panel() -> void:
+	var where := district.title
+	var hint := ""
+	var marker := false
+	match phase:
+		Phase.BREAK:
+			marker = not _hero_arrived()
+			hint = "%s · pular o intervalo" % OS.get_keycode_string(skip_key)
+			_panel.set_status("%s  ·  round %d em %d s  ·  %s" % [data.title, round_number, ceili(_timer), where])
+		Phase.TRAVEL:
+			marker = true
+			hint = "a Produção te alcança em %d s" % ceili(_timer)
+			_panel.set_status("%s  ·  round %d  ·  vá até %s" % [data.title, round_number, where])
+		Phase.FIGHT:
+			_panel.set_status("%s  ·  round %d  ·  %s  ·  restam %d" % [data.title, round_number, where, remaining()])
+		Phase.OVER:
+			_panel.set_status("")
+	_panel.set_hint(hint)
+	_panel.set_marker(marker, district.anchor + Vector3.UP * 2.0, where)
+
+
+func _alert(text: String) -> void:
+	var hud := get_tree().get_first_node_in_group(&"hud")
+	if hud and hud.has_method(&"show_alert"):
+		hud.call(&"show_alert", text)
+
+
+func _load_record() -> void:
+	var file := ConfigFile.new()
+	if record_path != "" and file.load(record_path) == OK:
+		record_round = file.get_value("recorde", "round", 0)
+
+
+func _save_record() -> void:
+	if record_path == "":
+		return
+	var file := ConfigFile.new()
+	file.set_value("recorde", "round", record_round)
+	file.save(record_path)
