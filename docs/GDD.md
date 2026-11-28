@@ -1,9 +1,11 @@
-# Projeto Herói — Game Design Document (v0.3)
+# Projeto Herói — Game Design Document (v0.4)
 
 > Nome provisório. Inspirado no *tema* de To Be Hero X (o herói nº 1 que altera a realidade num mundo que alterna entre 2D e 3D).
 > **Regra de originalidade:** nenhum personagem, nome, visual, música ou cena do anime é copiado. Protagonista, mundo e elenco são originais. Aproveitamos técnicas e mecânicas, não conteúdo.
 
 > **O que mudou da v0.2 para a v0.3 (27/11/2026):** o herói deixou de depender da Confiança para ter poder. A direção do Gabriel é um protagonista **apelão de propósito**: intocável, sem custo nem carga nos poderes. O desafio saiu de "sobreviver e administrar recurso" e foi para "combar com estilo".
+
+> **O que mudou da v0.3 para a v0.4 (28/11/2026):** o mundo ganhou ambientação própria (seção 3.1). A cidade deixa de ser uma metrópole genérica do leste asiático e vira **Vitrine**, a cidade que vive ao vivo, com bairros ligados a cada dimensão. Proposta do orquestrador, a confirmar pelo Gabriel.
 
 ## 1. Pitch
 Um herói que **reescreve a realidade** e não tem limite de poder: ninguém o toca, e com um estalar de dedos ele troca a dimensão da luta, teleporta os inimigos, congela o tempo e transforma lixo em arma. O jogo não pergunta se você vai vencer. Pergunta **com quanto estilo**.
@@ -20,6 +22,43 @@ Um herói que **reescreve a realidade** e não tem limite de poder: ninguém o t
 - Corpo: modelo humanoide com captura de movimento. Chutes altos e longos, giros, esquiva com o mínimo de movimento.
 - Manias: joga uma **moeda dourada** quando está parado, ajeita o colarinho depois de um combo longo, provoca os inimigos chamando com os dedos e se agacha à vontade quando ninguém o ameaça.
 - **Transformação:** estalo com o mesmo efeito de tela da Pausa (sem parar o tempo) e o cabelo fica branco. Por enquanto é só visual.
+
+### 3.1 Mundo — Vitrine, a cidade ao vivo
+**A regra do mundo:** em Vitrine, tudo é transmitido o tempo todo, e **o que o público acredita vira real**. A fama não é enfeite: é a física do lugar. Quem tem a confiança do público fica mais forte; quem perde some do ar. O **Índice**, o ranking no telão da praça, é a lei da cidade.
+
+**As dimensões são as Camadas.** Cada mídia que mostra a cidade criou uma versão dela, e essas versões existem de verdade, empilhadas no mesmo lugar:
+
+| Camada | O que é no mundo | Bairro onde ela "vaza" |
+|---|---|---|
+| **Real** | A cidade em carne e osso, a que a câmera filma. | Toda a cidade |
+| **Mangá** | A cidade do jornal e do gibi: preto, branco e retícula. | Rua das Bancas |
+| **Neon** | A cidade dos anúncios: só o que brilha existe. | Galeria Luminosa |
+| **Pop** | A cidade das revistas de fã: cores chapadas e pontilhado. | Rua das Bancas |
+| **Pixel** | A cidade dos fliperamas antigos. | Galeria Luminosa |
+| **Rabisco** | O rascunho: o storyboard do que ainda vai ao ar. | Os Fundos (o cenário por trás do cenário) |
+| **Silhueta** | O corte: a tela preta entre uma cena e outra. | Torre do Sinal |
+
+Gente comum vive só no Real e vê as outras Camadas na tela. **O herói é o único que passa de uma para a outra com um estalo**, e por isso é o nº 1 do Índice há tanto tempo que ninguém lembra de outro.
+
+**O que cada poder é neste mundo:**
+- **Parar o Tempo:** ele pausa a transmissão. **Golpe Eco:** o replay.
+- **Exílio:** ele tira o inimigo de cena e o deixa como desenho no storyboard, até resolver trazê-lo de volta.
+- **Modo Desenho:** ele mesmo vira arte de cartaz e anda pelos muros como um pôster vivo.
+- **Página de quadrinho:** quando a luta vai para uma Camada 2D, o público passa a acompanhar pela edição impressa.
+
+**Os vilões — a Produção.** Um grupo que cansou de disputar o Índice e resolveu **controlar a transmissão**: se eles decidem o que o público vê, decidem o que é real.
+- **Figurantes** (capangas): gente contratada para fazer volume. Sem nome no Índice.
+- **O Dublê** (o Intruso): o único da Produção treinado para atravessar uma Camada atrás do herói. Só alcança uma.
+- **A Montadora** (chefe): corta e remonta a cena. Vive entre duas Camadas e troca de fase como quem troca de tomada.
+
+**Tom:** sátira de mídia e fama, com o herói no papel de quem não se importa com nada disso. A cidade grita por atenção; ele está de mãos nos bolsos.
+
+**A cidade jogável (fatia vertical):** cinco lugares ligados, todos com letreiros em português e marcas inventadas.
+1. **Praça do Índice** (centro): o telão do ranking, o pódio, o palco. Arena aberta, onde a onda começa.
+2. **Rua das Bancas** (oeste): bancas de jornal, colunas de cartaz e muros forrados de pôster. Muitas paredes baixas e lisas: o melhor lugar para o Modo Desenho e para deixar exilados "colados" como cartaz.
+3. **Galeria Luminosa** (leste): rua coberta de anúncios, fliperama e vitrines. Corredor estreito e comprido, bom para o 2D.
+4. **Os Fundos** (sul): o avesso do cenário. Fachadas escoradas por andaime, refletores, trilhos de câmera, caixas de equipamento. Alturas diferentes para subir e muito objeto para pegar e transformar.
+5. **Torre do Sinal** (norte): a antena que transmite a cidade. A laje ao pé dela é a arena da Montadora.
 
 ## 4. Sistemas centrais
 
@@ -73,7 +112,7 @@ O herói vê o golpe antes de acontecer: **todo golpe é desviado sozinho, sempr
 
 ## 5. Direção de arte
 - 3D estilizado, personagens humanoides com captura de movimento.
-- Cidade noturna de heróis: telões de ranking, letreiros de neon, becos, passarelas e escadas metálicas.
+- **Vitrine** à noite (seção 3.1): telões de ranking, anúncios, bancas, andaimes de cenário e a Torre do Sinal. Letreiros em português, com marcas inventadas.
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
 - Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto.
 
@@ -96,5 +135,5 @@ Em aberto:
 ## 8. Questões em aberto
 - Nome do jogo e do protagonista.
 - Plataforma alvo (PC primeiro? controle obrigatório?).
-- Tom: sátira de mídia e fama, como no tema, ou mais épico?
+- Tom: proposto como sátira de mídia e fama (seção 3.1); falta o Gabriel confirmar.
 - As animações capturadas vieram do Mixamo: uso em jogo é permitido, redistribuir os arquivos soltos não. Decidir como guardar esses arquivos antes de tornar o repositório público.
