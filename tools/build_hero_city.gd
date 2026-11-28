@@ -1,9 +1,7 @@
 extends SceneTree
 
-# Gera scenes/world/hero_city.tscn (tarefas 011 e 014): a metrópole noturna em
-# volta da Praça do Índice. A praça (60 × 60 m) e os blocos de jogo continuam em
-# scenes/main.tscn; aqui ficam os quarteirões (com colisão), ruas, becos,
-# telhados, passarelas, letreiros, telões e mobiliário.
+# Gera scenes/world/hero_city.tscn: os quatro bairros de Vitrine em volta
+# da Praça do Índice. A praça e os blocos de jogo ficam em scenes/main.tscn.
 # Uso: godot_console --headless --path . -s tools/build_hero_city.gd
 
 const OUT: String = "res://scenes/world/hero_city.tscn"
@@ -22,8 +20,7 @@ const METAL := Color(0.13, 0.14, 0.19)
 const STEEL := Color(0.30, 0.33, 0.40)
 const GLASS := Color(0.62, 0.88, 0.98)
 const WARM_LIGHT := Color(1.0, 0.90, 0.58)
-const KONBINI_LIGHT := Color(0.93, 0.98, 1.0)
-const LANTERN := Color(1.0, 0.30, 0.16)
+const DISPLAY_LIGHT := Color(0.93, 0.98, 1.0)
 const INDEX_BLUE := Color(0.10, 0.52, 0.95)
 
 const ACCENTS: Array[Color] = [
@@ -44,14 +41,10 @@ const POSTERS: Array[String] = [
 	"CONFIE.", "QUEM É O\nNº 1?", "VOTE NO SEU\nHERÓI", "CONFIANÇA\nÉ PODER",
 	"SUBIU 3\nPOSIÇÕES!", "NÃO VAIE.\nAPLAUDA.", "PROCURA-SE:\nPAPARAZZO", "HOJE:\nTOP 10",
 ]
-# Palavras genéricas (não são marcas): lámen, karaokê, bar, farmácia, livros,
-# café, hotel, macarrão, sushi, saquê, flores, herói, confiança, ranking,
-# 1º lugar, jogos; em coreano: karaokê, lanchonete, farmácia, herói.
 const NEON_WORDS: Array[String] = [
-	"ラーメン", "カラオケ", "居酒屋", "薬", "本", "喫茶", "ホテル", "麺", "寿司", "酒", "花",
-	"英雄", "信頼", "順位", "一位", "ゲーム", "노래방", "분식", "약국", "영웅",
+	"AO VIVO", "ÍNDICE", "CONFIE", "REPRISE", "BIS", "FLÍPER", "JORNAL", "CORTA!",
+	"NO AR", "FAMA", "AUDIÊNCIA",
 ]
-const BAR_WORDS: Array[String] = ["居酒屋", "ラーメン", "焼き鳥", "寿司", "酒", "麺"]
 # [nome, emblema, cor de cima, cor de baixo]
 const HEROES: Array[Array] = [
 	["VÉRTICE", "triangle", Color(0.15, 0.85, 0.95), Color(0.05, 0.25, 0.55)],
@@ -61,19 +54,52 @@ const HEROES: Array[Array] = [
 	["TROVOADA", "bolt", Color(0.45, 0.62, 1.0), Color(0.08, 0.10, 0.38)],
 	["SENHORITA ZERO", "ring", Color(1.0, 0.50, 0.72), Color(0.45, 0.06, 0.28)],
 ]
-# Quarteirões: [x0, x1, z0, z1]. O que sobra entre eles é rua, avenida ou beco.
-const BLOCKS: Array[Array] = [
-	[-62, -19, -62, -30], [19, 62, -62, -30],
-	[-62, -30, -30, -12], [-62, -30, -9, 13], [30, 62, -30, 13],
-	[-62, -30, 26, 62], [-30, -5, 30, 62], [20, 30, 48, 62], [30, 62, 26, 62],
+# Prédios nos cantos: [x0, x1, z0, z1, altura]. Os eixos são dos bairros.
+const CORNER_LOTS: Array[Array] = [
+	[-62, -47, -62, -32, 38], [-47, -32, -62, -32, 28],
+	[33, 48, -62, -32, 36], [48, 62, -62, -32, 46],
+	[-62, -47, 32, 62, 31], [-47, -32, 32, 62, 26],
+	[33, 48, 32, 62, 28], [48, 62, 32, 62, 39],
 ]
-# Lotes fixos: [x0, x1, z0, z1, altura]. Os baixos têm telhado andável.
-const FIXED_LOTS: Array[Array] = [
-	[-16, -5, -46, -30, 6], [-16, -5, -62, -46, 11], [5, 19, -62, -30, 6],
-	[5, 17, 30, 62, 7], [20, 30, 30, 48, 7],
+# Posições locais do mobiliário existente na praça, de norte a leste.
+const PLAZA_PROPS: Array[Array] = [
+	["lamp", "", "lamp", "totem", "", "vending", "lamp", "bench", "lamp"],
+	["lamp", "", "lamp", "vending", "", "bench", "lamp", "bench", "lamp"],
+	["", "", "lamp", "bench", "lamp", "kiosk", "", "totem", "lamp"],
+	["lamp", "van", "lamp", "bench", "lamp", "totem", "lamp", "", ""],
 ]
-# Becos: [x0, x1, z0, z1].
-const ALLEYS: Array[Array] = [[-19, -16, -62, -30], [-62, -30, -12, -9], [17, 20, 30, 62]]
+const PAPER := Color(0.91, 0.82, 0.64)
+const INK := Color(0.15, 0.12, 0.13)
+const HEADLINE := Color(0.76, 0.13, 0.18)
+const WOOD := Color(0.55, 0.35, 0.21)
+const CANVAS := Color(0.72, 0.66, 0.49)
+const CONCRETE := Color(0.66, 0.69, 0.73)
+const SIGNAL_RED := Color(1.0, 0.13, 0.18)
+const GALLERY_LENGTH: float = BLOCK_END - PLAZA
+const GALLERY_HALF_WIDTH: float = 6.4
+const GALLERY_ACCENTS: Array[Color] = [
+	Color(0.08, 0.90, 1.0), Color(1.0, 0.14, 0.69), PAINT_YELLOW,
+]
+const GALLERY_SIGNS: Array[Array] = [
+	["FLIPERAMA NÍVEL 99", "VITRINE BIS", "REPRISE ELÉTRICA"],
+	["LUZ DE CENA", "VISÃO ALÉM", "COR & QUADRO"],
+]
+const BACKLOT_FRONTS: Array[Array] = [
+	[Vector3(-26.5, 0, 39), PI * 0.5], [Vector3(-26.5, 0, 51), PI * 0.5],
+	[Vector3(-15, 0, 58.5), PI], [Vector3(-9, 0, 38), PI],
+	[Vector3(27, 0, 39), -PI * 0.5], [Vector3(27, 0, 50), -PI * 0.5],
+	[Vector3(23, 0, 59), PI],
+]
+const EQUIPMENT_SPOTS: Array[Vector3] = [
+	Vector3(24, 0, 33.5), Vector3(24, 0, 45), Vector3(26, 0, 56),
+	Vector3(-6.5, 0, 47), Vector3(-6.5, 0, 58), Vector3(-27, 0, 33.5),
+	Vector3(-27, 0, 58.5), Vector3(-12, 0, 33.5),
+]
+const ARCADE_TITLES: Array[String] = ["DOBRA", "SALTO", "BIS"]
+const SET_TITLES: Array[String] = ["EDIÇÃO DA NOITE", "EM CENA", "FAMA EM CARTAZ"]
+const DISH_SEGMENTS: int = 24
+const DISH_RINGS: int = 5
+
 
 var _rng := RandomNumberGenerator.new()
 var _pickup_script: Script = load("res://scripts/world/pickup_prop.gd")
@@ -89,12 +115,10 @@ var _prism := PrismMesh.new()
 var _sphere := SphereMesh.new()
 var _torus := TorusMesh.new()
 var _materials: Dictionary = {}
-var _lots: Array[Array] = []
 var _shop_index: int = 0
 var _poster_index: int = 0
 var _hero_index: int = 0
 var _word_index: int = 0
-var _street_slots: int = 0
 var _lights: int = 0
 
 
@@ -109,10 +133,8 @@ func _initialize() -> void:
 
 	var root := Node3D.new()
 	root.name = "HeroCity"
-	_plan_lots()
 	_build_ground(_group(root, "Ground"))
 	_build_blocks(_group(root, "Blocks"))
-	_build_rooftop_routes(_group(root, "RooftopRoutes"))
 	var sides: Array[Node3D] = [
 		_group(root, "PlazaNorth", Vector3(0, 0, -PLAZA), 0.0),
 		_group(root, "PlazaSouth", Vector3(0, 0, PLAZA), PI),
@@ -122,6 +144,11 @@ func _initialize() -> void:
 	for index: int in sides.size():
 		_build_screens(_group(sides[index], "Screens"), index)
 		_build_props(_group(sides[index], "Props"), index)
+	var districts := _group(root, "Districts")
+	_build_news_street(_group(districts, "RuaDasBancas", Vector3(-46, 0, 0)))
+	_build_gallery(_group(districts, "GaleriaLuminosa", Vector3(PLAZA, 0, 19.5)))
+	_build_backlot(_group(districts, "OsFundos"))
+	_build_signal_district(_group(districts, "TorreDoSinal"))
 	_build_outskirts(_group(root, "Outskirts"))
 	_build_overhead(_group(root, "Overhead"))
 	_build_podium(_group(root, "Podium"))
@@ -136,7 +163,7 @@ func _initialize() -> void:
 	if error != OK:
 		push_error("Falha ao gravar %s (%d)" % [OUT, error])
 	else:
-		print("OK | %s gravada (%d lotes, %d luzes)" % [OUT, _lots.size(), _lights])
+		print("OK | %s gravada (%d bairros, %d luzes, %d pegáveis)" % [OUT, districts.get_child_count(), _lights, _pickups])
 	root.free()
 	quit(0 if error == OK else 1)
 
@@ -239,6 +266,13 @@ func _block(parent: Node, node_name: String, at: Vector3, size: Vector3, color: 
 	return node
 
 
+func _beam(parent: Node3D, node_name: String, start: Vector3, end: Vector3,
+		width: float, color: Color, solid: bool = false) -> void:
+	var span := end - start
+	var turn := Quaternion(Vector3.UP, span.normalized()).get_euler()
+	_block(parent, node_name, (start + end) * 0.5, Vector3(width, span.length(), width), color, solid)
+
+
 func _panel(parent: Node, node_name: String, at: Vector3, size: Vector2, top: Color, bottom: Color,
 		rot := Vector3.ZERO) -> MeshInstance3D:
 	return _mesh(parent, _quad, node_name, at, Vector3(size.x, size.y, 1.0), _screen_material(top, bottom), rot)
@@ -267,7 +301,7 @@ func _text(parent: Node, text: String, at: Vector3, fit: Vector2, color: Color,
 func _vertical(word: String) -> String:
 	var letters: PackedStringArray = []
 	for index: int in word.length():
-		letters.append(word[index])
+		letters.append(word[index].strip_edges())
 	return "\n".join(letters)
 
 
@@ -277,7 +311,7 @@ func _next_word() -> String:
 
 
 func _light(parent: Node, at: Vector3, color: Color, reach: float = 9.0, energy: float = 1.3) -> void:
-	if _lights >= 26:
+	if _lights >= 32:
 		return
 	_lights += 1
 	var lamp := OmniLight3D.new()
@@ -292,45 +326,11 @@ func _light(parent: Node, at: Vector3, color: Color, reach: float = 9.0, energy:
 
 # --- planta da cidade ---------------------------------------------------------------
 
-func _plan_lots() -> void:
-	for lot: Array in FIXED_LOTS:
-		_lots.append([float(lot[0]), float(lot[1]), float(lot[2]), float(lot[3]), float(lot[4])])
-	for block: Array in BLOCKS:
-		var x0: float = block[0]
-		var x1: float = block[1]
-		var z0: float = block[2]
-		var z1: float = block[3]
-		# Quem encosta na praça precisa de altura para os telões.
-		var by_plaza := x0 <= PLAZA and x1 >= -PLAZA and z0 <= PLAZA and z1 >= -PLAZA
-		var along_x := (x1 - x0) >= (z1 - z0)
-		var start := x0 if along_x else z0
-		var finish := x1 if along_x else z1
-		while start < finish - 0.01:
-			var width := _rng.randf_range(10.0, 16.0)
-			if finish - start - width < 7.0:
-				width = finish - start
-			var height := _rng.randf_range(24.0, 46.0) if by_plaza else _rng.randf_range(12.0, 40.0)
-			if along_x:
-				_lots.append([start, start + width, z0, z1, height])
-			else:
-				_lots.append([x0, x1, start, start + width, height])
-			start += width
-
-
 func _in_any_lot(point: Vector3) -> bool:
-	for lot: Array in _lots:
+	for lot: Array in CORNER_LOTS:
 		if point.x > lot[0] and point.x < lot[1] and point.z > lot[2] and point.z < lot[3]:
 			return true
 	return false
-
-
-func _street_kind(point: Vector3) -> String:
-	if absf(point.x) < PLAZA and absf(point.z) < PLAZA:
-		return "plaza"
-	for alley: Array in ALLEYS:
-		if point.x > alley[0] - 0.5 and point.x < alley[1] + 0.5 and point.z > alley[2] - 0.5 and point.z < alley[3] + 0.5:
-			return "alley"
-	return "street"
 
 
 # --- chão ---------------------------------------------------------------------
@@ -378,8 +378,8 @@ func _build_ground(ground: Node3D) -> void:
 			_block(ground, "RingDash", Vector3(side * 66.0, 0.022, along), Vector3(0.18, 0.01, 3.0), PAINT_YELLOW)
 	_text(ground, "ZONA DE HERÓIS", Vector3(-9.0, 0.03, 15.3), Vector2(9.0, 1.3), PAINT_YELLOW, Vector3(-PI * 0.5, 0, 0))
 	_text(ground, "DEVAGAR • FÃS NA PISTA", Vector3(9.0, 0.03, 24.4), Vector2(11.0, 1.1), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
-	_text(ground, "止まれ", Vector3(0.0, 0.03, -36.5), Vector2(4.0, 1.6), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
-	_text(ground, "止まれ", Vector3(0.0, 0.03, 36.5), Vector2(4.0, 1.6), PAINT_WHITE, Vector3(-PI * 0.5, PI, 0))
+	_text(ground, "PARE", Vector3(0.0, 0.03, -36.5), Vector2(4.0, 1.6), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
+	_text(ground, "PARE", Vector3(0.0, 0.03, 36.5), Vector2(4.0, 1.6), PAINT_WHITE, Vector3(-PI * 0.5, PI, 0))
 
 	# Emblema do Índice pintado no ponto de partida do herói: anel + três barras.
 	var emblem := _group(ground, "IndexEmblem", Vector3(0, 0, 7.0))
@@ -396,7 +396,7 @@ func _build_ground(ground: Node3D) -> void:
 # --- quarteirões --------------------------------------------------------------------
 
 func _build_blocks(blocks: Node3D) -> void:
-	for lot: Array in _lots:
+	for lot: Array in CORNER_LOTS:
 		var x0: float = lot[0]
 		var x1: float = lot[1]
 		var z0: float = lot[2]
@@ -417,7 +417,7 @@ func _build_blocks(blocks: Node3D) -> void:
 			[Vector3(x0, 0, center.z), -PI * 0.5, size.z],
 		]
 		for face: Array in faces:
-			_build_face(building, face[0], face[1], face[2], height)
+			_build_face(building, face[0], face[1], face[2])
 
 
 func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
@@ -426,13 +426,6 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 	var size := Vector2(lot[1] - lot[0], lot[3] - lot[2])
 	# Mureta do telhado.
 	_block(building, "Parapet", center + Vector3(0, 0.02, 0), Vector3(size.x + 0.3, 0.3, size.y + 0.3), color.darkened(0.35))
-	if height < 9.0:
-		# Telhado andável: caixas de ar, caixa d'água e um outdoor pequeno, tudo sólido.
-		_block(building, "RoofUnit", center + Vector3(size.x * 0.25, 0.75, size.y * 0.3), Vector3(2.2, 1.2, 1.6), STEEL, true)
-		_block(building, "RoofUnit", center + Vector3(-size.x * 0.25, 0.65, -size.y * 0.3), Vector3(1.6, 1.0, 1.6), STEEL, true)
-		_mesh(building, _cylinder, "WaterTank", center + Vector3(-size.x * 0.28, 1.5, size.y * 0.32),
-				Vector3(1.3, 2.2, 1.3), _paint(Color(0.36, 0.30, 0.26)))
-		return
 	match _rng.randi() % 4:
 		0:
 			_mesh(building, _cylinder, "WaterTank", center + Vector3(size.x * 0.2, 1.6, 0), Vector3(1.6, 2.6, 1.6), _paint(Color(0.30, 0.26, 0.24)))
@@ -455,55 +448,22 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 
 # Uma face do prédio dividida em vãos de ~6 m. Eixos locais do vão: +X ao longo
 # da parede, +Z para a rua, +Y para cima.
-func _build_face(building: Node3D, origin: Vector3, rot_y: float, length: float, height: float) -> void:
+func _build_face(building: Node3D, origin: Vector3, rot_y: float, length: float) -> void:
+	var outward := Vector3.BACK.rotated(Vector3.UP, rot_y)
+	if _in_any_lot(origin + outward):
+		return
 	var frame := _group(building, "Face", origin, rot_y)
 	var count := maxi(1, roundi(length / SLOT))
 	var width := length / count
-	var built := 0
 	for index: int in count:
 		var local_x := -length * 0.5 + width * (index + 0.5)
-		var probe: Vector3 = frame.transform * Vector3(local_x, 0, 1.0)
-		if _in_any_lot(probe) or absf(probe.x) > CITY or absf(probe.z) > CITY:
-			continue
-		var kind := _street_kind(probe)
 		var slot := _group(frame, "Slot", Vector3(local_x, 0, 0))
-		built += 1
-		match kind:
-			"plaza":
-				if width < 5.0:
-					_build_back(slot, width)
-				elif (index + _shop_index) % 4 == 2:
-					_build_posters(slot)
-				else:
-					_build_shop(slot)
-			"street":
-				_street_slots += 1
-				_block(slot, "Sidewalk", Vector3(0, 0.014, 0.75), Vector3(width, 0.025, 1.5), SIDEWALK)
-				var roll := _rng.randf()
-				if width >= 5.0 and roll < 0.14:
-					_build_konbini(slot)
-				elif width >= 5.0 and roll < 0.44:
-					_build_bar(slot)
-				elif width >= 5.0 and roll < 0.72:
-					_build_shop(slot)
-				else:
-					_build_back(slot, width)
-				if _street_slots % 3 == 0:
-					_build_pole(slot, width)
-				elif _street_slots % 7 == 0:
-					_build_vending(slot, Vector3(width * 0.3, 0, 0.5))
-			"alley":
-				_build_back(slot, width)
-				# Varal de lanternas atravessando o beco (só de um dos lados).
-				if is_zero_approx(rot_y) or is_equal_approx(rot_y, PI * 0.5):
-					_build_lantern_line(slot)
-		if height >= 12.0 and kind != "alley" and _rng.randf() < 0.7:
-			_build_blade_sign(slot, width, height, kind == "plaza")
-		elif kind == "alley" and height >= 9.0 and _rng.randf() < 0.45:
-			_build_small_sign(slot)
-	if built == 0:
-		building.remove_child(frame)
-		frame.free()
+		if width < 5.0 or index % 3 == 0:
+			_build_back(slot, width)
+		elif index % 3 == 1:
+			_build_shop(slot)
+		else:
+			_build_posters(slot)
 
 
 func _build_shop(slot: Node3D) -> void:
@@ -535,37 +495,6 @@ func _build_posters(slot: Node3D) -> void:
 		_poster_index += 1
 
 
-# Loja de conveniência: vitrine toda acesa e faixa de duas cores.
-func _build_konbini(slot: Node3D) -> void:
-	_block(slot, "Glass", Vector3(0, 1.55, 0.04), Vector3(5.2, 2.7, 0.08), KONBINI_LIGHT, false, Vector3.ZERO, true)
-	for index: int in 4:
-		_block(slot, "Mullion", Vector3(-2.6 + index * 1.73, 1.55, 0.09), Vector3(0.08, 2.7, 0.04), METAL)
-	for shelf: int in 3:
-		_block(slot, "Shelf", Vector3(-0.9, 0.7 + shelf * 0.6, 0.09), Vector3(3.0, 0.3, 0.02), ACCENTS[(shelf * 2 + 1) % ACCENTS.size()].darkened(0.2))
-	_block(slot, "Band", Vector3(0, 3.35, 0.1), Vector3(5.4, 0.9, 0.2), PAINT_WHITE, false, Vector3.ZERO, true)
-	_block(slot, "BandTop", Vector3(0, 3.66, 0.21), Vector3(5.4, 0.2, 0.02), Color(0.95, 0.2, 0.6), false, Vector3.ZERO, true)
-	_block(slot, "BandBottom", Vector3(0, 3.04, 0.21), Vector3(5.4, 0.2, 0.02), Color(0.99, 0.75, 0.1), false, Vector3.ZERO, true)
-	_text(slot, "MERCADINHO 25H  コンビニ", Vector3(0, 3.35, 0.22), Vector2(4.8, 0.36), METAL)
-	_light(slot, Vector3(0, 2.4, 2.2), KONBINI_LIGHT, 8.0, 1.5)
-
-
-# Boteco: cortina, lanternas e placa.
-func _build_bar(slot: Node3D) -> void:
-	var word := BAR_WORDS[_rng.randi() % BAR_WORDS.size()]
-	_block(slot, "Front", Vector3(0, 1.4, 0.05), Vector3(4.6, 2.8, 0.1), Color(0.30, 0.17, 0.10))
-	_block(slot, "Doorway", Vector3(0, 1.1, 0.11), Vector3(1.8, 2.2, 0.02), WARM_LIGHT, false, Vector3.ZERO, true)
-	for index: int in 4:
-		_block(slot, "Curtain", Vector3(-0.66 + index * 0.44, 1.85, 0.14), Vector3(0.4, 0.75, 0.02), Color(0.10, 0.16, 0.40))
-	_block(slot, "Sign", Vector3(0, 3.35, 0.1), Vector3(4.6, 0.8, 0.14), Color(0.12, 0.08, 0.07))
-	_text(slot, word, Vector3(0, 3.35, 0.18), Vector2(4.0, 0.6), WARM_LIGHT)
-	for sign: float in [-1.0, 1.0]:
-		_mesh(slot, _sphere, "Lantern", Vector3(sign * 1.55, 2.25, 0.4), Vector3(0.42, 0.56, 0.42), _paint(LANTERN, true))
-		_block(slot, "LanternCap", Vector3(sign * 1.55, 2.56, 0.4), Vector3(0.2, 0.06, 0.2), METAL)
-		_block(slot, "Window", Vector3(sign * 1.7, 1.2, 0.11), Vector3(0.7, 1.0, 0.02), WARM_LIGHT.darkened(0.25), false, Vector3.ZERO, true)
-	if _rng.randf() < 0.35:
-		_light(slot, Vector3(0, 2.2, 1.6), LANTERN.lerp(WARM_LIGHT, 0.4), 7.0, 1.2)
-
-
 # Fundos: porta de serviço, ar-condicionado, cano e janelinha acesa.
 func _build_back(slot: Node3D, width: float) -> void:
 	var half := minf(width * 0.5 - 0.6, 2.2)
@@ -580,72 +509,614 @@ func _build_back(slot: Node3D, width: float) -> void:
 		_pickup(slot, 1, Vector3(half * 0.2 + 0.7, 0, 0.6))
 
 
-# Letreiro vertical de neon, perpendicular à fachada, legível dos dois lados.
-func _build_blade_sign(slot: Node3D, width: float, height: float, plaza: bool) -> void:
-	var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
-	var tall := _rng.randf_range(3.6, minf(7.0, height - 7.5))
-	var y := _rng.randf_range(6.6 + tall * 0.5, minf(height - 1.0 - tall * 0.5, 14.0))
-	if y < 6.6 + tall * 0.5:
-		y = 6.6 + tall * 0.5
-	var sign := _group(slot, "BladeSign", Vector3(_rng.randf_range(-0.3, 0.3) * width, y, 0.75))
-	_block(sign, "Body", Vector3.ZERO, Vector3(0.22, tall, 1.1), METAL)
-	_block(sign, "Arm", Vector3(0, tall * 0.5 - 0.2, -0.45), Vector3(0.1, 0.1, 0.6), METAL)
-	var word := _vertical(_next_word())
-	for face: float in [-1.0, 1.0]:
-		_block(sign, "Glow", Vector3(face * 0.115, 0, 0), Vector3(0.02, tall - 0.2, 0.92), accent, false, Vector3.ZERO, true)
-		_text(sign, word, Vector3(face * 0.13, 0, 0), Vector2(0.72, tall - 0.6), PAINT_WHITE, Vector3(0, face * PI * 0.5, 0))
-	if not plaza and _rng.randf() < 0.3:
-		_light(sign, Vector3(0, -tall * 0.3, 0.9), accent)
+# --- pisos e entradas dos bairros --------------------------------------------
+
+func _build_district_gate(parent: Node3D, at: Vector3, turn: float, title: String,
+		letter_color: Color, board_color: Color) -> void:
+	var gate := _group(parent, "DistrictGate", at, turn)
+	_block(gate, "Header", Vector3(0, 6.7, 0), Vector3(12.0, 1.4, 0.32), board_color)
+	_text(gate, title, Vector3(0, 6.7, 0.18), Vector2(11.2, 0.94), letter_color)
+	_block(gate, "LightStrip", Vector3(0, 5.99, 0.04), Vector3(11.4, 0.06, 0.35),
+			letter_color, false, Vector3.ZERO, true)
+	for side: float in [-1.0, 1.0]:
+		_block(gate, "GatePost", Vector3(side * 5.8, 3.2, 0), Vector3(0.24, 6.4, 0.24), METAL, true)
 
 
-func _build_small_sign(slot: Node3D) -> void:
-	var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
-	var sign := _group(slot, "AlleySign", Vector3(_rng.randf_range(-1.5, 1.5), _rng.randf_range(3.6, 5.2), 0.45))
-	_block(sign, "Body", Vector3.ZERO, Vector3(0.16, 1.6, 0.6), METAL)
-	var word := _vertical(_next_word())
-	for face: float in [-1.0, 1.0]:
-		_block(sign, "Glow", Vector3(face * 0.085, 0, 0), Vector3(0.02, 1.5, 0.52), accent, false, Vector3.ZERO, true)
-		_text(sign, word, Vector3(face * 0.1, 0, 0), Vector2(0.42, 1.3), PAINT_WHITE, Vector3(0, face * PI * 0.5, 0))
-	if _rng.randf() < 0.5:
-		_light(sign, Vector3(0, -0.5, 0.8), accent, 6.0, 1.4)
+func _build_news_floor(street: Node3D) -> void:
+	var floor_group := _group(street, "CreamStoneFloor")
+	# Revestimentos visuais sobre o chão original, sem novas colisões.
+	_block(floor_group, "Stone", Vector3(0, 0.035, 0), Vector3(32, 0.02, 60), PAPER)
+	for index: int in 16:
+		var z := -28.0 + index * 3.7
+		_block(floor_group, "PavingJoint", Vector3(0, 0.049, z), Vector3(32, 0.008, 0.045), PAPER.darkened(0.29))
+	for index: int in 9:
+		_block(floor_group, "PavingJoint", Vector3(-16 + index * 4.0, 0.05, 0),
+				Vector3(0.045, 0.008, 60), PAPER.darkened(0.29))
+	for x: float in [-11.2, -1.4, 1.4, 11.2]:
+		_block(floor_group, "PromenadeBand", Vector3(x, 0.056, 0), Vector3(0.24, 0.009, 60), HEADLINE)
+	for z: float in [14.7, 24.3]:
+		_block(floor_group, "AvenueBand", Vector3(0, 0.057, z), Vector3(32, 0.009, 0.24), INK)
 
 
-func _build_lantern_line(slot: Node3D) -> void:
-	_block(slot, "Wire", Vector3(0, 4.3, 1.5), Vector3(0.03, 0.03, 3.0), METAL)
+func _build_gallery_floor(gallery: Node3D) -> void:
+	var floor_group := _group(gallery, "GlossyTileFloor", Vector3(GALLERY_LENGTH * 0.5, 0, -19.5))
+	var tile := StandardMaterial3D.new()
+	tile.albedo_color = Color(0.20, 0.24, 0.31)
+	tile.metallic = 0.55
+	tile.roughness = 0.18
+	tile.emission_enabled = true
+	tile.emission = Color(0.035, 0.055, 0.085)
+	_mesh(floor_group, _box, "Tiles", Vector3(0, 0.035, 0), Vector3(32, 0.02, 60), tile)
+	for index: int in 17:
+		_block(floor_group, "TileJoint", Vector3(-16 + index * 2.0, 0.049, 0),
+				Vector3(0.045, 0.007, 60), STEEL.darkened(0.25))
+	for index: int in 31:
+		_block(floor_group, "TileJoint", Vector3(0, 0.05, -30 + index * 2.0),
+				Vector3(32, 0.007, 0.045), STEEL.darkened(0.25))
+	for index: int in 5:
+		var color := GALLERY_ACCENTS[index % 2]
+		var z := -26.0 + index * 12.0
+		_block(floor_group, "NeonInlay", Vector3(0, 0.056, z), Vector3(32, 0.008, 0.12),
+				color, false, Vector3.ZERO, true)
+	for side: float in [-1.0, 1.0]:
+		_block(floor_group, "NeonBorder", Vector3(side * 14.0, 0.056, 0), Vector3(0.12, 0.008, 60),
+				GALLERY_ACCENTS[0 if side < 0.0 else 1], false, Vector3.ZERO, true)
+
+
+func _build_backlot_floor(backlot: Node3D) -> void:
+	var floor_group := _group(backlot, "ProductionFloor", Vector3(0, 0, 46))
+	_block(floor_group, "PlywoodBase", Vector3(0, 0.035, 0), Vector3(60, 0.02, 32), WOOD.lightened(0.27))
+	for row: int in 8:
+		var z := -14.0 + row * 4.0
+		for column: int in 6:
+			var x := -25.0 + column * 10.0
+			var color := CANVAS if (row + column) % 3 == 0 else WOOD.lightened(0.19 + 0.04 * (column % 2))
+			_block(floor_group, "Sheet", Vector3(x, 0.049, z), Vector3(9.92, 0.008, 3.92), color)
+			_block(floor_group, "SheetSeam", Vector3(x - 4.4, 0.056, z), Vector3(0.035, 0.006, 3.8), WOOD.darkened(0.18))
+	for side: float in [-1.0, 1.0]:
+		for index: int in 16:
+			var color := PAINT_YELLOW if index % 2 == 0 else INK
+			_block(floor_group, "HazardTape", Vector3(side * 4.7, 0.065, -15 + index * 2),
+					Vector3(0.40, 0.012, 1.90), color)
+		for index: int in 3:
+			var mark := _group(floor_group, "SceneMark", Vector3(side * 10, 0.07, -11 + index * 10))
+			_block(mark, "Cross", Vector3.ZERO, Vector3(1.6, 0.008, 0.13), PAINT_YELLOW)
+			_block(mark, "Cross", Vector3.ZERO, Vector3(0.13, 0.008, 1.6), PAINT_YELLOW)
+			_text(mark, "TOMADA %02d" % (1 + index + (3 if side > 0 else 0)), Vector3(0, 0.015, 1.25),
+					Vector2(4.4, 0.72), INK, Vector3(-PI * 0.5, 0, 0))
+			_block(mark, "ArrowShaft", Vector3(side * 3.0, 0, 0), Vector3(1.8, 0.01, 0.15), PAINT_YELLOW)
+			for turn: float in [-PI * 0.25, PI * 0.25]:
+				_block(mark, "ArrowHead", Vector3(side * 3.65, 0, 0),
+						Vector3(0.75, 0.01, 0.15), PAINT_YELLOW, false, Vector3(0, turn, 0))
+
+
+func _build_signal_floor(district: Node3D) -> void:
+	var floor_group := _group(district, "SignalConcreteFloor", Vector3(0, 0, -46))
+	_block(floor_group, "Concrete", Vector3(0, 0.035, 0), Vector3(60, 0.02, 32), CONCRETE)
+	for index: int in 13:
+		_block(floor_group, "ExpansionJoint", Vector3(-30 + index * 5.0, 0.05, 0),
+				Vector3(0.05, 0.008, 32), CONCRETE.darkened(0.25))
+	for z: float in [-16.0, -8.0, 0.0, 8.0, 16.0]:
+		_block(floor_group, "ExpansionJoint", Vector3(0, 0.05, z), Vector3(60, 0.008, 0.05), CONCRETE.darkened(0.25))
+	for side: float in [-1.0, 1.0]:
+		_block(floor_group, "RedBorder", Vector3(side * 28, 0.057, 0), Vector3(0.4, 0.01, 32), SIGNAL_RED)
+		for index: int in 8:
+			_block(floor_group, "SignalLane", Vector3(side * 4.8, 0.057, -14.0 + index * 4),
+					Vector3(0.22, 0.01, 2.2), SIGNAL_RED)
+
+
+
+# --- oeste: Rua das Bancas ----------------------------------------------------
+
+func _build_news_street(street: Node3D) -> void:
+	_build_news_floor(street)
+	for side: float in [-1.0, 1.0]:
+		var turn := -side * PI * 0.5
+		for index: int in 3:
+			var wall := _group(street, "PosterWall", Vector3(side * 13.8, 0, -23.5 + index * 13.0), turn)
+			_build_poster_wall(wall, index * 2 + (0 if side < 0.0 else 1))
+		for z: float in [-18.5, 1.5]:
+			_build_newsstand(_group(street, "Newsstand", Vector3(side * 10.2, 0, z), turn))
+		for z: float in [-8.5, 10.0]:
+			_build_poster_column(street, Vector3(side * 8.7, 0, z))
+		for z: float in [-25.0, 27.0]:
+			var lamp_at := Vector3(side * 1.5, 0, z)
+			_build_lamp(street, lamp_at)
+			_light(street, lamp_at + Vector3(0, 5.7, 1.4), WARM_LIGHT, 14.0, 1.8)
+		var rear_wall := _group(street, "PosterWall", Vector3(side * 8.5, 0, 28.6), PI)
+		_build_poster_wall(rear_wall, 6)
+	_build_district_gate(street, Vector3(15.2, 0, 19.5), PI * 0.5, "RUA DAS BANCAS", PAPER, HEADLINE)
+
+
+func _build_poster_wall(wall: Node3D, issue: int) -> void:
+	# Uma caixa lisa atende ao Modo Desenho e ao Exílio. Os cartazes são visuais.
+	_block(wall, "Wall", Vector3(0, 1.8, 0), Vector3(11.8, 3.6, 0.42), INK, true)
+	_block(wall, "Coping", Vector3(0, 3.56, 0), Vector3(12.0, 0.16, 0.53), PAPER)
+	for row: int in 2:
+		for column: int in 5:
+			var x := (float(column) - 2.0) * 2.25
+			var y := 1.02 + row * 1.62
+			var index := issue + column + row * 5
+			_build_print(wall, Vector3(x, y, 0.22), Vector2(2.12, 1.49), index)
+
+
+func _build_print(parent: Node3D, at: Vector3, size: Vector2, index: int) -> void:
+	var print_face := _group(parent, "Print", at)
+	var cover := HEADLINE if index % 3 == 0 else PAPER
+	var ink := PAPER if cover == HEADLINE else INK
+	_block(print_face, "Paper", Vector3.ZERO, Vector3(size.x, size.y, 0.02), cover)
+	_block(print_face, "Masthead", Vector3(0, size.y * 0.36, 0.012),
+			Vector3(size.x * 0.88, size.y * 0.13, 0.008), ink)
+	_text(print_face, POSTERS[index % POSTERS.size()], Vector3(0, 0, 0.019), size * Vector2(0.88, 0.57), ink)
+	for line: int in 2:
+		_block(print_face, "Rule", Vector3(-size.x * 0.1, -size.y * (0.34 + line * 0.08), 0.012),
+				Vector3(size.x * (0.66 - line * 0.12), size.y * 0.025, 0.008), ink)
+
+
+func _build_newsstand(stand: Node3D) -> void:
+	_block(stand, "Counter", Vector3(0, 0.52, 0), Vector3(3.6, 1.04, 1.55), PAPER, true)
+	_block(stand, "Backboard", Vector3(0, 1.52, -0.69), Vector3(3.6, 2.1, 0.16), INK, true)
+	_block(stand, "Nameplate", Vector3(0, 2.9, 0.22), Vector3(3.65, 0.49, 0.14), PAPER)
+	_text(stand, "JORNAL DA VITRINE", Vector3(0, 2.9, 0.3), Vector2(3.36, 0.36), INK)
+	for side: float in [-1.0, 1.0]:
+		_block(stand, "AwningPost", Vector3(side * 1.74, 1.79, 0.58), Vector3(0.10, 1.52, 0.10), INK)
+	for stripe: int in 10:
+		var color := PAPER if stripe % 2 == 0 else HEADLINE
+		var x := -1.8 + 0.4 * stripe
+		_block(stand, "AwningStripe", Vector3(x, 2.54, 0.2), Vector3(0.4, 0.09, 2.2), color, false, Vector3(0.19, 0, 0))
+		_block(stand, "Valance", Vector3(x, 2.26, 1.27), Vector3(0.4, 0.19, 0.055), color)
+	for index: int in 5:
+		var x := -1.33 + index * 0.66
+		_build_print(stand, Vector3(x, 1.75, -0.55), Vector2(0.50, 0.66), index)
+		_block(stand, "Clip", Vector3(x, 2.10, -0.53), Vector3(0.11, 0.07, 0.04), STEEL)
+		for copy: int in 4:
+			_block(stand, "Newspaper", Vector3(x + copy * 0.018, 1.057 + copy * 0.034, 0.38),
+					Vector3(0.52, 0.029, 0.54), PAPER.darkened(0.10 * (copy % 2)))
+		_block(stand, "Headline", Vector3(x, 1.176, 0.47), Vector3(0.38, 0.01, 0.12), INK)
+	_pickup(stand, 0, Vector3(-1.82, 0, 1.04))
+	_pickup(stand, 2, Vector3(1.9, 0, 1.48), 0.35)
+	_light(stand, Vector3(0, 2.4, 1.35), WARM_LIGHT, 6.0, 1.1)
+
+
+func _build_poster_column(street: Node3D, at: Vector3) -> void:
+	var column := _group(street, "PosterColumn", at)
+	var body_at := Vector3(0, 1.75, 0)
+	_mesh(column, _cylinder, "Drum", body_at, Vector3(2.4, 3.5, 2.4), _paint(INK))
+	var shape := CylinderShape3D.new()
+	shape.radius = 1.2
+	shape.height = 3.5
+	var body := StaticBody3D.new()
+	body.name = "DrumBody"
+	body.position = body_at
+	var collider := CollisionShape3D.new()
+	collider.shape = shape
+	body.add_child(collider)
+	column.add_child(body)
+	for y: float in [0.14, 3.36]:
+		_mesh(column, _cylinder, "Rim", Vector3(0, y, 0), Vector3(2.56, 0.28, 2.56), _paint(HEADLINE))
+	for index: int in 12:
+		var angle := TAU * index / 12.0
+		var panel := _group(column, "PosterPanel", Vector3(0, 0, 1.21).rotated(Vector3.UP, angle), angle)
+		for row: int in 2:
+			_build_print(panel, Vector3(0, 1.0 + 1.48 * row, 0), Vector2(0.61, 1.4), index + row)
+
+
+# --- leste: Galeria Luminosa --------------------------------------------------
+
+func _build_gallery(gallery: Node3D) -> void:
+	_build_gallery_floor(gallery)
+	_build_arcade_yard(gallery)
+	var bay_width := GALLERY_LENGTH / 3.0
+	for side: int in 2:
+		var sign := -1.0 if side == 0 else 1.0
+		var turn := 0.0 if side == 0 else PI
+		_block(gallery, "Storefronts", Vector3(GALLERY_LENGTH * 0.5, 3.2, sign * (GALLERY_HALF_WIDTH + 3.0)),
+				Vector3(GALLERY_LENGTH, 6.4, 6.0), METAL, true)
+		_block(gallery, "Sidewalk", Vector3(GALLERY_LENGTH * 0.5, 0.048, sign * (GALLERY_HALF_WIDTH - 0.85)),
+				Vector3(GALLERY_LENGTH, 0.022, 1.7), SIDEWALK)
+		_block(gallery, "NeonGuide", Vector3(GALLERY_LENGTH * 0.5, 0.062, sign * 4.45),
+				Vector3(GALLERY_LENGTH, 0.012, 0.1), GALLERY_ACCENTS[side], false, Vector3.ZERO, true)
+		for index: int in 3:
+			var x := (index + 0.5) * bay_width
+			var bay := _group(gallery, "Shopfront", Vector3(x, 0, sign * GALLERY_HALF_WIDTH), turn)
+			var accent := GALLERY_ACCENTS[(index + side) % GALLERY_ACCENTS.size()]
+			var title: String = GALLERY_SIGNS[side][index]
+			_build_gallery_bay(bay, title, accent, side == 0 and index == 0)
+			_light(gallery, Vector3(x, 5.5, sign * 4.8), accent, 12.0, 1.8)
+	_build_gallery_roof(gallery)
+	for x: float in [0.8, GALLERY_LENGTH - 0.8]:
+		var turn := -PI * 0.5 if x < 1.0 else PI * 0.5
+		_build_district_gate(gallery, Vector3(x, 0, 0), turn, "GALERIA LUMINOSA", GALLERY_ACCENTS[0], METAL)
+		_light(gallery, Vector3(x, 5.8, 0), GALLERY_ACCENTS[0].lerp(PAINT_WHITE, 0.5), 12.0, 1.7)
+
+
+# Pátio do Fliper: fileiras de gabinetes ao ar livre que ocupam o resto do bairro, ao norte
+# da galeria coberta. Corredores de 4 m entre as fileiras, bons para lutar em 2D.
+func _build_arcade_yard(gallery: Node3D) -> void:
+	var yard := _group(gallery, "PatioDoFliper", Vector3(GALLERY_LENGTH * 0.5, 0, -29.5))
+	for row: int in 3:
+		var z := -12.0 + row * 12.0
+		var accent := GALLERY_ACCENTS[row % GALLERY_ACCENTS.size()]
+		for index: int in 4:
+			var x := -7.5 + index * 5.0
+			_build_arcade(_group(yard, "ArcadeCabinet", Vector3(x, 0, z - 0.46), PI), (index + row) % 3)
+			_build_arcade(_group(yard, "ArcadeCabinet", Vector3(x, 0, z + 0.46)), (index + row + 1) % 3)
+		for side: float in [-1.0, 1.0]:
+			_block(yard, "RowPost", Vector3(side * 10.4, 1.6, z), Vector3(0.14, 3.2, 0.14), METAL, true)
+		_block(yard, "RowNeon", Vector3(0, 3.2, z), Vector3(20.8, 0.1, 0.1), accent, false, Vector3.ZERO, true)
+		_block(yard, "FloorGlow", Vector3(0, 0.06, z), Vector3(20.8, 0.01, 2.6), accent.darkened(0.55), false, Vector3.ZERO, true)
+		if row == 1:
+			_light(yard, Vector3(0, 4.0, z), accent.lerp(PAINT_WHITE, 0.4), 18.0, 2.0)
+	var sign := _group(yard, "YardSign", Vector3(0, 0, -16.5))
+	_block(sign, "Post", Vector3(-6.2, 2.6, 0), Vector3(0.2, 5.2, 0.2), METAL, true)
+	_block(sign, "Post", Vector3(6.2, 2.6, 0), Vector3(0.2, 5.2, 0.2), METAL, true)
+	_block(sign, "Board", Vector3(0, 4.7, 0), Vector3(12.8, 1.5, 0.2), INK)
+	_text(sign, "PÁTIO DO FLIPER", Vector3(0, 4.7, 0.12), Vector2(11.6, 1.0), GALLERY_ACCENTS[1])
+	_text(sign, "PÁTIO DO FLIPER", Vector3(0, 4.7, -0.12), Vector2(11.6, 1.0), GALLERY_ACCENTS[1], Vector3(0, PI, 0))
 	for index: int in 3:
-		_mesh(slot, _sphere, "Lantern", Vector3(0, 4.0, 0.6 + index * 0.9), Vector3(0.3, 0.4, 0.3), _paint(LANTERN, true))
+		_build_vending(yard, Vector3(13.2, 0, -10.0 + index * 9.0), GALLERY_ACCENTS[index % GALLERY_ACCENTS.size()])
+	_pickup(yard, 0, Vector3(-11.5, 0, -6.0))
+	_pickup(yard, 1, Vector3(11.0, 0, 6.0))
+	_pickup(yard, 2, Vector3(-3.0, 0, 15.0))
 
 
-# Poste de rua com transformador e fios até o próximo vão.
-func _build_pole(slot: Node3D, width: float) -> void:
-	var pole := _group(slot, "UtilityPole", Vector3(-width * 0.5 + 0.3, 0, 1.25))
-	_block(pole, "Pole", Vector3(0, 4.4, 0), Vector3(0.22, 8.8, 0.22), Color(0.26, 0.24, 0.22), true)
-	_block(pole, "Crossarm", Vector3(0, 8.2, 0), Vector3(0.12, 0.12, 2.0), METAL)
-	_block(pole, "Crossarm", Vector3(0, 7.4, 0), Vector3(0.12, 0.12, 1.4), METAL)
-	_mesh(pole, _cylinder, "Transformer", Vector3(0, 6.4, 0.32), Vector3(0.34, 0.9, 0.34), _paint(STEEL))
-	_block(pole, "StreetLight", Vector3(0, 5.4, 0.75), Vector3(0.36, 0.1, 0.9), WARM_LIGHT, false, Vector3.ZERO, true)
-	for offset: float in [-0.9, 0.0, 0.9]:
-		_block(pole, "Wire", Vector3(SLOT * 1.5, 8.25, offset), Vector3(SLOT * 3.0, 0.025, 0.025), Color(0.03, 0.03, 0.04))
-	_block(pole, "DropWire", Vector3(0.9, 7.0, -0.6), Vector3(0.025, 0.025, 2.6), Color(0.03, 0.03, 0.04), false, Vector3(0.5, 0.6, 0))
+func _build_gallery_bay(bay: Node3D, title: String, accent: Color, arcade: bool) -> void:
+	_block(bay, "Sign", Vector3(0, 4.28, 0.10), Vector3(GALLERY_LENGTH / 3.0, 1.06, 0.20), INK)
+	_text(bay, title, Vector3(0, 4.28, 0.21), Vector2(8.1, 0.70), accent)
+	for y: float in [3.71, 4.85]:
+		_block(bay, "Tube", Vector3(0, y, 0.20), Vector3(GALLERY_LENGTH / 3.0, 0.085, 0.10), accent, false, Vector3.ZERO, true)
+	for side: float in [-1.0, 1.0]:
+		var x := side * 2.55
+		_panel(bay, "DisplayWindow", Vector3(x, 1.84, 0.08), Vector2(3.65, 2.75),
+				accent.lerp(GLASS, 0.53), accent.darkened(0.48))
+		for trim: float in [-1.0, 1.0]:
+			_block(bay, "WindowTrim", Vector3(x + trim * 1.83, 1.84, 0.1), Vector3(0.1, 2.85, 0.09), STEEL)
+		_block(bay, "DisplayShelf", Vector3(x, 0.92, 0.11), Vector3(3.6, 0.15, 0.12), STEEL)
+		for index: int in 3:
+			_block(bay, "Display", Vector3(x + (index - 1.0) * 0.86, 1.33 + 0.1 * index, 0.12),
+					Vector3(0.44, 0.73 + 0.2 * index, 0.08), STEEL.darkened(0.35))
+	_block(bay, "Door", Vector3(0, 1.43, 0.09), Vector3(1.35, 2.86, 0.10), METAL)
+	_block(bay, "Handle", Vector3(0.37, 1.22, 0.16), Vector3(0.07, 0.34, 0.08), accent)
+	if arcade:
+		for index: int in 3:
+			_build_arcade(_group(bay, "ArcadeCabinet", Vector3(-2.55 + 2.55 * index, 0, 1.0)), index)
+	_pickup(bay, 0 if arcade else 1, Vector3(4.15, 0, 1.02))
 
 
-# --- telhados andáveis: escadas metálicas e passarelas -------------------------------
+func _build_arcade(cabinet: Node3D, index: int) -> void:
+	var accent := GALLERY_ACCENTS[index]
+	_block(cabinet, "Case", Vector3(0, 0.94, 0), Vector3(0.96, 1.88, 0.88), INK, true)
+	_panel(cabinet, "Screen", Vector3(0, 1.46, 0.45), Vector2(0.67, 0.49), accent, accent.darkened(0.55))
+	_block(cabinet, "Marquee", Vector3(0, 1.85, 0.46), Vector3(0.88, 0.26, 0.05), accent, false, Vector3.ZERO, true)
+	_text(cabinet, ARCADE_TITLES[index], Vector3(0, 1.85, 0.49), Vector2(0.76, 0.18), INK)
+	_block(cabinet, "Controls", Vector3(0, 1.05, 0.52), Vector3(0.92, 0.16, 0.44), STEEL, true)
+	_block(cabinet, "Joystick", Vector3(-0.23, 1.18, 0.57), Vector3(0.06, 0.11, 0.06), PAINT_WHITE)
+	for button: int in 3:
+		_mesh(cabinet, _cylinder, "Button", Vector3(0.04 + button * 0.14, 1.14, 0.57),
+				Vector3(0.09, 0.035, 0.09), _paint(GALLERY_ACCENTS[button], true))
 
-func _build_rooftop_routes(routes: Node3D) -> void:
-	# Inclinação abaixo de 30° (limite de piso do herói).
-	# Norte: escada ao lado da avenida até o telhado de 6 m e passarela sobre a avenida.
-	_build_stairs(routes, Vector3(-4.2, 0, -33.0), Vector3(-4.2, 6.0, -44.0), 1.6)
-	_build_catwalk(routes, Vector3(0, 6.0, -45.0), Vector3(10.6, 0, 2.0))
-	# Sul: escada dentro do beco até o telhado de 7 m e passarela sobre o beco.
-	_build_stairs(routes, Vector3(17.75, 0, 33.0), Vector3(17.75, 7.0, 46.0), 1.3)
-	_build_catwalk(routes, Vector3(18.5, 7.0, 47.0), Vector3(3.6, 0, 2.0))
 
+func _build_gallery_roof(gallery: Node3D) -> void:
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = Color(0.23, 0.65, 0.76, 0.22)
+	# Perfil do arco em (z, y), de uma fachada à outra.
+	var profile := PackedVector2Array([
+		Vector2(-GALLERY_HALF_WIDTH, 5.8), Vector2(-4.8, 6.7), Vector2(-2.6, 7.24),
+		Vector2(0, 7.46), Vector2(2.6, 7.24), Vector2(4.8, 6.7), Vector2(GALLERY_HALF_WIDTH, 5.8),
+	])
+	for index: int in 7:
+		var x := index * GALLERY_LENGTH / 6.0
+		for side: float in [-1.0, 1.0]:
+			_block(gallery, "ArchPost", Vector3(x, 2.9, side * (GALLERY_HALF_WIDTH - 0.14)),
+					Vector3(0.24, 5.8, 0.24), STEEL, true)
+		for joint: int in profile.size() - 1:
+			var start := profile[joint]
+			var end := profile[joint + 1]
+			_beam(gallery, "Arch", Vector3(x, start.y, start.x), Vector3(x, end.y, end.x), 0.18, STEEL)
+	for joint: int in profile.size() - 1:
+		var start := profile[joint]
+		var end := profile[joint + 1]
+		var middle := (start + end) * 0.5
+		var slope := -start.angle_to_point(end)
+		_mesh(gallery, _quad, "CanopyGlass", Vector3(GALLERY_LENGTH * 0.5, middle.y + 0.08, middle.x),
+				Vector3(GALLERY_LENGTH, start.distance_to(end), 1.0), glass, Vector3(slope + PI * 0.5, 0, 0))
+	for joint: Vector2 in profile:
+		_block(gallery, "Purlin", Vector3(GALLERY_LENGTH * 0.5, joint.y, joint.x),
+				Vector3(GALLERY_LENGTH, 0.09, 0.09), STEEL)
+
+
+# --- sul: Os Fundos ----------------------------------------------------------
+
+func _build_backlot(backlot: Node3D) -> void:
+	_build_backlot_floor(backlot)
+	_build_district_gate(backlot, Vector3(0, 0, 31), PI, "OS FUNDOS", PAINT_YELLOW, INK)
+	for index: int in BACKLOT_FRONTS.size():
+		var front: Array = BACKLOT_FRONTS[index]
+		var wall := _group(backlot, "FalseFront", front[0], front[1])
+		_build_set_wall(wall, 6.5 + (index % 3) * 0.85, index % SET_TITLES.size())
+	for side: float in [-1.0, 1.0]:
+		for z: float in [35.5, 46.0, 58.0]:
+			_build_spotlight(_group(backlot, "TripodSpot", Vector3(side * 6.2, 0, z), PI))
+		_light(backlot, Vector3(side * 22.0, 6.6, 47.0), WARM_LIGHT, 18.0, 2.0)
+	_build_camera_track(_group(backlot, "CameraTrack", Vector3(-9.5, 0, 49.0)))
+	_build_scaffold(_group(backlot, "WalkableScaffold", Vector3(14, 0, 34)))
+	_build_scaffold(_group(backlot, "WalkableScaffold", Vector3(-19, 0, 32)))
+	for index: int in EQUIPMENT_SPOTS.size():
+		_build_equipment(_group(backlot, "Equipment", EQUIPMENT_SPOTS[index]), 2 + index % 2, index % 3)
+
+
+func _build_set_wall(wall: Node3D, height: float, index: int) -> void:
+	var front := CANVAS.lerp(ACCENTS[(index * 2 + 2) % ACCENTS.size()], 0.26)
+	_block(wall, "Plywood", Vector3(0, height * 0.5, 0), Vector3(7.1, height, 0.30), WOOD, true)
+	_block(wall, "PaintedFace", Vector3(0, height * 0.5, 0.152), Vector3(7.05, height - 0.04, 0.012), front)
+	_block(wall, "PaintedLintel", Vector3(0, height * 0.74, 0.168), Vector3(6.8, 0.36, 0.014), INK)
+	_text(wall, SET_TITLES[index], Vector3(0, height * 0.87, 0.17),
+			Vector2(6.4, 0.73), INK)
+	for x: float in [-2.4, 0.0, 2.4]:
+		_block(wall, "PaintedWindow", Vector3(x, height * 0.49, 0.167), Vector3(1.55, 2.1, 0.014), INK)
+		_block(wall, "PaintedGlass", Vector3(x, height * 0.49, 0.179), Vector3(1.27, 1.78, 0.012),
+				front.lerp(GLASS, 0.55))
+	for x: float in [-3.35, -1.12, 1.12, 3.35]:
+		_block(wall, "BackStud", Vector3(x, height * 0.5, -0.25), Vector3(0.16, height, 0.2), WOOD.darkened(0.28))
+	for x: float in [-2.95, 2.95]:
+		_beam(wall, "DiagonalBrace", Vector3(x, height * 0.76, -0.24), Vector3(x, 0.13, -2.8),
+				0.18, WOOD.lightened(0.12), true)
+		_block(wall, "BraceFoot", Vector3(x, 0.08, -2.75), Vector3(0.37, 0.16, 0.83), WOOD.darkened(0.22), true)
+	_block(wall, "BackBinding", Vector3(0, height * 0.44, -0.35), Vector3(7.1, 0.18, 0.13), WOOD.darkened(0.24))
+	_text(wall, "CENÁRIO %02d" % (index + 1), Vector3(0, 2.0, -0.162), Vector2(3.0, 0.45),
+			PAINT_YELLOW, Vector3(0, PI, 0))
+
+
+func _build_spotlight(tripod: Node3D) -> void:
+	var joint := Vector3(0, 1.55, 0)
+	for leg: int in 3:
+		var foot := Vector3(0, 0.09, 0.68).rotated(Vector3.UP, leg * TAU / 3.0)
+		_beam(tripod, "Leg", joint, foot, 0.11, STEEL, true)
+		_block(tripod, "Foot", Vector3(foot.x, 0.065, foot.z), Vector3(0.23, 0.13, 0.23), METAL)
+	_block(tripod, "Mast", Vector3(0, 1.65, 0), Vector3(0.16, 1.1, 0.16), STEEL)
+	var head := _group(tripod, "Reflector", Vector3(0, 2.28, 0))
+	head.rotation.x = 0.24
+	_block(head, "Housing", Vector3.ZERO, Vector3(0.88, 0.65, 0.58), METAL)
+	_block(head, "Lamp", Vector3(0, 0, 0.306), Vector3(0.68, 0.47, 0.03), WARM_LIGHT,
+			false, Vector3.ZERO, true)
+	for side: float in [-1.0, 1.0]:
+		_block(head, "BarnDoor", Vector3(side * 0.43, 0, 0.45), Vector3(0.055, 0.67, 0.35), METAL,
+				false, Vector3(0, side * 0.42, 0))
+	_light(tripod, Vector3(0, 3.4, 1.7), WARM_LIGHT, 12.0, 1.9)
+	var spot := SpotLight3D.new()
+	spot.name = "StageSpot"
+	spot.position = Vector3(0, 0, 0.34)
+	spot.rotation.y = PI
+	spot.light_color = WARM_LIGHT
+	spot.light_energy = 4.0
+	spot.spot_range = 15.0
+	spot.spot_angle = 27.0
+	spot.spot_attenuation = 0.65
+	spot.shadow_enabled = false
+	head.add_child(spot)
+	var cone := CylinderMesh.new()
+	cone.top_radius = 2.4
+	cone.bottom_radius = 0.18
+	cone.height = 7.2
+	cone.radial_segments = 24
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glow.albedo_color = Color(1.0, 0.87, 0.52, 0.035)
+	glow.emission_enabled = true
+	glow.emission = WARM_LIGHT
+	glow.emission_energy_multiplier = 1.6
+	_mesh(head, cone, "VisibleBeam", Vector3(0, 0, 3.96), Vector3.ONE, glow, Vector3(PI * 0.5, 0, 0))
+
+
+func _build_camera_track(track: Node3D) -> void:
+	for side: float in [-1.0, 1.0]:
+		_block(track, "Rail", Vector3(side * 0.78, 0.07, 0), Vector3(0.075, 0.14, 14.8), STEEL)
+	for index: int in 18:
+		_block(track, "Sleeper", Vector3(0, 0.025, -7.10 + index * 0.835), Vector3(1.9, 0.05, 0.21), WOOD)
+	var dolly := _group(track, "CameraDolly", Vector3(0, 0, 2.2))
+	_block(dolly, "Platform", Vector3(0, 0.34, 0), Vector3(1.95, 0.22, 1.55), STEEL, true)
+	_block(dolly, "Pier", Vector3(0, 0.83, 0), Vector3(0.19, 0.8, 0.19), METAL)
+	_block(dolly, "Camera", Vector3(0, 1.38, 0), Vector3(0.59, 0.45, 0.84), INK, true)
+	_mesh(dolly, _cylinder, "Lens", Vector3(0, 1.35, 0.51), Vector3(0.27, 0.25, 0.27), _paint(METAL),
+			Vector3(PI * 0.5, 0, 0))
+	_mesh(dolly, _cylinder, "Optics", Vector3(0, 1.35, 0.64), Vector3(0.20, 0.02, 0.20), _paint(GLASS),
+			Vector3(PI * 0.5, 0, 0))
+	_block(dolly, "Recording", Vector3(0.23, 1.56, 0.429), Vector3(0.09, 0.045, 0.02),
+			SIGNAL_RED, false, Vector3.ZERO, true)
+	for x: float in [-0.78, 0.78]:
+		for z: float in [-0.54, 0.54]:
+			_mesh(dolly, _cylinder, "Wheel", Vector3(x, 0.2, z), Vector3(0.19, 0.13, 0.19),
+					_paint(METAL), Vector3(0, 0, PI * 0.5))
+
+
+func _build_scaffold(scaffold: Node3D) -> void:
+	# As duas rampas têm corrida de 6 m para 2,5 m de subida (~22,6°).
+	_build_stairs(scaffold, Vector3(0, 0, 0), Vector3(0, 2.5, 6), 3.0)
+	_build_scaffold_deck(scaffold, Vector3(0, 2.5, 8.5), 5.0)
+	_build_stairs(scaffold, Vector3(0, 2.5, 11), Vector3(0, 5.0, 17), 3.0)
+	_build_scaffold_deck(scaffold, Vector3(0, 5.0, 20.0), 6.0)
+	_block(scaffold, "CanvasBackdrop", Vector3(0, 6.25, 22.85), Vector3(9.2, 2.5, 0.19), CANVAS, true)
+	_text(scaffold, "CORTA!", Vector3(0, 6.28, 22.74), Vector2(6.8, 1.1), INK, Vector3(0, PI, 0))
+	_block(scaffold, "Landing", Vector3(4.05, 3.59, 19.95), Vector3(2.2, 0.22, 3.0), STEEL, true)
+	_block(scaffold, "Landing", Vector3(6.30, 2.34, 19.95), Vector3(2.2, 0.22, 3.0), STEEL, true)
+	_block(scaffold, "Landing", Vector3(8.35, 1.09, 19.95), Vector3(1.8, 0.22, 3.0), STEEL, true)
+
+
+func _build_scaffold_deck(scaffold: Node3D, center: Vector3, depth: float) -> void:
+	var deck := _group(scaffold, "ScaffoldLevel", center)
+	_block(deck, "WalkableDeck", Vector3(0, -0.13, 0), Vector3(6.0, 0.26, depth), STEEL, true)
+	for side: float in [-1.0, 1.0]:
+		var x := side * 2.88
+		for end: float in [-1.0, 1.0]:
+			var z := end * (depth * 0.5 - 0.16)
+			_block(deck, "Upright", Vector3(x, (1.03 - center.y) * 0.5, z),
+					Vector3(0.18, center.y + 1.03, 0.18), METAL, true)
+		for y: float in [0.5, 1.0]:
+			_block(deck, "Guardrail", Vector3(x, y, 0), Vector3(0.09, 0.09, depth), STEEL)
+		_beam(deck, "CrossBrace", Vector3(x, -center.y + 0.18, -depth * 0.5 + 0.16),
+				Vector3(x, -0.28, depth * 0.5 - 0.16), 0.10, METAL)
+		_beam(deck, "CrossBrace", Vector3(x, -center.y + 0.18, depth * 0.5 - 0.16),
+				Vector3(x, -0.28, -depth * 0.5 + 0.16), 0.10, METAL)
+		for stripe: int in 9:
+			_block(deck, "WarningTape", Vector3(side * 2.991, -0.13, (stripe - 4.0) * depth / 9.0),
+					Vector3(0.022, 0.21, depth / 9.0), PAINT_YELLOW if stripe % 2 == 0 else INK)
+
+
+func _build_equipment(equipment: Node3D, cases: int, variant: int) -> void:
+	for index: int in cases:
+		var y := 0.36 + index * 0.70
+		var x := 0.12 * (index % 2)
+		_block(equipment, "FlightCase", Vector3(x, y, 0), Vector3(1.58, 0.70, 1.12), METAL, true)
+		for side: float in [-1.0, 1.0]:
+			_block(equipment, "CaseTrim", Vector3(x, y + side * 0.32, 0), Vector3(1.62, 0.06, 1.16), STEEL)
+			_block(equipment, "Latch", Vector3(x + side * 0.54, y + 0.09, 0.577), Vector3(0.16, 0.21, 0.05), STEEL)
+		_text(equipment, "CENA %02d" % (variant * 3 + index + 1), Vector3(x, y, 0.574),
+				Vector2(0.66, 0.22), PAINT_YELLOW)
+	for side: float in [-1.0, 1.0]:
+		_mesh(equipment, _cylinder, "ReelFlange", Vector3(1.53 + side * 0.26, 0.43, 0.25),
+				Vector3(0.82, 0.085, 0.82), _paint(WOOD), Vector3(0, 0, PI * 0.5))
+	_mesh(equipment, _torus, "CableCoil", Vector3(1.53, 0.41, 0.25), Vector3(0.36, 1.55, 0.36),
+			_paint(INK), Vector3(0, 0, PI * 0.5))
+	_pickup(equipment, variant, Vector3(-0.89, 0, 1.00), 0.23)
+	_pickup(equipment, (variant + 1) % 3, Vector3(1.14, 0, 1.25), -0.4)
+
+
+# --- norte: Torre do Sinal ----------------------------------------------------
+
+func _build_signal_district(district: Node3D) -> void:
+	_build_signal_floor(district)
+	_build_district_gate(district, Vector3(0, 0, -31), 0.0, "TORRE DO SINAL", PAINT_WHITE, HEADLINE)
+	_light(district, Vector3(-24, 5.0, -48), DISPLAY_LIGHT, 16.0, 1.7)
+	_light(district, Vector3(12.3, 6.0, -58.0), SIGNAL_RED, 13.0, 1.8)
+	# O piso existente fornece a colisão contínua entre a praça e a laje.
+	var slab := _group(district, "SignalSlab", Vector3(0, 0, -43.9))
+	_block(slab, "ConcretePad", Vector3(0, 0.018, 0), Vector3(34.0, 0.034, 22.2), CONCRETE)
+	for x: float in [-11.3, 0.0, 11.3]:
+		_block(slab, "Joint", Vector3(x, 0.037, 0), Vector3(0.035, 0.008, 22.14), CONCRETE.darkened(0.28))
+	for z: float in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+		_block(slab, "Joint", Vector3(0, 0.038, z), Vector3(33.90, 0.008, 0.035), CONCRETE.darkened(0.28))
+	for side: float in [-1.0, 1.0]:
+		var fence := _group(slab, "EdgeFence", Vector3(side * 16.95, 0, 0), PI * 0.5)
+		_build_signal_fence(fence, 20.5)
+		var rear := _group(slab, "RearFence", Vector3(side * 10.9, 0, -11.03))
+		_build_signal_fence(rear, 10.0)
+		_light(slab, Vector3(side * 16.2, 3.3, -7.8), SIGNAL_RED, 9.0, 0.95)
+		_light(slab, Vector3(side * 16.2, 4.2, 7.2), DISPLAY_LIGHT, 12.0, 0.85)
+	_text(slab, "TORRE DO SINAL", Vector3(0, 0.046, 8.4), Vector2(11.0, 1.1), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
+	_build_signal_tower(_group(district, "TransmissionTower", Vector3(12.3, 0, -59.85)))
+	_build_van(district, Vector3(-23.0, 0, -49.0))
+	_pickup(district, 0, Vector3(-15.3, 0, -52.8))
+	_pickup(district, 1, Vector3(15.2, 0, -34.4))
+
+
+func _build_signal_fence(fence: Node3D, length: float) -> void:
+	_solid(fence, "Fence", Vector3(0, 0.56, 0), Vector3(length, 1.12, 0.17))
+	for y: float in [0.23, 0.63, 1.10]:
+		_block(fence, "Rail", Vector3(0, y, 0), Vector3(length, 0.08, 0.09), STEEL)
+	var divisions := ceili(length / 1.85)
+	for index: int in divisions + 1:
+		var x := length * (float(index) / divisions - 0.5)
+		_block(fence, "Post", Vector3(x, 0.59, 0), Vector3(0.13, 1.18, 0.13), METAL)
+		if index % 3 == 0:
+			_block(fence, "Reflector", Vector3(x, 1.18, 0), Vector3(0.17, 0.065, 0.17),
+					SIGNAL_RED, false, Vector3.ZERO, true)
+
+
+func _build_signal_tower(tower: Node3D) -> void:
+	_block(tower, "ConcreteFooting", Vector3(0, 0.72, 0), Vector3(9.6, 1.44, 9.6), CONCRETE, true)
+	_block(tower, "Sign", Vector3(0, 3.9, 4.78), Vector3(10.5, 3.5, 0.30), INK)
+	_text(tower, "NO AR", Vector3(0, 3.9, 4.95), Vector2(9.7, 2.6), SIGNAL_RED)
+	for side: float in [-1.0, 1.0]:
+		_block(tower, "SignBeacon", Vector3(side * 4.65, 5.3, 4.96), Vector3(0.35, 0.17, 0.12),
+				SIGNAL_RED, false, Vector3.ZERO, true)
+		_beam(tower, "SignPost", Vector3(side * 3.43, 1.17, 4.63), Vector3(side * 3.43, 5.6, 4.63), 0.17, STEEL)
+
+	var corners: Array[Vector2] = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+	for tier: int in 8:
+		var base_y := 1.44 + 7.0 * tier
+		var base_width := lerpf(4.46, 1.05, tier / 8.0)
+		var top_width := lerpf(4.46, 1.05, (tier + 1) / 8.0)
+		for index: int in corners.size():
+			var a := corners[index]
+			var b := corners[(index + 1) % corners.size()]
+			var low_a := Vector3(a.x * base_width, base_y, a.y * base_width)
+			var low_b := Vector3(b.x * base_width, base_y, b.y * base_width)
+			var top_a := Vector3(a.x * top_width, base_y + 7.0, a.y * top_width)
+			var top_b := Vector3(b.x * top_width, base_y + 7.0, b.y * top_width)
+			_beam(tower, "TowerLeg", low_a, top_a, 0.34, STEEL)
+			_beam(tower, "CrossTie", low_a, low_b, 0.22, STEEL)
+			_beam(tower, "Lattice", low_a, top_b, 0.15, METAL.lightened(0.14))
+			_beam(tower, "Lattice", low_b, top_a, 0.15, METAL.lightened(0.14))
+		if tier in [2, 5, 7]:
+			_block(tower, "Beacon", Vector3(0, base_y + 0.2, base_width + 0.16), Vector3(0.45, 0.38, 0.26),
+					SIGNAL_RED, false, Vector3.ZERO, true)
+
+	_block(tower, "AntennaMast", Vector3(0, 61.4, 0), Vector3(0.31, 8.0, 0.31), STEEL)
+	_block(tower, "MastBeacon", Vector3(0, 65.6, 0), Vector3(0.62, 0.47, 0.62), SIGNAL_RED, false, Vector3.ZERO, true)
+	for y: float in [58.4, 61.0, 63.2]:
+		_block(tower, "Antenna", Vector3(0, y, 0), Vector3(3.3, 0.09, 0.09), STEEL)
+		_block(tower, "Antenna", Vector3(0, y, 0), Vector3(0.09, 0.09, 2.5), STEEL)
+	var dish_mesh := _make_dish_mesh()
+	_build_signal_dish(tower, Vector3(3.0, 19.0, 3.15), 0.42, 3.0, dish_mesh)
+	_build_signal_dish(tower, Vector3(-2.65, 29.5, 2.65), -0.62, 2.35, dish_mesh)
+	_build_signal_dish(tower, Vector3(1.74, 43.4, 2.05), 0.16, 1.6, dish_mesh)
+
+
+func _make_dish_mesh() -> ArrayMesh:
+	# Paraboloide unitário voltado para +Z, com profundidade de 0,32 no aro.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for segment: int in DISH_SEGMENTS:
+		var a := Vector2.from_angle(TAU * segment / DISH_SEGMENTS)
+		var b := Vector2.from_angle(TAU * (segment + 1) / DISH_SEGMENTS)
+		for ring: int in DISH_RINGS:
+			var r0 := float(ring) / DISH_RINGS
+			var r1 := float(ring + 1) / DISH_RINGS
+			var z0 := 0.32 * r0 * r0
+			var z1 := 0.32 * r1 * r1
+			var fan := PackedVector3Array([Vector3(a.x * r0, a.y * r0, z0)])
+			if ring > 0:
+				fan.append(Vector3(b.x * r0, b.y * r0, z0))
+			fan.append(Vector3(b.x * r1, b.y * r1, z1))
+			fan.append(Vector3(a.x * r1, a.y * r1, z1))
+			surface.add_triangle_fan(fan)
+	surface.generate_normals()
+	surface.index()
+	return surface.commit()
+
+
+func _build_signal_dish(tower: Node3D, at: Vector3, yaw: float, radius: float, dish_mesh: ArrayMesh) -> void:
+	var dish := _group(tower, "SatelliteDish", at, yaw)
+	dish.rotation.x = -0.16
+	var shell := StandardMaterial3D.new()
+	shell.albedo_color = Color(0.72, 0.74, 0.78)
+	shell.metallic = 0.42
+	shell.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh(dish, dish_mesh, "ParabolicReflector", Vector3.ZERO, Vector3.ONE * radius, shell)
+	var feed := Vector3(0, 0, radius * 0.76)
+	_mesh(dish, _sphere, "FeedHorn", feed, Vector3.ONE * radius * 0.1, _paint(METAL))
+	for index: int in 3:
+		var rim := Vector2.from_angle(TAU * index / 3.0) * radius * 0.9
+		_beam(dish, "FeedSupport", Vector3(rim.x, rim.y, radius * 0.2592), feed, 0.055, STEEL)
+
+
+
+# --- rampas metálicas ---------------------------------------------------------
 
 func _build_stairs(routes: Node3D, bottom: Vector3, top: Vector3, width: float) -> void:
 	var run := top - bottom
 	var length := run.length()
 	var pitch := atan2(run.y, absf(run.z)) * (1.0 if run.z < 0.0 else -1.0)
-	var stairs := _group(routes, "MetalStairs", (bottom + top) * 0.5 - Vector3(0, 0.12, 0))
+	var normal := Vector3.UP.rotated(Vector3.RIGHT, pitch)
+	var stairs := _group(routes, "MetalStairs", (bottom + top) * 0.5 - normal * 0.12)
 	stairs.rotation.x = pitch
 	_block(stairs, "Ramp", Vector3.ZERO, Vector3(width, 0.24, length), STEEL, true)
 	for index: int in int(length / 0.7):
@@ -658,19 +1129,6 @@ func _build_stairs(routes: Node3D, bottom: Vector3, top: Vector3, width: float) 
 	for part: float in [0.35, 0.7]:
 		var at := bottom + run * part
 		_block(routes, "StairPost", Vector3(at.x, at.y * 0.5 - 0.1, at.z), Vector3(0.14, at.y - 0.2, 0.14), METAL)
-
-
-func _build_catwalk(routes: Node3D, center: Vector3, size: Vector3) -> void:
-	var walk := _group(routes, "Catwalk", center)
-	_block(walk, "Deck", Vector3(0, -0.12, 0), Vector3(size.x, 0.24, size.z), STEEL, true)
-	for sign: float in [-1.0, 1.0]:
-		_block(walk, "Rail", Vector3(0, 1.0, sign * size.z * 0.5), Vector3(size.x, 0.06, 0.06), STEEL.lightened(0.2))
-		_block(walk, "MidRail", Vector3(0, 0.55, sign * size.z * 0.5), Vector3(size.x, 0.04, 0.04), STEEL)
-		_block(walk, "Edge", Vector3(0, 0.02, sign * (size.z * 0.5 - 0.1)), Vector3(size.x, 0.02, 0.2), PAINT_YELLOW)
-		for index: int in int(size.x / 1.7) + 1:
-			_block(walk, "RailPost", Vector3(-size.x * 0.5 + index * size.x / maxf(1.0, float(int(size.x / 1.7))), 0.5, sign * size.z * 0.5),
-					Vector3(0.05, 1.0, 0.05), STEEL)
-	_block(walk, "Beam", Vector3(0, -0.4, 0), Vector3(size.x, 0.3, 0.2), METAL)
 
 
 # --- praça: telões e mobiliário -------------------------------------------------------
@@ -777,32 +1235,21 @@ func _build_portrait(parent: Node, at: Vector3) -> void:
 
 # Mobiliário da praça, só onde há prédio atrás (as bocas das ruas ficam livres).
 func _build_props(props: Node3D, side_index: int) -> void:
-	var side := props.get_parent() as Node3D
-	var kinds: Array[String] = ["bench", "totem", "vending", "bench"]
-	var spots: Array[float] = [-24.0, -18.0, -12.0, -6.0, 0.0, 6.0, 12.0, 18.0, 24.0]
-	for index: int in spots.size():
-		var behind: Vector3 = side.transform * Vector3(spots[index], 0, -2.0)
-		if not _in_any_lot(behind):
-			continue
-		if index % 2 == 0:
-			_build_lamp(props, Vector3(spots[index], 0, 2.5))
-			continue
-		var kind := kinds[(index / 2 + side_index) % kinds.size()]
-		if side_index == 3 and index == 1:
-			kind = "van"
-		elif side_index == 2 and index == 5:
-			kind = "kiosk"
-		match kind:
+	for index: int in PLAZA_PROPS[side_index].size():
+		var x := -24.0 + index * 6.0
+		match PLAZA_PROPS[side_index][index]:
+			"lamp":
+				_build_lamp(props, Vector3(x, 0, 2.5))
 			"bench":
-				_build_bench(props, Vector3(spots[index], 0, 1.3))
+				_build_bench(props, Vector3(x, 0, 1.3))
 			"totem":
-				_build_totem(props, Vector3(spots[index], 0, 1.7))
+				_build_totem(props, Vector3(x, 0, 1.7))
 			"vending":
-				_build_vending(props, Vector3(spots[index], 0, 0.55))
+				_build_vending(props, Vector3(x, 0, 0.55), ACCENTS[5] if side_index == 0 else ACCENTS[0])
 			"van":
-				_build_van(props, Vector3(spots[index], 0, 2.2))
+				_build_van(props, Vector3(x, 0, 2.2))
 			"kiosk":
-				_build_kiosk(props, Vector3(spots[index], 0, 1.6))
+				_build_kiosk(props, Vector3(x, 0, 1.6))
 
 
 func _build_lamp(parent: Node, at: Vector3) -> void:
@@ -836,11 +1283,10 @@ func _build_totem(parent: Node, at: Vector3) -> void:
 				Vector3(0.16, 0.36 + index * 0.28, 0.02), PAINT_YELLOW, false, Vector3.ZERO, true)
 
 
-func _build_vending(parent: Node, at: Vector3) -> void:
+func _build_vending(parent: Node, at: Vector3, accent: Color) -> void:
 	var machine := _group(parent, "Vending", at)
-	var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
 	_block(machine, "Body", Vector3(0, 1.0, 0), Vector3(1.1, 2.0, 0.75), accent.darkened(0.2), true)
-	_block(machine, "Glass", Vector3(-0.12, 1.25, 0.385), Vector3(0.7, 1.2, 0.02), KONBINI_LIGHT, false, Vector3.ZERO, true)
+	_block(machine, "Glass", Vector3(-0.12, 1.25, 0.385), Vector3(0.7, 1.2, 0.02), DISPLAY_LIGHT, false, Vector3.ZERO, true)
 	for row: int in 3:
 		for column: int in 4:
 			_block(machine, "Can", Vector3(-0.36 + column * 0.16, 0.85 + row * 0.38, 0.4), Vector3(0.1, 0.22, 0.01),
@@ -925,15 +1371,6 @@ func _build_outskirts(outskirts: Node3D) -> void:
 			if _rng.randf() < 0.5:
 				_block(frame, "Beacon", Vector3(x + width * 0.5, height + 1.0, -40.0), Vector3(0.8, 0.8, 0.8), Color(1.0, 0.15, 0.2), false, Vector3.ZERO, true)
 			x += width
-
-	# Torre de transmissão ao longe (forma genérica: mastro treliçado com anéis).
-	var tower := _group(outskirts, "BroadcastTower", Vector3(64.0, 0, -150.0))
-	_mesh(tower, _cylinder, "Base", Vector3(0, 40.0, 0), Vector3(9.0, 80.0, 9.0), _paint(Color(0.16, 0.18, 0.28)))
-	_mesh(tower, _cylinder, "Deck", Vector3(0, 84.0, 0), Vector3(15.0, 8.0, 15.0), _paint(Color(0.22, 0.24, 0.36)))
-	_mesh(tower, _cylinder, "DeckLight", Vector3(0, 84.0, 0), Vector3(15.2, 1.2, 15.2), _paint(INDEX_BLUE, true))
-	_mesh(tower, _cylinder, "Mast", Vector3(0, 125.0, 0), Vector3(2.4, 74.0, 2.4), _paint(Color(0.16, 0.18, 0.28)))
-	for ring: int in 4:
-		_mesh(tower, _cylinder, "RingLight", Vector3(0, 100.0 + ring * 14.0, 0), Vector3(3.0, 0.8, 3.0), _paint(Color(1.0, 0.25, 0.3), true))
 
 
 func _build_overhead(overhead: Node3D) -> void:
