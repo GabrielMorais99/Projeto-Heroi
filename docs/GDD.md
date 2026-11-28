@@ -113,6 +113,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 ## 5. Direção de arte
 - 3D estilizado, personagens humanoides com captura de movimento.
 - **Vitrine** à noite (seção 3.1): telões de ranking, anúncios, bancas, andaimes de cenário e a Torre do Sinal. Letreiros em português, com marcas inventadas.
+- **Ruptura do estalo:** a cada estalo, uma onda parte dos dedos do herói e atravessa a tela em 0,8 s: a imagem ondula, as cores se separam, rachaduras de luz abrem na frente da onda e, logo atrás dela, aparece por um instante "o outro lado" (negativo em retícula, com fatias fora de registro). Mais forte na troca de dimensão; nos poderes, usa a cor do poder.
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
 - Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto.
 

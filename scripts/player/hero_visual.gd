@@ -171,6 +171,7 @@ var _transform_serial: int = 0
 var _was_airborne: bool = false
 var _hand_twist: HeroBoneOffset
 var _paper_material: ShaderMaterial
+var _snap_kind: StringName = &""
 var _rest_basis: Basis
 var _token_tween: Tween
 var _token: MeshInstance3D
@@ -315,6 +316,7 @@ func _ready() -> void:
 	_player.paper_changed.connect(_on_paper_changed)
 	_player.reality_snap.connect(func(kind: StringName) -> void:
 		if kind not in [&"pick", &"transform", &"revert"]:
+			_snap_kind = kind
 			_play_snap())
 	_player.landed.connect(_on_landed)
 	_player.dashed.connect(_on_dashed)
@@ -325,7 +327,9 @@ func _ready() -> void:
 	(_player.get_node(^"Hurtbox") as Hurtbox).hit_received.connect(_on_hit_received)
 	# Os @onready do PlayerController ainda não existem aqui (filho fica pronto antes do pai).
 	(_player.get_node(^"EditCaster") as EditCaster).edit_cast.connect(_on_edit_cast)
-	Dimension.shift_performed.connect(_play_snap)
+	Dimension.shift_performed.connect(func() -> void:
+		_snap_kind = &"shift"
+		_play_snap())
 
 
 func _on_paper_changed(active: bool) -> void:
@@ -682,6 +686,15 @@ func _spawn_swirls() -> void:
 ## Clarão curto na ponta dos dedos, no instante do estalo.
 func _spawn_spark() -> void:
 	_spawn_swirls()
+	# Ruptura na tela, a partir dos dedos: forte na troca de dimensão, na cor do poder nos outros.
+	var shift := _snap_kind == &"shift"
+	var tint := snap_spark_color
+	if shift and Dimension.current_style:
+		tint = Dimension.current_style.tint_flash
+	elif EditIcons.ACCENTS.has(_snap_kind):
+		tint = EditIcons.accent(_snap_kind)
+	get_tree().call_group(RealityRift.GROUP, &"burst",
+			_fingertips[1 if _snap_pose.left else 0].global_position, tint, shift)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

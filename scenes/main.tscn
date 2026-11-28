@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/comic_page.gd" id="comic_page"]
+[ext_resource type="Script" path="res://scripts/ui/reality_rift.gd" id="reality_rift"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_boss.tscn" id="boss"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_intruder.tscn" id="intruder"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="1"]
@@ -172,6 +173,9 @@ position = Vector3(16, 0.05, 20)
 
 [node name="ComicPage" type="Node" parent="."]
 script = ExtResource("comic_page")
+
+[node name="RealityRift" type="CanvasLayer" parent="."]
+script = ExtResource("reality_rift")
 
 [node name="HUD" parent="." instance=ExtResource("5")]
 
