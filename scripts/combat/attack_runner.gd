@@ -210,7 +210,13 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 		return
 	var own_layer := get_layer()
 	if target.layer != own_layer:
-		return
+		# Herói em Modo Desenho: ele também é desenho, então alcança os exilados. O golpe
+		# arranca o exilado do papel (descongela e traz para a dimensão do herói) e acerta.
+		var hero := _actor as PlayerController
+		var lock := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
+		if not hero or not hero.paper_mode or not lock or not lock.is_exiled():
+			return
+		lock.recall()
 	_hit_targets[target] = true
 	var hit := HitData.new()
 	hit.attack = current_attack
