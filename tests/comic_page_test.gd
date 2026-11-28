@@ -48,5 +48,10 @@ func _initialize() -> void:
 	_check(not is_instance_valid(sound), "onomatopeia sumiu em 0,6 s")
 	dimension.request_shift_to(0, player.global_position, Vector3.RIGHT)
 	await create_timer(0.6).timeout
+	# Um golpe de inimigo pode congelar o tempo por um instante (hitstop) bem na hora da
+	# medida: espera até 1 s real pelo fim dele. O que importa é o tempo não ficar preso.
+	var settle := Time.get_ticks_msec()
+	while not is_equal_approx(Engine.time_scale, 1.0) and Time.get_ticks_msec() - settle < 1000:
+		await process_frame
 	_check(is_equal_approx(Engine.time_scale, 1.0), "escala de tempo %.2f" % Engine.time_scale)
 	quit(1 if _fails > 0 else 0)
