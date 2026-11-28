@@ -46,8 +46,11 @@ void fragment() {
 	color.g = texture(screen_texture, uv - offset).g;
 	color.b = texture(screen_texture, uv - offset - split).b;
 
-	// O outro lado: negativo tingido, em retícula.
-	vec3 other = mix(vec3(1.0) - color, tint, 0.3);
+	// O outro lado: a cena em dois tons frios (o escuro acende em ciano, o claro afunda em
+	// violeta), em retícula. Sem negativo puro: numa cidade azul à noite ele vira amarelo.
+	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	vec3 other = mix(vec3(0.45, 0.92, 1.0), vec3(0.10, 0.04, 0.26), smoothstep(0.05, 0.6, luma));
+	other = mix(other, tint, 0.12);
 	float dots = step(length(fract(FRAGCOORD.xy / 7.0) - 0.5), 0.36);
 	color = mix(color, other, trail * mix(0.45, 0.9, dots));
 

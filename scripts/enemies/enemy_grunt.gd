@@ -4,6 +4,9 @@ extends CharacterBody3D
 signal died
 signal defeated(was_launched: bool)
 
+## Modo treino (menu de pausa): ninguém persegue nem ataca o herói.
+static var calm: bool = false
+
 enum State { IDLE, CHASE, WINDUP, ATTACK, RECOVER, HITSTUN, LAUNCHED, KNOCKDOWN, DEAD }
 
 const MAX_ATTACKERS: int = 2
@@ -131,7 +134,7 @@ func _physics_process(delta: float) -> void:
 	var engaged := false
 	if _player and not _player.health.is_dead() and _can_receive_hit() and _plane.is_with_hero():
 		offset = _plane.constrain_velocity(_player.global_position - global_position)
-		engaged = offset.length() <= stats.aggro_range
+		engaged = not calm and offset.length() <= stats.aggro_range
 	if not engaged and state in [State.CHASE, State.WINDUP, State.ATTACK]:
 		_set_state(State.IDLE)
 

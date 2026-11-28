@@ -67,6 +67,8 @@ const LIBRARY: StringName = &"p"
 @export var snap_hold: float = 0.4
 @export var snap_lower: float = 0.2
 @export var snap_spark_color: Color = Color(0.6, 0.95, 1.0)
+## Cor da ruptura na tela nos estalos de poder: roxo azulado.
+@export var snap_rift_color: Color = Color(0.58, 0.48, 1.0)
 @export var snap_spark_size: float = 0.5
 ## Traços circulares que giram em volta do herói no estalo.
 @export var snap_swirl_color: Color = Color(1.0, 0.72, 0.68, 0.9)
@@ -686,13 +688,11 @@ func _spawn_swirls() -> void:
 ## Clarão curto na ponta dos dedos, no instante do estalo.
 func _spawn_spark() -> void:
 	_spawn_swirls()
-	# Ruptura na tela, a partir dos dedos: forte na troca de dimensão, na cor do poder nos outros.
+	# Ruptura na tela, a partir dos dedos: forte e na cor da dimensão na troca; ciano nos poderes.
 	var shift := _snap_kind == &"shift"
-	var tint := snap_spark_color
+	var tint := snap_rift_color
 	if shift and Dimension.current_style:
 		tint = Dimension.current_style.tint_flash
-	elif EditIcons.ACCENTS.has(_snap_kind):
-		tint = EditIcons.accent(_snap_kind)
 	get_tree().call_group(RealityRift.GROUP, &"burst",
 			_fingertips[1 if _snap_pose.left else 0].global_position, tint, shift)
 	var material := StandardMaterial3D.new()

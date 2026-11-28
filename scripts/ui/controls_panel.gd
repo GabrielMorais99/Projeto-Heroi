@@ -38,6 +38,7 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["V", "transformação: estalo e cabelo branco"],
 		["T", "provocar"],
 		["Segurar Ctrl", "Presciência: desvia sozinho dos golpes"],
+		["Esc", "pausa (menu e modo treino)"],
 	]},
 ]
 @export var toggle_key: Key = KEY_TAB

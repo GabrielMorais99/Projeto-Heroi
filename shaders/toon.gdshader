@@ -13,7 +13,7 @@ uniform bool unlit = false;
 // Cenário: no estilo Silhueta vira "papel" claro, para os personagens (pretos)
 // continuarem legíveis por cima dele.
 uniform bool scenery = false;
-uniform vec4 paper_color : source_color = vec4(0.98, 0.85, 0.68, 1.0);
+uniform vec4 paper_color : source_color = vec4(0.70, 0.67, 1.0, 1.0);
 
 void fragment() {
 	ALBEDO = albedo.rgb;

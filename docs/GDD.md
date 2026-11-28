@@ -113,7 +113,9 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 ## 5. Direção de arte
 - 3D estilizado, personagens humanoides com captura de movimento.
 - **Vitrine** à noite (seção 3.1): telões de ranking, anúncios, bancas, andaimes de cenário e a Torre do Sinal. Letreiros em português, com marcas inventadas.
-- **Ruptura do estalo:** a cada estalo, uma onda parte dos dedos do herói e atravessa a tela em 0,8 s: a imagem ondula, as cores se separam, rachaduras de luz abrem na frente da onda e, logo atrás dela, aparece por um instante "o outro lado" (negativo em retícula, com fatias fora de registro). Mais forte na troca de dimensão; nos poderes, usa a cor do poder.
+- **Ruptura do estalo:** a cada estalo, uma onda parte dos dedos do herói e atravessa a tela em 0,8 s: a imagem ondula, as cores se separam, rachaduras de luz abrem na frente da onda e, logo atrás dela, aparece por um instante "o outro lado" (a cena em ciano e violeta, em retícula, com fatias fora de registro). Mais forte e na cor da dimensão na troca; roxo azulado nos poderes.
+- **Paleta dos efeitos de realidade:** roxos e azuis (lavanda, violeta, ciano). Amarelo e creme ficam fora dos efeitos de estalo, do fundo do Parar o Tempo e do traço do Rabisco (decisão do Gabriel em 28/11/2026).
+- **Menu de pausa (Esc):** para o jogo; opções Continuar, Modo treino (inimigos parados, não atacam), Reiniciar e Sair.
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
 - Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto.
 

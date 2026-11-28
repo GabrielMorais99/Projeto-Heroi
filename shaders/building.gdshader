@@ -14,7 +14,7 @@ uniform vec2 window_cell = vec2(2.4, 3.2);
 uniform vec2 window_fill = vec2(0.62, 0.55);
 uniform float lit_ratio : hint_range(0.0, 1.0) = 0.3;
 uniform float base_height = 0.0;
-uniform vec4 paper_color : source_color = vec4(0.98, 0.85, 0.68, 1.0);
+uniform vec4 paper_color : source_color = vec4(0.70, 0.67, 1.0, 1.0);
 
 varying vec3 world_position;
 varying vec3 world_normal;
