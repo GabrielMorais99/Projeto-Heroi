@@ -89,9 +89,6 @@ const LIBRARY: StringName = &"p"
 @export var taunt_key: Key = KEY_T
 ## Transformação: cabelo branco, com o estalo da Pausa. Liga e desliga nesta tecla.
 @export var transform_key: Key = KEY_V
-## Transformação: filtro de tela no estalo (o mesmo da Pausa) e quanto dura.
-@export var transform_style: RealityStyle = preload("res://data/world/styles/silhouette.tres")
-@export var transform_style_duration: float = 1.0
 ## Segundo pulo (no ar): cambalhota capturada, a partir deste instante da animação.
 @export var air_flip_animation: StringName = &"m/front_flip"
 @export var air_flip_start: float = 0.35
@@ -694,7 +691,7 @@ func _spawn_spark() -> void:
 	if shift and Dimension.current_style:
 		tint = Dimension.current_style.tint_flash
 	get_tree().call_group(RealityRift.GROUP, &"burst",
-			_fingertips[1 if _snap_pose.left else 0].global_position, tint, shift)
+			_fingertips[1 if _snap_pose.left else 0].global_position, tint, _snap_kind)
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -893,8 +890,8 @@ func set_transformed(active: bool) -> void:
 		_white_hair = _make_white_hair()
 	_transform_serial += 1
 	var serial := _transform_serial
-	# Mesmo estalo da Pausa (mão e tela em silhueta), sem parar o tempo: o cabelo muda
-	# no clique dos dedos, com a tela em silhueta.
+	# Estalo com a coluna de luz da Transformação (RealityRift): o cabelo muda no clique dos dedos.
+	_snap_kind = &"transform" if active else &"revert"
 	_play_snap()
 	await get_tree().create_timer(snap_raise + 0.03 + snap_click, true, false, true).timeout
 	if serial != _transform_serial:
@@ -902,11 +899,6 @@ func set_transformed(active: bool) -> void:
 	if _hair:
 		_hair.set_surface_override_material(0, _white_hair if transformed else null)
 	_player.reality_snap.emit(&"transform" if transformed else &"revert")
-	var layer := Dimension.layer
-	Dimension.set_style(transform_style)
-	await get_tree().create_timer(transform_style_duration, true, false, true).timeout
-	if serial == _transform_serial and Dimension.layer == layer:
-		Dimension.set_style(Dimension.layer_style(layer))
 
 
 # Copia o material do cabelo com a textura clareada: branco com as mechas ainda visíveis.

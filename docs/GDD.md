@@ -113,7 +113,14 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 ## 5. Direção de arte
 - 3D estilizado, personagens humanoides com captura de movimento.
 - **Vitrine** à noite (seção 3.1): telões de ranking, anúncios, bancas, andaimes de cenário e a Torre do Sinal. Letreiros em português, com marcas inventadas.
-- **Ruptura do estalo:** a cada estalo, uma onda parte dos dedos do herói e atravessa a tela em 0,8 s: a imagem ondula, as cores se separam, rachaduras de luz abrem na frente da onda e, logo atrás dela, aparece por um instante "o outro lado" (a cena em ciano e violeta, em retícula, com fatias fora de registro). Mais forte e na cor da dimensão na troca; roxo azulado nos poderes.
+- **Ruptura do estalo:** a cada estalo, um efeito de tela parte dos dedos do herói. Cada poder tem a sua forma, todas em roxo, azul e ciano:
+  - **Troca de dimensão:** onda circular que atravessa a tela; atrás dela aparece por um instante "o outro lado" (a cena em ciano e violeta, em retícula, com fatias fora de registro).
+  - **Parar o Tempo:** a onda abre e **trava** num anel com as doze marcas de um mostrador; dentro dele a cena fica sem cor. Ao soltar o tempo, o anel fecha de volta.
+  - **Transformação:** coluna de luz no herói, com uma linha que sobe da base ao topo (não usa mais o filtro de silhueta).
+  - **Exílio:** a tela rasga como papel em volta de cada exilado.
+  - **Antigravidade:** a tela sobe em faixas verticais, com riscos de luz subindo.
+  - **Golpe Eco e Âncora:** dois anéis finos, um atrás do outro.
+  - **Teleporte, Troca de Lugar e Tele Push:** corte seco; numa faixa na altura do herói, fatias da tela deslizam de lado.
 - **Paleta dos efeitos de realidade:** roxos e azuis (lavanda, violeta, ciano). Amarelo e creme ficam fora dos efeitos de estalo, do fundo do Parar o Tempo e do traço do Rabisco (decisão do Gabriel em 28/11/2026).
 - **Menu de pausa (Esc):** para o jogo; opções Continuar, Modo treino (inimigos parados, não atacam), Reiniciar e Sair.
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
