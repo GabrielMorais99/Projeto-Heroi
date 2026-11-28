@@ -21,5 +21,5 @@ func execute(caster: PlayerController) -> void:
 	for enemy: Node in caster.get_tree().get_nodes_in_group(&"enemies"):
 		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
 		var body := enemy as Node3D
-		if lock and body and lock.exilable and not lock.is_exiled() 				and body.global_position.distance_to(caster.global_position) <= reach:
+		if lock and body and lock.exilable and not lock.is_drawn() 				and body.global_position.distance_to(caster.global_position) <= reach:
 			caster.banish_target(lock)

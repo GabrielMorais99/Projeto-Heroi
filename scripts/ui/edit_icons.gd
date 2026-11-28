@@ -33,7 +33,7 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"blink": "Você some e reaparece atrás do inimigo mirado.",
 	&"swap": "Você e o inimigo mirado trocam de lugar.",
 	&"mark": "Crava uma âncora aqui. Use de novo para voltar a ela de onde estiver.",
-	&"banish": "Joga todos até 14 m para outra dimensão: viram desenho no chão ou na parede. De novo: traz de volta. Em Modo Desenho, seu chute os descongela.",
+	&"banish": "Joga todos até 14 m para outra dimensão: viram desenho no chão ou na parede. De novo: traz de volta. Em Modo Desenho, seu chute os acorda e a luta é ali, no papel.",
 }
 
 

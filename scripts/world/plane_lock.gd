@@ -30,7 +30,9 @@ const GAP_WALL_INSET: float = 0.04
 var layer: int = 0
 var on_plane: bool:
 	get:
-		return layer != 0
+		return layer != 0 and not is_drawn()
+## Exilado que o herói acordou com um golpe em Modo Desenho: luta, mas continua desenho.
+var awake: bool = false
 
 @onready var _body := get_parent() as CharacterBody3D
 @onready var _hurtbox: Hurtbox = _body.get_node("Hurtbox")
@@ -40,6 +42,7 @@ var _exile_model: Node3D
 var _exile_rest: Transform3D
 var _exile_laid: bool = false
 var _paper_material: ShaderMaterial
+var _paper_watch: bool = false
 
 
 func _ready() -> void:
@@ -65,13 +68,46 @@ func is_home(candidate: int) -> bool:
 
 
 func is_with_hero() -> bool:
-	return layer == Dimension.layer
+	return layer == Dimension.layer or (awake and is_drawn())
+
+
+## No Exílio: fora de casa e numa camada onde o herói não está. É desenho no chão ou na parede.
+func is_drawn() -> bool:
+	return not is_home(layer) and layer != Dimension.layer
+
+
+## Golpe do herói em Modo Desenho: o exilado acorda e luta, ainda como desenho no chão.
+func wake() -> void:
+	if not is_exiled():
+		return
+	awake = true
+	if not _paper_watch:
+		var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+		if player:
+			player.paper_changed.connect(_on_hero_paper_changed)
+			_paper_watch = true
+	_refresh_ghost()
+
+
+## O herói saiu do Modo Desenho: quem estava acordado no Exílio congela de novo onde estiver.
+func sleep() -> void:
+	if not awake:
+		return
+	awake = false
+	_exile_laid = false
+	_refresh_ghost()
+	layer_changed.emit(layer)
+
+
+func _on_hero_paper_changed(active: bool) -> void:
+	if not active:
+		sleep()
 
 
 ## Fora de casa e longe do herói: foi jogado em outra dimensão. Fica congelado como um
 ## desenho no chão até o herói entrar nela ou o tempo acabar.
 func is_exiled() -> bool:
-	return not is_home(layer) and not is_with_hero()
+	return is_drawn() and not awake
 
 
 func constrain_velocity(v: Vector3) -> Vector3:
@@ -118,6 +154,7 @@ func drag_to(new_layer: int) -> void:
 func move_to_layer(new_layer: int, snap: bool = true) -> void:
 	if new_layer == layer:
 		return
+	awake = false
 	layer = new_layer
 	_hurtbox.layer = layer
 	if on_plane and snap:
@@ -127,11 +164,12 @@ func move_to_layer(new_layer: int, snap: bool = true) -> void:
 
 
 func _on_hit_received(_hit: HitData) -> void:
-	if not is_home(layer):
+	if not is_home(layer) and not is_drawn():
 		_away_left = drag_timeout
 
 
 func _on_hero_layer_changed(_new_layer: int, previous_layer: int) -> void:
+	awake = false
 	if not is_home(layer) and layer == previous_layer:
 		move_to_layer(home_layer)
 	# O herói entrou na dimensão onde este exilado estava: agora a luta é no plano dele.
@@ -159,7 +197,7 @@ func _snap_to_plane() -> void:
 func _refresh_ghost() -> void:
 	# Exilado vira desenho opaco, como o herói no modo Desenho; o resto que está
 	# noutra camada fica fantasma.
-	var alpha := 0.0 if is_with_hero() or is_exiled() else GHOST_TRANSPARENCY
+	var alpha := 0.0 if is_with_hero() or is_drawn() else GHOST_TRANSPARENCY
 	_apply_transparency(_body, alpha)
 	_refresh_exile_pose()
 
@@ -169,19 +207,37 @@ func _refresh_exile_pose() -> void:
 	var model := _body.get_node_or_null(^"Visual/Model") as Node3D
 	if not model:
 		return
-	if is_exiled():
+	if is_drawn():
 		if not _exile_model:
 			_exile_model = model
 			_exile_rest = model.transform
 			_exile_laid = false
-			model.process_mode = Node.PROCESS_MODE_DISABLED
 			_set_paper(model, true)
+		# Dormindo: pose congelada. Acordado: anima, e o _process o mantém deitado no chão.
+		model.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
 	elif _exile_model:
 		_exile_model.process_mode = Node.PROCESS_MODE_INHERIT
 		_exile_model.transform = _exile_rest
 		_set_paper(_exile_model, false)
 		_exile_model = null
 		_exile_laid = false
+
+
+# Acordado no Exílio: o modelo anima e anda deitado no chão, com a cabeça para onde ele olha,
+# igual ao herói no Modo Desenho.
+func _process(_delta: float) -> void:
+	if not _exile_model or not awake:
+		return
+	var visual := _exile_model.get_parent_node_3d()
+	var base := visual.global_basis * _exile_rest.basis
+	var front := -visual.global_basis.z
+	front.y = 0.0
+	if front.is_zero_approx():
+		return
+	front = front.normalized()
+	var lie := Basis((Vector3.UP + front).normalized(), PI)
+	_exile_model.global_basis = _flatten(Vector3.UP) * (lie * base)
+	_exile_model.global_position = _body.get_global_transform_interpolated().origin 			- front * GAP_FLOOR_BACK + Vector3.UP * GAP_FLOOR_LIFT
 
 
 # Já no chão: achata o modelo na parede mais perto (de frente para fora) ou deitado no piso.

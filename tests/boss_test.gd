@@ -11,6 +11,8 @@ var cuts: Array[StringName] = []
 
 func _initialize() -> void:
 	change_scene_to_file("res://scenes/main.tscn")
+	# A esquiva automática só vale com a Presciência (Ctrl) segurada: o teste a segura o tempo todo.
+	Input.action_press("prescience")
 	create_timer(120.0, true, false, true).timeout.connect(_on_timeout)
 	_run.call_deferred()
 

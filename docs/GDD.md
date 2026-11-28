@@ -89,14 +89,14 @@ Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
 | **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
-| **Exílio** | Joga todos os inimigos a até 14 m, a chefe inclusive, (o raio do Parar o Tempo) para uma camada onde o herói não está, com estalo e um efeito colorido que alterna entre os filtros Pop, Neon, Pixel e Rabisco por 1 s: caem e viram desenho congelado, com o mesmo traço do herói no modo Desenho, na superfície mais perto (na parede, se houver uma colada; senão deitados no chão). Intocáveis para o herói em 3D. Voltam de dois jeitos: usar o Exílio de novo (voltam lançados no ar) ou entrar no Modo Desenho e chutá-los (o golpe os descongela e acerta). |
+| **Exílio** | Joga todos os inimigos a até 14 m, a chefe inclusive, (o raio do Parar o Tempo) para uma camada onde o herói não está, com estalo e um efeito colorido que alterna entre os filtros Pop, Neon, Pixel e Rabisco por 1 s: caem e viram desenho congelado, com o mesmo traço do herói no modo Desenho, na superfície mais perto (na parede, se houver uma colada; senão deitados no chão). Intocáveis para o herói em 3D. Voltam de dois jeitos: usar o Exílio de novo (voltam lançados no ar) ou o herói entra no Modo Desenho e os chuta: o exilado acorda e os dois lutam ali, como desenhos no chão. No Modo Desenho o herói só interage com exilados (quem está em 3D não acerta nem é acertado); ao sair do Modo Desenho, os acordados congelam de novo. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
 - **Objeto transformado:** o herói pega uma lata, um saco de lixo ou uma placa do cenário e o estalo transforma em **feixe**, **lâmina**, **explosão** ou em **bonequinhos** (os inimigos encolhem e ficam parados).
 - Poderes fortes mostram letreiros de "sistema" enormes na tela, com textos próprios.
 
-### 4.3 Presciência (intocável)
-O herói vê o golpe antes de acontecer: **todo golpe é desviado sozinho, sempre, sem custo**. Ele não sai do lugar. As reações variam: inclinar o tronco, sumir para o lado e voltar, aparar com as costas da mão e o **toureiro**, que conduz o atacante para passar direto.
+### 4.3 Presciência (segurar Ctrl)
+O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo golpe é desviado sozinho, sem custo**. Solto o Ctrl, os golpes acertam (decisão do Gabriel em 28/11/2026; antes era sempre ativa). Ele não sai do lugar. As reações variam: inclinar o tronco, sumir para o lado e voltar, aparar com as costas da mão e o **toureiro**, que conduz o atacante para passar direto.
 - **Desvio perfeito:** apertar o dash logo antes do impacto abre uma janela de contra-ataque com dano maior.
 
 ### 4.4 Confiança e nota de estilo

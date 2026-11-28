@@ -209,21 +209,25 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 	if source != _hitbox or not target or _hit_targets.has(target) or _actor.is_ancestor_of(target):
 		return
 	var own_layer := get_layer()
-	if target.layer != own_layer:
-		# Herói em Modo Desenho: ele também é desenho, então alcança os exilados. O golpe
-		# arranca o exilado do papel (descongela e traz para a dimensão do herói) e acerta.
-		var hero := _actor as PlayerController
+	var hit_layer := own_layer
+	var hero := _actor as PlayerController
+	if hero and hero.paper_mode and not Dimension.is_2d():
+		# Herói em Modo Desenho: ele é desenho, então só luta com quem também é (os exilados).
+		# O golpe acorda o exilado, que continua desenho no chão. Quem está em 3D não interage.
 		var lock := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
-		if not hero or not hero.paper_mode or not lock or not lock.is_exiled():
+		if not lock or not lock.is_drawn():
 			return
-		lock.recall()
+		lock.wake()
+		hit_layer = target.layer
+	elif target.layer != own_layer:
+		return
 	_hit_targets[target] = true
 	var hit := HitData.new()
 	hit.attack = current_attack
 	hit.attacker = _actor
 	hit.damage = current_attack.damage * damage_multiplier
 	hit.hitstun = current_attack.hitstun_frames / FRAMES_PER_SECOND
-	hit.layer = own_layer
+	hit.layer = hit_layer
 	hit.knockback_world = facing_node.global_basis * _visual_vector(current_attack.knockback)
 	if target.receive_hit(hit):
 		attack_hit.emit(hit.attack, target)

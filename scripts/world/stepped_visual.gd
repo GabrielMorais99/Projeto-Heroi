@@ -28,7 +28,7 @@ static func highlight_model(model: Node3D) -> void:
 
 func _process(delta: float) -> void:
 	# Exilado em outra dimensão: a PlaneLock deita e congela o modelo; não mexer nele.
-	if _plane and _plane.is_exiled():
+	if _plane and _plane.is_drawn():
 		return
 	var stepped := _plane.on_plane if _plane else Dimension.is_2d()
 	if not stepped:

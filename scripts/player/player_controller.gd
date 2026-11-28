@@ -306,7 +306,7 @@ func exiled_in_reach(reach: float = -1.0) -> Array[PlaneLock]:
 	for enemy: Node in get_tree().get_nodes_in_group(&"enemies"):
 		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
 		var body := enemy as Node3D
-		if lock and body and lock.is_exiled() and body.global_position.distance_to(global_position) <= reach:
+		if lock and body and lock.is_drawn() and body.global_position.distance_to(global_position) <= reach:
 			found.append(lock)
 	return found
 
@@ -486,7 +486,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 # Presciência (GDD 4.1): decide se o golpe conecta. Dash recém-iniciado = desvio
-# perfeito; Confiança no tier mínimo = desvio automático com custo; senão, acerta.
+# perfeito; segurando Ctrl = desvio automático; senão, acerta.
 func _can_receive_hit(hit: HitData) -> bool:
 	if health.is_dead() or _prescience_left > 0.0 or paper_mode:
 		return false
@@ -495,7 +495,8 @@ func _can_receive_hit(hit: HitData) -> bool:
 		if _clock - _dash_started_at <= rules.perfect_dodge_window:
 			_prescience_dodge(hit, true)
 		return false
-	if Trust.get_tier() >= rules.prescience_min_tier:
+	# Esquiva automática só enquanto o jogador segura a Presciência (Ctrl).
+	if Input.is_action_pressed("prescience") and Trust.get_tier() >= rules.prescience_min_tier:
 		_prescience_dodge(hit, false)
 		return false
 	return true
@@ -588,6 +589,13 @@ func _update_wall(delta: float) -> bool:
 			return false
 		var ahead := move_and_collide(direction * 0.3, true)
 		if not ahead or absf(ahead.get_normal().y) > 0.3 or direction.dot(-ahead.get_normal()) < 0.5:
+			return false
+		# Só entra em parede de verdade: caixa, mureta ou cerca mais baixa que o peito não conta
+		# (o herói ficava preso "dentro" delas).
+		var chest := global_position + Vector3.UP * 1.5
+		var probe := PhysicsRayQueryParameters3D.create(chest, chest - ahead.get_normal() * 1.2, collision_mask)
+		probe.exclude = [get_rid()]
+		if get_world_3d().direct_space_state.intersect_ray(probe).is_empty():
 			return false
 		wall_mode = true
 		wall_normal = ahead.get_normal()
