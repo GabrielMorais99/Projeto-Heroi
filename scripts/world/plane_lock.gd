@@ -235,9 +235,19 @@ func _process(_delta: float) -> void:
 	if front.is_zero_approx():
 		return
 	front = front.normalized()
-	var lie := Basis((Vector3.UP + front).normalized(), PI)
-	_exile_model.global_basis = _flatten(Vector3.UP) * (lie * base)
-	_exile_model.global_position = _body.get_global_transform_interpolated().origin 			- front * GAP_FLOOR_BACK + Vector3.UP * GAP_FLOOR_LIFT
+	# De perfil no papel, nos mesmos eixos do herói: cabeça para o "cima" do desenho e frente
+	# para um dos lados, para os golpes saírem dentro do plano.
+	var player := get_tree().get_first_node_in_group(&"player") as PlayerController
+	var paper_up := player.paper_up if player else Vector3.FORWARD
+	var paper_side := player.paper_side if player else Vector3.RIGHT
+	var facing := front.dot(paper_side)
+	if absf(facing) < 0.2 and player:
+		facing = (player.global_position - _body.global_position).dot(paper_side)
+	var side := paper_side * (1.0 if facing >= 0.0 else -1.0)
+	var upright := Basis(front, Vector3.UP, front.cross(Vector3.UP))
+	var drawn := Basis(side, paper_up, side.cross(paper_up))
+	_exile_model.global_basis = _flatten(Vector3.UP) * (drawn * upright.inverse() * base)
+	_exile_model.global_position = _body.get_global_transform_interpolated().origin + Vector3.UP * GAP_FLOOR_LIFT
 
 
 # Já no chão: achata o modelo na parede mais perto (de frente para fora) ou deitado no piso.

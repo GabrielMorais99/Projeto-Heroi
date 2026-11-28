@@ -108,6 +108,10 @@ var selecting_edit: bool = false
 var paper_mode: bool = false
 var _wall_time: float = 0.0
 var wall_mode: bool = false
+## Eixos do desenho no chão (Modo Desenho fora da parede): no papel só existem "lado" e
+## "cima". Fixados ao entrar no modo, pela câmera: cima = para longe dela, lado = direita.
+var paper_up: Vector3 = Vector3.FORWARD
+var paper_side: Vector3 = Vector3.RIGHT
 var wall_normal: Vector3 = Vector3.BACK
 var _edit_from_wheel: bool = false
 var _last_hit_attack: StringName
@@ -656,6 +660,12 @@ func _set_paper(active: bool) -> void:
 	if active == paper_mode:
 		return
 	paper_mode = active
+	if active:
+		var camera := get_viewport().get_camera_3d()
+		var away := -camera.global_basis.z if camera else Vector3.FORWARD
+		away.y = 0.0
+		paper_up = away.normalized() if not away.is_zero_approx() else Vector3.FORWARD
+		paper_side = paper_up.cross(Vector3.UP).normalized()
 	paper_changed.emit(active)
 
 
@@ -1070,7 +1080,18 @@ func _on_trust_tier_changed(tier: int) -> void:
 	_apply_damage_multiplier()
 
 
+## Desenho no chão: o herói está de perfil, então só olha para um dos dois lados do papel.
+func is_floor_drawing() -> bool:
+	return paper_mode and not wall_mode and not Dimension.is_2d()
+
+
 func _face(direction: Vector3, delta: float) -> void:
+	if is_floor_drawing():
+		var side := direction.dot(paper_side)
+		if absf(side) < 0.2:
+			side = facing_direction.dot(paper_side)
+		direction = paper_side * (1.0 if side >= 0.0 else -1.0)
+		delta = 0.0
 	var yaw := atan2(-direction.x, -direction.z)
 	if Dimension.is_2d() or delta == 0.0:
 		var previous_yaw := _facing.rotation.y

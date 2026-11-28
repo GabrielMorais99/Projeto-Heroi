@@ -354,11 +354,14 @@ func _update_paper() -> void:
 		if forward.is_zero_approx():
 			return
 		forward = forward.normalized()
-		# Meia-volta em torno da bissetriz de cima e frente: troca as duas (cabeça -> frente,
-		# rosto -> cima) e espelha o lado, sem distorcer.
-		var lie := Basis((Vector3.UP + forward).normalized(), PI)
-		global_basis = _flatten(Vector3.UP) * (lie * base)
-		global_position = _player.global_position - forward * floor_lie_back + Vector3.UP * floor_lift
+		# De perfil no papel: a cabeça aponta para o "cima" do desenho e a frente para um dos
+		# lados, para os chutes saírem para o lado, dentro do plano. A largura do corpo é o
+		# eixo achatado.
+		var side := _player.paper_side * (1.0 if forward.dot(_player.paper_side) >= 0.0 else -1.0)
+		var upright := Basis(forward, Vector3.UP, forward.cross(Vector3.UP))
+		var drawn := Basis(side, _player.paper_up, side.cross(_player.paper_up))
+		global_basis = _flatten(Vector3.UP) * (drawn * upright.inverse() * base)
+		global_position = _player.global_position + Vector3.UP * floor_lift
 		return
 	# Dentro da parede ele é uma pintura na superfície; fora, uma folha virada para a câmera.
 	var normal := _player.wall_normal if _player.wall_mode else -camera.global_basis.z
