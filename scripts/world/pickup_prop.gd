@@ -9,6 +9,8 @@ enum Kind { CAN, TRASH_BAG, SIGN }
 
 var held: bool = false
 
+var _ring: MeshInstance3D
+
 
 func _ready() -> void:
 	add_to_group(&"pickups")
@@ -59,9 +61,13 @@ func _ready() -> void:
 	ring.position.y = 0.03
 	ring.scale.y = 0.2
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.visible = not held
 	add_child(ring)
+	_ring = ring
 
 
 func set_held(value: bool) -> void:
 	held = value
-	(get_node(^"Ring") as Node3D).visible = not value
+	# Pode ser chamado antes do _ready: o anel nasce já com `held` em conta.
+	if _ring:
+		_ring.visible = not value

@@ -8,7 +8,7 @@ const FOLDER := "res://assets/audio/"
 const SNAP_SOUNDS: Dictionary[StringName, PackedStringArray] = {
 	&"paper": ["snap", "shift"], &"pause": ["snap", "freeze"], &"resume": ["snap", "resume"],
 	&"invert": ["snap", "shift"], &"echo": ["snap"], &"banish": ["snap", "shift"],
-	&"teleport": ["snap", "shift"], &"combo": ["shift"], &"pick": ["pickup"],
+	&"teleport": ["snap", "shift"], &"combo": ["snap"], &"pick": ["pickup"],
 	&"transmute_beam": ["snap", "beam"], &"transmute_blade": ["snap", "blade"],
 	&"transmute_burst": ["snap", "burst"], &"transmute_shrink": ["snap", "shrink"],
 	&"transform": ["transform"], &"revert": ["resume"],
@@ -16,7 +16,7 @@ const SNAP_SOUNDS: Dictionary[StringName, PackedStringArray] = {
 const HEAVY_ATTACKS: Array[StringName] = [&"heavy_1", &"launcher", &"air_heavy", &"light_3"]
 
 @export_range(-40.0, 6.0) var volume_db: float = -10.0
-@export var voices: int = 8
+@export_range(1, 32) var voices: int = 8
 ## A esquiva é silenciosa por padrão: num bando ela acontece o tempo todo e vira ruído.
 @export var dodge_sound: bool = false
 ## Som da esquiva: volume relativo e intervalo mínimo entre dois (s).
@@ -32,7 +32,7 @@ var _last_dodge_msec: int = -100000
 
 
 func _ready() -> void:
-	for i in voices:
+	for i in maxi(voices, 1):
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_players.append(voice)
@@ -64,14 +64,25 @@ func play(sound: String, offset_db: float = 0.0) -> void:
 		var path := FOLDER + sound + ".wav"
 		_streams[sound] = load(path) as AudioStream if ResourceLoader.exists(path) else null
 	var stream := _streams[sound]
-	if not stream:
+	if not stream or _players.is_empty():
 		return
-	var voice := _players[_next]
-	_next = (_next + 1) % _players.size()
+	var voice := _free_voice()
 	voice.stream = stream
 	voice.volume_db = volume_db + offset_db
 	voice.pitch_scale = randf_range(0.95, 1.06)
 	voice.play()
+
+
+# Prefere uma voz parada; só corta um som tocando quando todas estão ocupadas.
+func _free_voice() -> AudioStreamPlayer:
+	for i in _players.size():
+		var voice := _players[(_next + i) % _players.size()]
+		if not voice.playing:
+			_next = (_next + i + 1) % _players.size()
+			return voice
+	var oldest := _players[_next]
+	_next = (_next + 1) % _players.size()
+	return oldest
 
 
 # Num bando, os desvios vêm em rajada: o som é baixo e não se repete em menos de `dodge_gap`.
