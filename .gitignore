@@ -7,3 +7,12 @@ export/
 # SO
 .DS_Store
 Thumbs.db
+
+# Arquivos de agentes (so locais)
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.mcp.json
+.claude/
+.gemini/
+.codex/
