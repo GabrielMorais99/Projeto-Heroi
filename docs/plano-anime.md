@@ -93,7 +93,7 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 | Torcer o espaço | O cenário gira em espiral em volta de um inimigo e o arremessa | novo |
 | Preso na parede | O inimigo vira desenho colado no muro até o herói soltar | em aberto no GDD |
 | Camada Glitch | Nova dimensão 2D em magenta e ciano, com fatias fora de registro | em aberto no GDD |
-| Camada Blocos | O mundo se desfaz em cubos e escadas tortas, e os inimigos tropeçam | novo |
+| Camada Blocos | O mundo se desfaz em cubos e escadas tortas, e os inimigos tropeçam | feito |
 | Gestos | Ajeitar o punho ao limpar o round, sorriso leve na finalização e pose de descanso no telhado | parte existe |
 - **Complexidade:** alta (troca de dimensão e shaders).
 

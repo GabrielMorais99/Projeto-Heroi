@@ -14,12 +14,14 @@ const SEPARATION_RADIUS: float = 1.3
 ## Raio em volta do herói que nenhum inimigo invade (m).
 const PERSONAL_SPACE: float = 1.0
 const WALL_SLIDE_TIME: float = 0.4
+const TRIP_MIN_SPEED: float = 1.0
+const TRIP_IMPULSE_SPEED: float = 3.0
 static var _attackers: int = 0
 
 @export var stats: EnemyStats
 @export var windup_material: Material
 @export var flash_material: Material
-@export var immune_to_hiccup: bool = false
+@export var immune_to_layer_effects: bool = false
 
 @onready var health: Health = $Health
 @onready var _plane: PlaneLock = $PlaneLock
@@ -45,6 +47,7 @@ var _wall_slide_direction: Vector3 = Vector3.ZERO
 var _combo_index: int = 0
 var _hiccup_wait: float = 0.0
 var _hiccup_left: float = 0.0
+var _trip_wait: float = 0.0
 var hiccup_active: bool:
 	get:
 		return _hiccup_left > 0.0
@@ -95,6 +98,7 @@ func _can_receive_hit() -> bool:
 
 # O herói saiu da camada deste capanga: ele perde o alvo (não enxerga outras dimensões).
 func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
+	_trip_wait = 0.0
 	if not _plane.is_with_hero() and state in [State.CHASE, State.WINDUP, State.ATTACK]:
 		_attacks.cancel()
 		_clear_windup()
@@ -104,6 +108,7 @@ func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
 func _on_layer_changed(_layer: int) -> void:
 	_hiccup_wait = 0.0
 	_hiccup_left = 0.0
+	_trip_wait = 0.0
 	# Exilado: larga o golpe que preparava (sem o vermelho do preparo) e vira desenho em pé
 	# na cor normal.
 	if _plane.is_exiled() and state != State.DEAD:
@@ -158,6 +163,7 @@ func _physics_process(delta: float) -> void:
 	if not engaged and state in [State.CHASE, State.WINDUP, State.ATTACK]:
 		_set_state(State.IDLE)
 
+	var began_in_grounded_chase := state == State.CHASE and is_on_floor()
 	match state:
 		State.IDLE:
 			_steer(Vector3.ZERO, delta)
@@ -203,11 +209,13 @@ func _physics_process(delta: float) -> void:
 			_set_state(State.KNOCKDOWN, stats.getup_time)
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
+	if began_in_grounded_chase and state == State.CHASE and is_on_floor():
+		_tick_trip(delta)
 
 
 func _tick_hiccup(delta: float) -> bool:
 	var style: RealityStyle
-	if not immune_to_hiccup and state != State.DEAD and not _edit.frozen and wall_pin_left <= 0.0 \
+	if not immune_to_layer_effects and state != State.DEAD and not _edit.frozen and wall_pin_left <= 0.0 \
 			and Dimension.is_2d() and _plane.layer == Dimension.layer:
 		style = Dimension.layer_style(Dimension.layer)
 	# Só trava de pé, no chão e, num golpe, ainda no preparo: no ar ou atordoado a travada
@@ -232,6 +240,28 @@ func _tick_hiccup(delta: float) -> bool:
 		else:
 			_hiccup_wait = 0.05
 	return hiccup_active
+
+
+func _tick_trip(delta: float) -> void:
+	if immune_to_layer_effects or not Dimension.is_2d() or _plane.layer != Dimension.layer:
+		return
+	var style := Dimension.layer_style(Dimension.layer)
+	if not style or style.enemy_trip_interval == Vector2.ZERO or style.enemy_trip_length <= 0.0:
+		return
+	if Vector2(velocity.x, velocity.z).length_squared() <= TRIP_MIN_SPEED * TRIP_MIN_SPEED:
+		return
+	# Mede o deslocamento após as colisões para ignorar quem corre contra uma parede.
+	var horizontal := _plane.constrain_velocity(get_real_velocity())
+	horizontal.y = 0.0
+	if horizontal.length_squared() <= TRIP_MIN_SPEED * TRIP_MIN_SPEED:
+		return
+	if _trip_wait <= 0.0:
+		var interval := style.enemy_trip_interval
+		_trip_wait = randf_range(interval.x, interval.y)
+	_trip_wait -= delta
+	if _trip_wait <= 0.0:
+		velocity = horizontal.normalized() * TRIP_IMPULSE_SPEED
+		_set_state(State.KNOCKDOWN, style.enemy_trip_length)
 
 
 # Distância horizontal até o herói (INF se ele não estiver nesta camada).

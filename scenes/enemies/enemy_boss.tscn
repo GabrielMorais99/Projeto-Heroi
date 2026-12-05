@@ -59,7 +59,7 @@ size = Vector3(0.18, 0.04, 1)
 
 [node name="Montadora" groups=["boss", "enemies"] instance=ExtResource("intruder")]
 script = ExtResource("boss")
-immune_to_hiccup = true
+immune_to_layer_effects = true
 stats = ExtResource("stats")
 pursuer = false
 breach_label = "A MONTADORA"

@@ -13,3 +13,6 @@ extends Resource
 ## Intervalo sorteado entre travadas dos inimigos em segundos. Zero desliga o efeito.
 @export var enemy_hiccup_interval: Vector2 = Vector2.ZERO
 @export var enemy_hiccup_length: float = 0.0
+## Intervalo sorteado em segundos de corrida. Zero desliga os tropeços.
+@export var enemy_trip_interval: Vector2 = Vector2.ZERO
+@export var enemy_trip_length: float = 0.0

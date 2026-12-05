@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/blocks.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"blocks"
+display_name = "Blocos"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"shadow_color": Color(0.22, 0.14, 0.35, 1),
+&"deep_color": Color(0.43, 0.31, 0.60, 1),
+&"mid_color": Color(0.73, 0.61, 0.91, 1),
+&"light_color": Color(0.95, 0.93, 1, 1),
+&"joint_color": Color(0.15, 0.10, 0.24, 1),
+&"grid_color": Color(0.78, 0.66, 0.96, 1),
+&"black_point": 0.04,
+&"white_point": 0.54,
+&"tint_amount": 0.35,
+&"block_size": 12.0,
+&"stair_columns": 5.0,
+&"stair_height": 12.0,
+&"joint_width": 0.0,
+&"bevel_width": 1.0,
+&"bevel_strength": 0.4,
+&"grid_spacing": 8.0,
+&"grid_width": 1.0,
+&"grid_strength": 0.10,
+&"jump_rate": 2.0,
+&"jump_count": 3.0,
+&"jump_duration": 0.12,
+&"jump_height": 0.5
+})
+tint_flash = Color(0.81, 0.71, 1, 1)
+page_paper = Color(0.95, 0.93, 1, 1)
+page_ink = Color(0.22, 0.14, 0.35, 1)
+enemy_trip_interval = Vector2(1.2, 2.6)
+enemy_trip_length = 0.7

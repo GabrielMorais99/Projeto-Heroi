@@ -63,9 +63,10 @@ func _run() -> void:
 	seed(26026)
 	_build_arena()
 	dimension = root.get_node("Dimension")
-	var glitch_layer: int = dimension.layer_count() - 1
-	_check(dimension.layer_count() == 8 and dimension.layer_style(glitch_layer).id == &"glitch"
-			and dimension.layer_name(glitch_layer) == "Glitch", "Glitch é a oitava camada e encerra a lista")
+	# A Glitch é a oitava camada (índice 7); camadas novas entram depois dela.
+	var glitch_layer := 7
+	_check(dimension.layer_count() >= 8 and dimension.layer_style(glitch_layer).id == &"glitch"
+			and dimension.layer_name(glitch_layer) == "Glitch", "Glitch é a oitava camada")
 	dimension.force_layer(glitch_layer)
 	var filter: ColorRect = dimension._filter
 	var material := filter.material as ShaderMaterial
