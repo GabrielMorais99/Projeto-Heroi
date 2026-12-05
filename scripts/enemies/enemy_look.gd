@@ -38,6 +38,7 @@ var _current: StringName
 var _held: bool = false
 var _pace: float = 1.0
 var _turn: float = 0.0
+var _animation_speed: float = 1.0
 ## Golpe em curso: tempo até o impacto; depois dele a animação segue em velocidade natural.
 var _impact_left: float = 0.0
 
@@ -90,6 +91,10 @@ func _process(delta: float) -> void:
 	if not _model:
 		return
 	_mirror_body()
+	if _anim:
+		_anim.speed_scale = 0.0 if _enemy.hiccup_active else _animation_speed
+	if _enemy.hiccup_active:
+		return
 	if delta <= 0.0 or (_edit and _edit.frozen):
 		return
 	if _plane and _plane.on_plane:
@@ -106,6 +111,7 @@ func _process(delta: float) -> void:
 		if _impact_left > 0.0:
 			_impact_left -= delta
 			if _impact_left <= 0.0:
+				_animation_speed = 1.0
 				_anim.speed_scale = 1.0
 		_model.rotation.y = lerp_angle(_model.rotation.y, _turn, 1.0 - exp(-10.0 * delta))
 		_anim.advance(delta)
@@ -170,11 +176,11 @@ func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hol
 		return
 	_held = hold
 	_impact_left = 0.0
+	_animation_speed = speed
+	_anim.speed_scale = 0.0 if _enemy.hiccup_active else speed
 	if animation == _current and not restart and _anim.is_playing():
-		_anim.speed_scale = speed
 		return
 	_current = animation
-	_anim.speed_scale = speed
 	_anim.play(animation, BLEND)
 	if restart:
 		_anim.seek(start)

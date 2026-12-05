@@ -8,7 +8,8 @@
 [ext_resource type="Resource" path="res://data/world/styles/silhouette.tres" id="silhouette"]
 [ext_resource type="Resource" path="res://data/world/styles/scribble.tres" id="scribble"]
 [ext_resource type="Resource" path="res://data/world/styles/pixel.tres" id="pixel"]
+[ext_resource type="Resource" path="res://data/world/styles/glitch.tres" id="glitch"]
 
 [resource]
 script = ExtResource("1")
-styles_2d = Array[ExtResource("2")]([ExtResource("neon_flat"), ExtResource("manga"), ExtResource("pop"), ExtResource("silhouette"), ExtResource("scribble"), ExtResource("pixel")])
+styles_2d = Array[ExtResource("2")]([ExtResource("neon_flat"), ExtResource("manga"), ExtResource("pop"), ExtResource("silhouette"), ExtResource("scribble"), ExtResource("pixel"), ExtResource("glitch")])

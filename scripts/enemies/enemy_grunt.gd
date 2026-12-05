@@ -19,6 +19,7 @@ static var _attackers: int = 0
 @export var stats: EnemyStats
 @export var windup_material: Material
 @export var flash_material: Material
+@export var immune_to_hiccup: bool = false
 
 @onready var health: Health = $Health
 @onready var _plane: PlaneLock = $PlaneLock
@@ -42,6 +43,11 @@ var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
 var _wall_slide_direction: Vector3 = Vector3.ZERO
 var _combo_index: int = 0
+var _hiccup_wait: float = 0.0
+var _hiccup_left: float = 0.0
+var hiccup_active: bool:
+	get:
+		return _hiccup_left > 0.0
 
 
 func _enter_tree() -> void:
@@ -96,6 +102,8 @@ func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
 
 
 func _on_layer_changed(_layer: int) -> void:
+	_hiccup_wait = 0.0
+	_hiccup_left = 0.0
 	# Exilado: larga o golpe que preparava (sem o vermelho do preparo) e vira desenho em pé
 	# na cor normal.
 	if _plane.is_exiled() and state != State.DEAD:
@@ -110,14 +118,24 @@ func _on_layer_changed(_layer: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD or delta <= 0.0 or _edit.frozen:
+	if delta <= 0.0:
 		return
-	_state_left = maxf(0.0, _state_left - delta)
+	var hiccup := _tick_hiccup(delta)
+	if state == State.DEAD or _edit.frozen:
+		return
 	if _flash_left > 0.0:
 		_flash_left = maxf(0.0, _flash_left - delta)
 		if _flash_left == 0.0:
 			_body.material_override = null
 
+	if hiccup:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
+		move_and_slide()
+		return
+
+	_state_left = maxf(0.0, _state_left - delta)
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
 	# Jogado em outra dimensão: congelado no chão como desenho, só a gravidade age.
@@ -185,6 +203,35 @@ func _physics_process(delta: float) -> void:
 			_set_state(State.KNOCKDOWN, stats.getup_time)
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
+
+
+func _tick_hiccup(delta: float) -> bool:
+	var style: RealityStyle
+	if not immune_to_hiccup and state != State.DEAD and not _edit.frozen and wall_pin_left <= 0.0 \
+			and Dimension.is_2d() and _plane.layer == Dimension.layer:
+		style = Dimension.layer_style(Dimension.layer)
+	# Só trava de pé, no chão e, num golpe, ainda no preparo: no ar ou atordoado a travada
+	# comeria o recuo, o lançamento e o dano de queda; com a hitbox aberta, acertaria parada.
+	var can_start := is_on_floor() and not is_stunned() and (state != State.ATTACK or _attacks.is_in_startup())
+	if not style or style.enemy_hiccup_interval == Vector2.ZERO or style.enemy_hiccup_length <= 0.0:
+		_hiccup_wait = 0.0
+		_hiccup_left = 0.0
+		return false
+
+	if hiccup_active:
+		_hiccup_left = maxf(0.0, _hiccup_left - delta)
+		return hiccup_active
+
+	if _hiccup_wait <= 0.0:
+		var interval := style.enemy_hiccup_interval
+		_hiccup_wait = randf_range(interval.x, interval.y)
+	_hiccup_wait -= delta
+	if _hiccup_wait <= 0.0:
+		if can_start:
+			_hiccup_left = style.enemy_hiccup_length
+		else:
+			_hiccup_wait = 0.05
+	return hiccup_active
 
 
 # Distância horizontal até o herói (INF se ele não estiver nesta camada).
@@ -411,6 +458,10 @@ func _react_to_hit(hit: HitData) -> void:
 		_flash_left = 0.08
 		_body.material_override = flash_material
 		return
+	# A pancada interrompe a travada para aplicar o recuo e o atordoamento na hora,
+	# e a próxima travada é sorteada de novo.
+	_hiccup_left = 0.0
+	_hiccup_wait = 0.0
 	velocity = _plane.constrain_velocity(hit.knockback_world)
 	if state == State.KNOCKDOWN:
 		velocity.y = minf(0.0, velocity.y)
@@ -424,6 +475,7 @@ func _react_to_hit(hit: HitData) -> void:
 
 
 func _on_died() -> void:
+	_hiccup_left = 0.0
 	var was_launched := state == State.LAUNCHED
 	_set_state(State.DEAD)
 	velocity = Vector3.ZERO

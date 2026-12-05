@@ -10,3 +10,6 @@ extends Resource
 ## Página de quadrinho (tarefa 019): cor do papel e do nanquim da moldura nesta dimensão.
 @export var page_paper: Color = Color(0.96, 0.93, 0.84)
 @export var page_ink: Color = Color(0.05, 0.04, 0.07)
+## Intervalo sorteado entre travadas dos inimigos em segundos. Zero desliga o efeito.
+@export var enemy_hiccup_interval: Vector2 = Vector2.ZERO
+@export var enemy_hiccup_length: float = 0.0

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="RealityStyle" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/reality_style.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/styles/glitch.gdshader" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"glitch"
+display_name = "Glitch"
+shader = ExtResource("2")
+parameters = Dictionary[StringName, Variant]({
+&"shadow_color": Color(0.102, 0.031, 0.188, 1),
+&"deep_color": Color(0.48, 0.06, 0.46, 1),
+&"mid_color": Color(1, 0.169, 0.839, 1),
+&"light_color": Color(0.310, 0.969, 1, 1),
+&"black_point": 0.04,
+&"white_point": 0.5,
+&"edge_strength": 0.85,
+&"edge_threshold": 0.08,
+&"channel_offset": 4.0,
+&"channel_strength": 0.5,
+&"update_rate": 12.0,
+&"band_height": 38.0,
+&"band_chance": 0.10,
+&"band_offset": 16.0,
+&"block_chance": 0.006,
+&"block_width": 30.0,
+&"block_height": 9.0,
+&"block_offset": 21.0,
+&"scan_strength": 0.06,
+&"scan_spacing": 3.0
+})
+tint_flash = Color(1, 0.169, 0.839, 1)
+page_paper = Color(0.102, 0.031, 0.188, 1)
+page_ink = Color(0.310, 0.969, 1, 1)
+enemy_hiccup_interval = Vector2(0.7, 1.4)
+enemy_hiccup_length = 0.22

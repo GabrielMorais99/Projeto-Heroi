@@ -37,6 +37,7 @@ Um herói que **reescreve a realidade** e não tem limite de poder: ninguém o t
 | **Pixel** | A cidade dos fliperamas antigos. | Galeria Luminosa |
 | **Rabisco** | O rascunho: o storyboard do que ainda vai ao ar. | Os Fundos (o cenário por trás do cenário) |
 | **Silhueta** | O corte: a tela preta entre uma cena e outra. | Torre do Sinal |
+| **Glitch** | A cidade das transmissões com defeito: o sinal cai e quem está nela trava. | Torre do Sinal |
 
 Gente comum vive só no Real e vê as outras Camadas na tela. **O herói é o único que passa de uma para a outra com um estalo**, e por isso é o nº 1 do Índice há tanto tempo que ninguém lembra de outro.
 
@@ -63,7 +64,7 @@ Gente comum vive só no Real e vê as outras Camadas na tela. **O herói é o ú
 ## 4. Sistemas centrais
 
 ### 4.1 Dimensões
-O mundo tem camadas sobrepostas no mesmo espaço 3D: o **Real** e seis **dimensões 2D**, cada uma com um Estilo de Realidade (Neon chapado, Mangá, Pop, Silhueta, Rabisco e Pixel). Golpes só conectam entre quem está na mesma camada; quem está em outra aparece como fantasma.
+O mundo tem camadas sobrepostas no mesmo espaço 3D: o **Real** e sete **dimensões 2D**, cada uma com um Estilo de Realidade (Neon chapado, Mangá, Pop, Silhueta, Rabisco, Pixel e Glitch). Golpes só conectam entre quem está na mesma camada; quem está em outra aparece como fantasma.
 
 O Estalo de dimensão tem dois usos:
 
@@ -150,7 +151,6 @@ Em aberto:
 - Dois lugares ao mesmo tempo nos rounds altos; recompensas no intervalo.
 - Chute esticado: golpe carregado no 2D, com pausa dramática.
 - Inimigos presos como desenho na parede.
-- Estilo de glitch entre as dimensões.
 - Efeito de jogo para a Transformação.
 
 ## 8. Questões em aberto
