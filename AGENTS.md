@@ -8,7 +8,7 @@ Jogo de ação em **Godot 4.7** com **GDScript** (tipado). Design em `docs/GDD.m
 - **Executor (Codex CLI):** implementa uma tarefa fechada por vez, sem mudar arquitetura nem arquivos fora do escopo do briefing.
 - **Humano (Gabriel):** decide design, aprova commits, testa a sensação do combate.
 
-- **Revisor (Gemini CLI):** revisão independente do diff, pesquisa de referências (combate, shaders, animação). Só sugere — não edita.
+- **Revisor (Gemini CLI, `gemini-4-hydrogen`):** segunda opinião independente do diff, pesquisa de referências (combate, shaders, animação). Só sugere — não edita.
 
 ## Ciclo de uma tarefa
 1. Orquestrador escreve o briefing em `docs/tasks/NNN-nome.md` (objetivo, arquivos permitidos, critérios de pronto, como testar).
@@ -19,7 +19,7 @@ Jogo de ação em **Godot 4.7** com **GDScript** (tipado). Design em `docs/GDD.m
 3. **Revisão cruzada:** orquestrador revisa o `git diff` e roda a validação; Codex (Sol high) e Gemini revisam o mesmo diff em paralelo:
    ```bash
    codex exec -m gpt-6.2-sol -c model_reasoning_effort=high --sandbox read-only "Revise o git diff atual contra docs/tasks/NNN-nome.md. Liste bugs com arquivo:linha. Nao edite."
-   { git diff HEAD; git ls-files --others --exclude-standard | xargs -I{} sh -c 'echo "=== NOVO: {}"; cat "{}"'; } | gemini -p "Revise este diff de Godot 4.7/GDScript contra docs/tasks/NNN-nome.md. Liste bugs e problemas de game feel com arquivo:linha. Nao reescreva o codigo."
+   { git diff HEAD; git ls-files --others --exclude-standard | xargs -I{} sh -c 'echo "=== NOVO: {}"; cat "{}"'; } | gemini --skip-trust -m gemini-4-hydrogen -p "Revise este diff de Godot 4.7/GDScript contra docs/tasks/NNN-nome.md. Liste bugs e problemas de game feel com arquivo:linha. Nao reescreva o codigo."
    ```
 4. **Triagem:** o orquestrador junta as sugestões (dele, do Gemini e do Codex), descarta as que não se confirmam e manda só as **aceitas** de volta ao Codex como correção (`codex exec resume --last "<correções aceitas>"`).
 5. Validação final + teste de sensação pelo Gabriel → commit aprovado.
@@ -28,8 +28,10 @@ Jogo de ação em **Godot 4.7** com **GDScript** (tipado). Design em `docs/GDD.m
 - **Orquestração:** modelos topo de linha — Claude Fable 5.2 ou `gpt-6.2-astra`. O Astra é o mais caro: em implementação/revisão, só para tarefas **complexas** (ver abaixo).
   - **Reserva:** quando o limite de uso do Astra estiver baixo, orquestrar com `gpt-reserve` (rápido e barato).
 - **Implementação:** `gpt-6.2-sol` medium.
-- **Revisão:** `gpt-6.2-sol` high + Gemini Neon (quando houver `GEMINI_API_KEY`).
-- **Gemini Neon** tem duas variantes, segundo o Gabriel: uma de **orquestração** (candidata a orquestrador, ao lado do Astra) e a **normal** (revisão/pesquisa). Nomes exatos a confirmar na CLI quando a chave de API estiver configurada.
+- **Revisão:** Codex (`gpt-6.2-sol` high; `gpt-6.2-astra` em tarefa complexa) como revisor **principal**, e Gemini 4 Hydrogen como **segunda opinião**.
+  - Comparação de 05/12/2026, mesmo pedido sobre `hero_combos.gd`, `hero_sounds.gd` e `pickup_prop.gd`: o Codex (Astra, high) deu 10 achados em 104 s, nenhum falso, e foi o único a pegar o corte de som entre vozes e a troca de dimensão desfeita por outra ação. O Hydrogen deu 11 em 133 s, com um falso (vazamento de conexão com lambda, que o Godot desconecta sozinho) e dois especulativos, mas foi o único a pegar o combo iniciado já no 2D. Os dois se completam; o Codex é mais preciso.
+  - O orquestrador confere cada achado no código antes de aceitar.
+- **Gemini, o que roda pela CLI:** a CLI usa uma chave gratuita do AI Studio (`/auth` → Gemini API Key). Com ela respondem `gemini-4-hydrogen` e `gemini-3.8-flash`. **Gemini 4 Neon e Carbon** dão "free tier, limite 0": a assinatura Google AI Pro do Gabriel não vale na CLI (o login com Google é recusado com "migrate to the Antigravity suite"), e a linha de comando do Antigravity (`agentapi`) só funciona para o agente de dentro dele. Para uma opinião do Neon, colar o diff numa conversa do Antigravity. Rodar a CLI sempre com `--skip-trust` fora de pasta confiável.
 - **Tarefas complexas** → trocar Sol por `gpt-6.2-astra` (implementação e revisão). Complexo = shaders, troca de dimensão 2D/3D, sistema de combate/frame data, IA de chefe, bugs que o Sol não resolveu, mudanças de arquitetura. O briefing marca `Complexidade: alta` quando for o caso.
 
 ## Convenções
