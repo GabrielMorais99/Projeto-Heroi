@@ -9,6 +9,7 @@ shader_type canvas_item;
 // 4 antigravidade: a tela sobe em faixas, com riscos de luz subindo;
 // 5 eco: dois anéis finos, um atrás do outro;
 // 6 teleportes: corte seco, fatias da tela deslizam de lado numa faixa.
+// 7 estalo apontado: três arcos concêntricos giram em sentidos alternados.
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform int mode = 0;
 uniform vec2 center = vec2(0.5);
@@ -126,6 +127,22 @@ void fragment() {
 			float halo = (1.0 - smoothstep(0.0, 0.07, abs(dist - radius))) * alive;
 			offset += dir * halo * 0.012;
 			glow += (vec3(1.0) * ring * 0.8 + tint * halo * 0.5) * strength;
+		}
+	} else if (mode == 7) {
+		float expansion = 1.0 - pow(1.0 - progress, 2.0);
+		for (int index = 0; index < 3; index++) {
+			float lane = float(index);
+			float radius = (0.06 + lane * 0.06) * (0.5 + expansion * 2.0);
+			float spin = (index == 1 ? -1.0 : 1.0) * (5.0 + lane);
+			float arc = smoothstep(-0.15, 0.05, cos(angle - spin * progress - lane * 2.1));
+			float edge = abs(dist - radius);
+			float ring = 1.0 - smoothstep(0.001, 0.006, edge);
+			float halo = 1.0 - smoothstep(0.002, 0.023, edge);
+			vec3 arc_color = index == 0 ? vec3(0.64, 0.36, 1.0) : vec3(0.32, 0.55, 1.0);
+			if (index == 2) {
+				arc_color = COLD;
+			}
+			glow += arc_color * (ring + halo * 0.35) * arc * fade;
 		}
 	} else {
 		// Teleportes: corte seco. Numa faixa na altura do herói, fatias deslizam de lado.

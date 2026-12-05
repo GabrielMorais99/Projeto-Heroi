@@ -54,6 +54,7 @@ var _banner_tween: Tween
 
 ## Letreiros de "sistema" que cobrem a tela nos poderes fortes.
 const BANNERS: Dictionary[StringName, String] = {
+	&"point_snap": "SUSPENDER",
 	&"banish": "EXÍLIO: OUTRA DIMENSÃO", &"teleport": "TELE PUSH",
 	&"combo": "EXECUTANDO…", &"transform": "PERMISSÃO: TOTAL",
 	&"transmute_burst": "ARQUIVO CORROMPIDO", &"transmute_shrink": "REDIMENSIONAR 28%",
@@ -61,6 +62,7 @@ const BANNERS: Dictionary[StringName, String] = {
 }
 
 const SNAP_NAMES: Dictionary[StringName, String] = {
+	&"point_snap": "ESTALO APONTADO",
 	&"paper": "DESENHO", &"pause": "PARAR O TEMPO", &"resume": "TEMPO SOLTO", &"echo": "GOLPE ECO", &"invert": "ANTIGRAVIDADE",
 	&"banish": "EXÍLIO", &"teleport": "TELE PUSH",
 	&"blink": "TELEPORTE", &"swap": "TROCA DE LUGAR", &"mark": "ÂNCORA",

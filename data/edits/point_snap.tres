@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PointSnapEdit" format=3]
+
+[ext_resource type="Script" path="res://scripts/edits/point_snap_edit.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"point_snap"
+display_name = "Estalo Apontado"
+min_tier = 0
+trust_cost = 0.0
+cooldown = 1.2
+style_duration = 0.4
+reach = 22.0
+cone_degrees = 55.0
+height = 3.0
+rise_time = 0.25
+hold = 1.6
+slam_speed = 18.0
+slam_damage = 14.0

@@ -78,7 +78,7 @@ O Estalo de dimensão tem dois usos:
 - Implementação: um único mundo 3D. O "2D" é câmera ortográfica, trava de eixo e filtro de tela. Nunca dois jogos separados.
 
 ### 4.2 Estalo de realidade
-Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E lança o escolhido. **Atalhos 1–4** lançam quatro poderes na hora, sem roda e até no meio do combo (padrão: Teleporte, Antigravidade, Parar o Tempo, Tele Push); com a roda aberta, apertar 1–4 põe o poder apontado naquele atalho. Nenhum tem custo; cada um tem recarga própria e curta, então dá para encadear poderes diferentes em sequência.
+Nove poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E lança o escolhido. **Atalhos 1–4** lançam quatro poderes na hora, sem roda e até no meio do combo (padrão: Teleporte, Antigravidade, Parar o Tempo, Tele Push); com a roda aberta, apertar 1–4 põe o poder apontado naquele atalho. Nenhum tem custo; cada um tem recarga própria e curta, então dá para encadear poderes diferentes em sequência.
 
 | Poder | Efeito |
 |---|---|
@@ -89,6 +89,7 @@ Oito poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
 | **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
+| **Estalo Apontado** | Suspende os inimigos à frente até 22 m, guarda os impactos dos golpes e derruba o grupo junto, causando dano e atordoamento na queda. |
 | **Exílio** | Joga todos os inimigos a até 14 m, a chefe inclusive, (o raio do Parar o Tempo) para uma camada onde o herói não está, com estalo e um efeito colorido que alterna entre os filtros Pop, Neon, Pixel e Rabisco por 1 s: caem e viram desenho congelado, com o mesmo traço do herói no modo Desenho, na superfície mais perto (na parede, se houver uma colada; senão deitados no chão). Intocáveis para o herói em 3D. Voltam de dois jeitos: usar o Exílio de novo (voltam lançados no ar) ou o herói entra no Modo Desenho e os chuta: o exilado acorda e os dois lutam ali, como desenhos de perfil no chão (no papel só existem "lado" e "cima": a cabeça aponta para o cima do desenho e os golpes saem para o lado). No Modo Desenho o herói só interage com exilados (quem está em 3D não acerta nem é acertado); ao sair do Modo Desenho, os acordados congelam de novo. |
 
 - **Combo pronto:** uma tecla executa a sequência inteira num alvo: reaparecer atrás dele, lançar, estalar para o 2D levando-o junto, chutar, voltar ao Real, teleportar e fechar com um chute pesado.
@@ -148,7 +149,7 @@ Em aberto:
 - Rosto próprio para os vilões (hoje usam o corpo do herói repintado).
 - Dois lugares ao mesmo tempo nos rounds altos; recompensas no intervalo.
 - Chute esticado: golpe carregado no 2D, com pausa dramática.
-- Estalo que acerta de longe e inimigos presos como desenho na parede.
+- Inimigos presos como desenho na parede.
 - Estilo de glitch entre as dimensões.
 - Efeito de jogo para a Transformação.
 

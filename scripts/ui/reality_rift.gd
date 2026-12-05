@@ -6,7 +6,7 @@ extends CanvasLayer
 # no jogo. Chamado pelo grupo "reality_rift" no instante do clique dos dedos.
 
 const GROUP: StringName = &"reality_rift"
-enum Shape { SHIFT, TIME_STOP, TRANSFORM, EXILE, ANTIGRAVITY, ECHO, CUT }
+enum Shape { SHIFT, TIME_STOP, TRANSFORM, EXILE, ANTIGRAVITY, ECHO, CUT, RINGS }
 ## Forma, duração (s reais) e força por tipo de estalo. O que não está aqui usa a onda fraca.
 const KINDS: Dictionary[StringName, Array] = {
 	&"shift": [Shape.SHIFT, 0.92, 1.25],
@@ -20,6 +20,7 @@ const KINDS: Dictionary[StringName, Array] = {
 	&"teleport": [Shape.CUT, 0.4, 1.0],
 	&"blink": [Shape.CUT, 0.35, 1.0],
 	&"swap": [Shape.CUT, 0.45, 1.2],
+	&"point_snap": [Shape.RINGS, 0.6, 1.0],
 }
 const DEFAULT_KIND: Array = [Shape.SHIFT, 0.7, 0.7]
 ## Parar o Tempo: a onda trava neste ponto enquanto o tempo estiver parado.

@@ -265,8 +265,9 @@ func _cast_quick(quick: int) -> void:
 func is_time_stopped() -> bool:
 	for node: Node in get_tree().get_nodes_in_group(&"edit_targets"):
 		var target := node as EditTarget
-		# Os recortados pela mira estão congelados, mas o tempo não foi parado pela Pausa.
-		if target and target.frozen and not (paste_aim != null and paste_aim.holds(target)):
+		# Os recortados pela mira e os suspensos pelo Estalo Apontado estão congelados,
+		# mas o tempo não foi parado pela Pausa.
+		if target and target.frozen and not target.suspended and not (paste_aim != null and paste_aim.holds(target)):
 			return true
 	return false
 
@@ -277,7 +278,7 @@ func release_time() -> bool:
 		return false
 	for node: Node in get_tree().get_nodes_in_group(&"edit_targets"):
 		var target := node as EditTarget
-		if target and target.frozen:
+		if target and target.frozen and not target.suspended:
 			target.unfreeze()
 	reality_snap.emit(&"resume")
 	return true

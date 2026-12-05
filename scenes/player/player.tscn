@@ -16,6 +16,7 @@
 [ext_resource type="Resource" path="res://data/edits/swap.tres" id="edit_swap"]
 [ext_resource type="Resource" path="res://data/edits/mark.tres" id="edit_mark"]
 [ext_resource type="Resource" path="res://data/edits/banish.tres" id="edit_banish"]
+[ext_resource type="Resource" path="res://data/edits/point_snap.tres" id="edit_point_snap"]
 [ext_resource type="Material" path="res://data/materials/hero.tres" id="hero"]
 [ext_resource type="Material" path="res://data/materials/nose.tres" id="nose"]
 [ext_resource type="Material" path="res://data/materials/damage_flash.tres" id="damage_flash"]
@@ -62,7 +63,7 @@ show_hitboxes = false
 
 [node name="EditCaster" type="Node" parent="."]
 script = ExtResource("8")
-slots = Array[Resource]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("edit_teleport"), ExtResource("edit_blink"), ExtResource("edit_swap"), ExtResource("edit_mark"), ExtResource("edit_banish")])
+slots = Array[Resource]([ExtResource("9"), ExtResource("10"), ExtResource("11"), ExtResource("edit_teleport"), ExtResource("edit_blink"), ExtResource("edit_swap"), ExtResource("edit_mark"), ExtResource("edit_banish"), ExtResource("edit_point_snap")])
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("7")

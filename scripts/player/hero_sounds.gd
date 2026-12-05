@@ -8,6 +8,7 @@ const FOLDER := "res://assets/audio/"
 const SNAP_SOUNDS: Dictionary[StringName, PackedStringArray] = {
 	&"paper": ["snap", "shift"], &"pause": ["snap", "freeze"], &"resume": ["snap", "resume"],
 	&"invert": ["snap", "shift"], &"echo": ["snap"], &"banish": ["snap", "shift"],
+	&"point_snap": ["snap", "freeze"],
 	&"teleport": ["snap", "shift"], &"combo": ["snap"], &"pick": ["pickup"],
 	&"transmute_beam": ["snap", "beam"], &"transmute_blade": ["snap", "blade"],
 	&"transmute_burst": ["snap", "burst"], &"transmute_shrink": ["snap", "shrink"],

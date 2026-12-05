@@ -14,6 +14,7 @@ const ACCENTS: Dictionary[StringName, Color] = {
 	&"swap": Color("#ffa65c"),
 	&"mark": Color("#8ff07a"),
 	&"banish": Color("#ff6978"),
+	&"point_snap": Color("#9d9aff"),
 }
 ## Nome curto para o slot do HUD (o nome completo aparece na roda).
 const SHORT_NAMES: Dictionary[StringName, String] = {
@@ -24,6 +25,7 @@ const SHORT_NAMES: Dictionary[StringName, String] = {
 	&"blink": "Teleporte",
 	&"swap": "Troca",
 	&"banish": "Exílio",
+	&"point_snap": "Apontar",
 }
 const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"pause": "Congela os inimigos em volta. Estale de novo e os golpes guardados estouram juntos.",
@@ -34,6 +36,7 @@ const DESCRIPTIONS: Dictionary[StringName, String] = {
 	&"swap": "Você e o inimigo mirado trocam de lugar.",
 	&"mark": "Crava uma âncora aqui. Use de novo para voltar a ela de onde estiver.",
 	&"banish": "Joga todos até 14 m para outra dimensão: viram desenho no chão ou na parede. De novo: traz de volta. Em Modo Desenho, seu chute os acorda e a luta é ali, no papel.",
+	&"point_snap": "Suspende os inimigos à frente até 22 m. Os impactos ficam guardados até todos despencarem juntos.",
 }
 
 
@@ -101,6 +104,11 @@ static func draw(canvas: CanvasItem, id: StringName, center: Vector2, r: float, 
 				center + Vector2(-r * 0.1, r * 0.4), center + Vector2(0.0, r * 0.9),
 			])
 			canvas.draw_polyline(crack, color, w * 0.6)
+		&"point_snap":
+			var origin := center + Vector2.LEFT * r * 0.5
+			canvas.draw_arc(origin, r * 0.36, -1.0, 1.0, 12, color, w, true)
+			canvas.draw_arc(origin, r * 0.65, -1.0, 1.0, 16, color, w, true)
+			_arrow(canvas, origin, center + Vector2.RIGHT * r * 0.9, r * 0.4, color, w)
 		_:
 			canvas.draw_circle(center, r * 0.5, color)
 
