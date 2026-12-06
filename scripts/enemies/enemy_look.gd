@@ -39,6 +39,8 @@ var _held: bool = false
 var _pace: float = 1.0
 var _turn: float = 0.0
 var _animation_speed: float = 1.0
+## Recuando: andando de costas. Com folga para não alternar no limite.
+var _backing: bool = false
 ## Golpe em curso: tempo até o impacto; depois dele a animação segue em velocidade natural.
 var _impact_left: float = 0.0
 
@@ -134,8 +136,12 @@ func _choose_animation() -> void:
 	var changed := _enemy.state != _state
 	_state = _enemy.state
 	match _state:
-		EnemyGrunt.State.ATTACK, EnemyGrunt.State.HITSTUN:
-			pass  # tocadas pelos sinais do golpe e da pancada
+		EnemyGrunt.State.ATTACK:
+			pass  # tocada pelo sinal do golpe
+		EnemyGrunt.State.HITSTUN:
+			# Atordoado sem pancada (Teleporte nas costas): reage do mesmo jeito.
+			if changed:
+				_play_hit_reaction()
 		EnemyGrunt.State.WINDUP:
 			if changed:
 				var windup := _anim.get_animation(_model.windup_animation) if _anim.has_animation(_model.windup_animation) else null
@@ -145,7 +151,8 @@ func _choose_animation() -> void:
 			if changed:
 				_play(_model.launched_animation, 1.0, true, true)
 		EnemyGrunt.State.KNOCKDOWN, EnemyGrunt.State.DEAD:
-			if changed:
+			# Quem morre já caído continua deitado, sem cair de novo.
+			if changed and _current != _model.down_animation:
 				_play(_model.down_animation, 2.5, true, true)
 		_:
 			var flat := Vector3(_enemy.velocity.x, 0.0, _enemy.velocity.z)
@@ -159,11 +166,15 @@ func _choose_animation() -> void:
 			var ahead := flat.dot(-facing.z) / speed
 			var aside := flat.dot(facing.x) / speed
 			var direction := 1.0
-			if ahead < -0.35:
+			var limit := deg_to_rad(strafe_turn)
+			# Entra em "de costas" bem para trás e só sai bem de lado: no limite o corpo
+			# teria de girar 120° de uma vez, então ele não fica trocando.
+			_backing = ahead < (-0.2 if _backing else -0.55)
+			if _backing:
 				direction = -1.0
-				_turn = clampf(atan2(aside, -ahead), -1.0, 1.0) * deg_to_rad(strafe_turn)
+				_turn = clampf(atan2(aside, -ahead), -limit, limit)
 			else:
-				_turn = clampf(atan2(-aside, ahead), -deg_to_rad(strafe_turn), deg_to_rad(strafe_turn))
+				_turn = clampf(atan2(-aside, ahead), -limit, limit)
 			if speed < _model.run_threshold or direction < 0.0:
 				_play(_model.walk_animation, direction * _pace * clampf(speed / _model.walk_reference_speed, 0.5, 2.0))
 			else:
@@ -172,8 +183,9 @@ func _choose_animation() -> void:
 
 # `hold`: ao acabar, fica parada no último quadro (golpes, aviso, queda).
 # `start`: ponto (s) de onde a animação começa quando reinicia.
+# `blend`: tempo de mistura; golpes rápidos pedem menos, para a preparação aparecer.
 func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hold: bool = false,
-		start: float = 0.0) -> void:
+		start: float = 0.0, blend: float = BLEND) -> void:
 	if not _anim or not _anim.has_animation(animation):
 		return
 	_held = hold
@@ -183,7 +195,7 @@ func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hol
 	if animation == _current and not restart and _anim.is_playing():
 		return
 	_current = animation
-	_anim.play(animation, BLEND)
+	_anim.play(animation, blend)
 	if restart:
 		_anim.seek(start)
 
@@ -196,23 +208,41 @@ func _on_attack_started(attack: AttackData) -> void:
 		return
 	var startup := attack.startup_frames / 60.0
 	var impact: float = _model.attack_impacts.get(animation, 0.0)
-	if impact > 0.0 and startup > 0.0:
+	if impact > 0.0:
 		# A preparação cabe no tempo do golpe (o impacto cai no quadro ativo) e o resto
-		# segue em velocidade natural, em vez de espremer a animação inteira.
-		var speed := clampf(impact / startup, _model.windup_speed_min, _model.windup_speed_max)
-		_play(animation, speed, true, true, maxf(0.0, impact - startup * speed))
+		# segue em velocidade natural, em vez de espremer a animação inteira. Golpe sem
+		# preparação própria (a chefe avisa antes) já começa no ponto do impacto.
+		var speed := clampf(impact / startup, _model.windup_speed_min, _model.windup_speed_max) if startup > 0.0 else 1.0
+		_play(animation, speed, true, true, maxf(0.0, impact - startup * speed), minf(BLEND, maxf(startup, 0.06) * 0.6))
 		_impact_left = startup
 		return
 	var total := (attack.startup_frames + attack.active_frames + attack.recovery_frames) / 60.0
 	_play(animation, _anim.get_animation(animation).length / maxf(total, 0.05), true, true)
 
 
+# A pancada chega antes de o inimigo decidir como reage; a animação espera essa decisão.
 func _on_hit_received(_hit: HitData) -> void:
-	if not _anim or _model.hit_animations.is_empty() or (_edit and _edit.frozen):
+	_react_to_hit.call_deferred()
+
+
+func _react_to_hit() -> void:
+	if not _anim or (_edit and _edit.frozen):
 		return
-	if _enemy.state == EnemyGrunt.State.LAUNCHED or _enemy.state == EnemyGrunt.State.KNOCKDOWN:
-		_play(_model.launched_animation, 1.0, true, true)
+	match _enemy.state:
+		EnemyGrunt.State.LAUNCHED:
+			_play(_model.launched_animation, 1.0, true, true)
+		EnemyGrunt.State.HITSTUN:
+			_play_hit_reaction()
+		_:
+			# Caído continua deitado; golpe absorvido (armadura da chefe) não corta o
+			# ataque que ela continua fazendo.
+			return
+	_state = _enemy.state
+
+
+# Alterna as reações para o combo do herói ter leitura.
+func _play_hit_reaction() -> void:
+	if _model.hit_animations.is_empty():
 		return
-	# Alterna as reações para o combo do herói ter leitura.
 	_hit_count += 1
 	_play(_model.hit_animations[_hit_count % _model.hit_animations.size()], 1.0, true, true)

@@ -94,13 +94,17 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
 	outline.set_shader_parameter(&"outline_width", outline_width)
+	var shown := 0
 	for surface: int in instance.mesh.get_surface_count():
 		var source := instance.mesh.surface_get_material(surface)
 		if not source:
+			shown += 1
 			continue
 		# O estilo casa com "malha/material": corpos com um material só para várias
 		# peças de roupa são pintados pelo nome da malha.
 		var style := _style_for("%s/%s" % [instance.name, source.resource_name])
+		if not style or not style.hidden:
+			shown += 1
 		var material := ShaderMaterial.new()
 		material.shader = CHARACTER_SHADER
 		material.set_shader_parameter(&"albedo_texture", _source_texture(source))
@@ -119,6 +123,10 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 			if style.outline and not style.hidden:
 				material.next_pass = outline
 		instance.set_surface_override_material(surface, material)
+	# Malha toda escondida sai de cena: o piscar de dano e o aviso trocam o material
+	# inteiro (material_override) e redesenhariam a peça.
+	if shown == 0:
+		instance.visible = false
 
 
 # Textura de cor do material original: MToon (VRM) ou material padrão.
