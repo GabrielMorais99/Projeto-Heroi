@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode ambient_light_disabled, specular_disabled;
 
-// Prédio de cenário pintado (tarefa 035): cel shading do toon.gdshader e fachada
-// procedural em coordenadas de mundo, sem textura. A grade de janelas é centrada
+// Prédio de cenário pintado (tarefas 035 e 039): cel shading do toon.gdshader e
+// fachada e laje do telhado procedurais em coordenadas de mundo, sem textura. A grade de janelas é centrada
 // em cada face (sem janela cortada na quina); o gerador da cidade refaz a mesma
 // conta em `_window_grid` (tools/build_hero_city.gd) para pôr ar-condicionado e
 // varandas no lugar certo.
@@ -45,6 +45,18 @@ uniform float mottle_scale = 5.0;
 uniform float base_shade = 0.35;
 uniform float base_shade_height = 2.5;
 uniform float height_light = 0.18;
+
+group_uniforms telhado;
+uniform float roof_tile = 3.0;
+uniform float roof_joint = 0.04;
+uniform float roof_tile_variation = 0.05;
+uniform float roof_stain_strength = 0.25;
+uniform float roof_stain_scale = 6.0;
+uniform float roof_puddle_amount : hint_range(0.0, 1.0) = 0.12;
+uniform float roof_puddle_scale = 4.0;
+uniform vec4 roof_puddle_tint : source_color = vec4(0.55, 0.60, 0.75, 1.0);
+uniform float roof_edge_dirt = 0.35;
+uniform float roof_edge_width = 1.2;
 group_uniforms;
 
 varying vec3 world_position;
@@ -121,6 +133,8 @@ void fragment() {
 	vec2 seed = floor(vec2(hash(box_center.xz * 0.37 + vec2(3.1, 7.7)),
 			hash(box_center.zx * 0.53 + vec2(11.3, 5.9))) * 997.0);
 	vec2 face_key = round(normal.xz);
+	vec2 roof_point = world_position.xz;
+	vec2 roof_pixel = max(fwidth(roof_point), vec2(1e-4));
 
 	vec3 color = albedo.rgb;
 	vec3 glow = vec3(0.0);
@@ -267,6 +281,36 @@ void fragment() {
 		glow_mask = mix(near_lit, far_lit, far_blend);
 		glow = mix(pane_glow * near_lit, far_light * far_lit, far_blend);
 		glass_mask = mix(glass, coverage * glass_share * in_grid, far_blend);
+	} else if (normal.y > 0.5) {
+		// Laje do telhado: placas com junta, manchas largas, poças e borda suja junto à mureta.
+		// Grade centrada na laje: as placas cortadas junto à mureta ficam iguais nos dois lados.
+		float roof_px = max(roof_pixel.x, roof_pixel.y);
+		float tile_size = max(roof_tile, 0.1);
+		vec2 tile = (roof_point - box_center.xz) / tile_size;
+		float tile_fade = fade(roof_px, tile_size);
+		vec2 to_joint = (fract(tile + 0.5) - 0.5) * tile_size;
+		float joint_x = band(to_joint.x, -0.5 * roof_joint, 0.5 * roof_joint, roof_pixel.x);
+		float joint_z = band(to_joint.y, -0.5 * roof_joint, 0.5 * roof_joint, roof_pixel.y);
+		float joint = 1.0 - (1.0 - joint_x) * (1.0 - joint_z);
+		float roof_tone = 1.0 + roof_tile_variation * (1.0 - tile_fade) * (hash(floor(tile) + seed) * 2.0 - 1.0);
+		float stain_scale = max(roof_stain_scale, 0.1);
+		float stain = mix(value_noise(roof_point / stain_scale + seed), 0.5, fade(roof_px, stain_scale));
+		roof_tone *= 1.0 + roof_stain_strength * (stain * 2.0 - 1.0);
+		// Poças: `roof_puddle_amount` da área (cauda do value noise, como no chão pintado).
+		float puddle_scale = max(roof_puddle_scale, 0.1);
+		float puddle_noise = value_noise(roof_point / puddle_scale + seed.yx + 17.0);
+		float puddle_limit = 1.0 - 0.67 * sqrt(clamp(roof_puddle_amount, 0.0, 1.0));
+		float puddle_edge = max(0.04, 1.5 * roof_px / puddle_scale);
+		float puddle = smoothstep(puddle_limit - puddle_edge, puddle_limit + puddle_edge, puddle_noise);
+		// Ao longe a rampa larga infla a cauda do ruído: a poça vira a sua fração média.
+		puddle = mix(puddle, roof_puddle_amount, fade(roof_px, 0.25 * puddle_scale));
+		vec2 to_side = box_half.xz - abs(world_position.xz - box_center.xz);
+		float edge_dirt = 1.0 - smoothstep(0.0, max(roof_edge_width, 1e-3), min(to_side.x, to_side.y));
+		vec3 roof = albedo.rgb * roof_tone;
+		roof = mix(roof, roof * roof_puddle_tint.rgb * 0.8, puddle);
+		roof *= 1.0 - roof_edge_dirt * edge_dirt;
+		roof *= 1.0 - 0.3 * joint;
+		color = roof;
 	}
 
 	SPECULAR = 0.0;

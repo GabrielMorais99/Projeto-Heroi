@@ -569,8 +569,17 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 	var height: float = lot[4]
 	var center := Vector3((lot[0] + lot[1]) * 0.5, height, (lot[2] + lot[3]) * 0.5)
 	var size := Vector2(lot[1] - lot[0], lot[3] - lot[2])
-	# Mureta do telhado.
-	_block(building, "Parapet", center + Vector3(0, 0.02, 0), Vector3(size.x + 0.3, 0.3, size.y + 0.3), color.darkened(0.35))
+	# Mureta do telhado: borda de 0,3 m em volta da laje (pintada no building.gdshader),
+	# saindo 0,15 m para fora da fachada, como a laje inteira que havia antes.
+	var parapet := _surface(SURFACE_CONCRETE, color.darkened(0.35),
+			{&"spot_color": color.darkened(0.35).darkened(0.25), &"spot_amount": 0.15, &"streak_strength": 0.14})
+	var rim_y := center + Vector3(0, 0.25, 0)
+	var outer := Vector2(size.x + 0.3, size.y + 0.3)
+	for side: float in [-1.0, 1.0]:
+		_block(building, "Parapet", rim_y + Vector3(0, 0, side * (outer.y - 0.3) * 0.5),
+				Vector3(outer.x, 0.6, 0.3), Color.BLACK, false, Vector3.ZERO, false, parapet)
+		_block(building, "Parapet", rim_y + Vector3(side * (outer.x - 0.3) * 0.5, 0, 0),
+				Vector3(0.3, 0.6, outer.y - 0.6), Color.BLACK, false, Vector3.ZERO, false, parapet)
 	match _rng.randi() % 4:
 		0:
 			_mesh(building, _cylinder, "WaterTank", center + Vector3(size.x * 0.2, 1.6, 0), Vector3(1.6, 2.6, 1.6), _paint(Color(0.30, 0.26, 0.24)))
@@ -578,7 +587,9 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 			_block(building, "Antenna", center + Vector3(size.x * 0.2, 3.5, size.y * 0.2), Vector3(0.14, 7.0, 0.14), METAL)
 			_block(building, "Beacon", center + Vector3(size.x * 0.2, 7.2, size.y * 0.2), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.15, 0.2), false, Vector3.ZERO, true)
 		2:
-			_block(building, "RoofHouse", center + Vector3(0, 1.3, 0), Vector3(size.x * 0.4, 2.6, size.y * 0.4), color.darkened(0.25))
+			_block(building, "RoofHouse", center + Vector3(0, 1.3, 0), Vector3(size.x * 0.4, 2.6, size.y * 0.4), Color.BLACK,
+					false, Vector3.ZERO, false, _surface(SURFACE_CONCRETE, color.darkened(0.25),
+					{&"spot_color": color.darkened(0.25).darkened(0.25), &"spot_amount": 0.15, &"streak_strength": 0.14}))
 		3:
 			# Outdoor de telhado virado para a praça ou para a rua mais próxima.
 			var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
@@ -780,8 +791,10 @@ func _build_news_street(street: Node3D) -> void:
 
 func _build_poster_wall(wall: Node3D, issue: int) -> void:
 	# Uma caixa lisa atende ao Modo Desenho e ao Exílio. Os cartazes são visuais.
-	_block(wall, "Wall", Vector3(0, 1.8, 0), Vector3(11.8, 3.6, 0.42), INK, true)
-	_block(wall, "Coping", Vector3(0, 3.56, 0), Vector3(12.0, 0.16, 0.53), PAPER)
+	_block(wall, "Wall", Vector3(0, 1.8, 0), Vector3(11.8, 3.6, 0.42), INK, true, Vector3.ZERO, false,
+			_surface(SURFACE_CONCRETE, INK.lightened(0.08), {&"spot_color": INK.darkened(0.3), &"spot_amount": 0.2, &"streak_strength": 0.12}))
+	_block(wall, "Coping", Vector3(0, 3.56, 0), Vector3(12.0, 0.16, 0.53), PAPER, false, Vector3.ZERO, false,
+			_surface(SURFACE_CONCRETE, PAPER.darkened(0.12), {&"spot_color": PAPER.darkened(0.35), &"spot_amount": 0.12}))
 	for row: int in 2:
 		for column: int in 5:
 			var x := (float(column) - 2.0) * 2.25
@@ -1182,7 +1195,8 @@ func _build_signal_fence(fence: Node3D, length: float) -> void:
 
 
 func _build_signal_tower(tower: Node3D) -> void:
-	_block(tower, "ConcreteFooting", Vector3(0, 0.72, 0), Vector3(9.6, 1.44, 9.6), CONCRETE, true)
+	_block(tower, "ConcreteFooting", Vector3(0, 0.72, 0), Vector3(9.6, 1.44, 9.6), CONCRETE, true, Vector3.ZERO, false,
+			_surface(SURFACE_CONCRETE, CONCRETE, {&"spot_color": CONCRETE.darkened(0.25), &"spot_amount": 0.15}))
 	_block(tower, "Sign", Vector3(0, 3.9, 4.78), Vector3(10.5, 3.5, 0.30), INK)
 	_text(tower, "NO AR", Vector3(0, 3.9, 4.95), Vector2(9.7, 2.6), SIGNAL_RED)
 	for side: float in [-1.0, 1.0]:
