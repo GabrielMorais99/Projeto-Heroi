@@ -6,8 +6,9 @@ extends SceneTree
 const CITY_SCENE := "res://scenes/world/hero_city.tscn"
 const TORN_SHADER := "res://shaders/torn_poster.gdshader"
 const GRAFFITI_SHADER := "res://shaders/graffiti.gdshader"
-# Nós da cidade sem contar Tear e Graffiti, medidos antes da tarefa (depois da 039).
-const NODES_BEFORE: int = 6175
+# Nós da cidade sem contar Tear e Graffiti: 6175 antes da tarefa (depois da 039),
+# mais 64 do corpo sólido das 32 peças de mureta.
+const NODES_BEFORE: int = 6239
 
 var _failed: bool = false
 

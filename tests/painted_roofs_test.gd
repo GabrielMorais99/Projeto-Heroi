@@ -47,6 +47,7 @@ func _run() -> void:
 	# que juntas formam o anel de 0,3 m em volta do prédio, de topo − 0,05 a topo + 0,55.
 	var lots := city.get_node("Blocks").get_children()
 	var rims_ok := true
+	var solid_ok := true
 	var lots_with_roof := 0
 	for lot: Node in lots:
 		var building := lot.get_node_or_null("Building") as MeshInstance3D
@@ -69,7 +70,19 @@ func _run() -> void:
 		var ring := outer.x * outer.y - (outer.x - 0.6) * (outer.y - 0.6)
 		var fits := bounds.position.distance_to(Vector3(body.position.x - 0.15, top - 0.05, body.position.z - 0.15)) < 0.01 				and bounds.end.distance_to(Vector3(body.end.x + 0.15, top + 0.55, body.end.z + 0.15)) < 0.01
 		rims_ok = rims_ok and rims.size() == 4 and not covers and fits and absf(area - ring) < 0.01
+		# Mureta sólida: cada peça tem um corpo com a mesma caixa.
+		var bodies := lot.find_children("ParapetBody*", "StaticBody3D", false, false)
+		var matched := 0
+		for rim: Node in rims:
+			for rim_body: Node in bodies:
+				var shape := (rim_body.get_child(0) as CollisionShape3D).shape as BoxShape3D if rim_body.get_child_count() > 0 else null
+				if (shape and (rim_body as Node3D).position.distance_to((rim as Node3D).position) < 1e-3
+						and shape.size.distance_to((rim as Node3D).scale) < 1e-3):
+					matched += 1
+					break
+		solid_ok = solid_ok and bodies.size() == 4 and matched == 4
 	_check(lots_with_roof > 0 and rims_ok, "a mureta de cada quarteirão é anel de 4 peças em volta do prédio e deixa a laje à mostra (%d)" % lots_with_roof)
+	_check(lots_with_roof > 0 and solid_ok, "a mureta é sólida: cada peça tem corpo com a mesma caixa (%d)" % lots_with_roof)
 
 	var code := (load(BUILDING_SHADER) as Shader).code
 	var wall_branch := code.find("if (abs(normal.y) < 0.5)")

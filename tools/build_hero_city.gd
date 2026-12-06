@@ -626,16 +626,17 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 	var center := Vector3((lot[0] + lot[1]) * 0.5, height, (lot[2] + lot[3]) * 0.5)
 	var size := Vector2(lot[1] - lot[0], lot[3] - lot[2])
 	# Mureta do telhado: borda de 0,3 m em volta da laje (pintada no building.gdshader),
-	# saindo 0,15 m para fora da fachada, como a laje inteira que havia antes.
+	# saindo 0,15 m para fora da fachada, como a laje inteira que havia antes. É sólida:
+	# o herói não atravessa a beirada, pula por cima.
 	var parapet := _surface(SURFACE_CONCRETE, color.darkened(0.35),
 			{&"spot_color": color.darkened(0.35).darkened(0.25), &"spot_amount": 0.15, &"streak_strength": 0.14})
 	var rim_y := center + Vector3(0, 0.25, 0)
 	var outer := Vector2(size.x + 0.3, size.y + 0.3)
 	for side: float in [-1.0, 1.0]:
 		_block(building, "Parapet", rim_y + Vector3(0, 0, side * (outer.y - 0.3) * 0.5),
-				Vector3(outer.x, 0.6, 0.3), Color.BLACK, false, Vector3.ZERO, false, parapet)
+				Vector3(outer.x, 0.6, 0.3), Color.BLACK, true, Vector3.ZERO, false, parapet)
 		_block(building, "Parapet", rim_y + Vector3(side * (outer.x - 0.3) * 0.5, 0, 0),
-				Vector3(0.3, 0.6, outer.y - 0.6), Color.BLACK, false, Vector3.ZERO, false, parapet)
+				Vector3(0.3, 0.6, outer.y - 0.6), Color.BLACK, true, Vector3.ZERO, false, parapet)
 	match _rng.randi() % 4:
 		0:
 			_mesh(building, _cylinder, "WaterTank", center + Vector3(size.x * 0.2, 1.6, 0), Vector3(1.6, 2.6, 1.6), _paint(Color(0.30, 0.26, 0.24)))

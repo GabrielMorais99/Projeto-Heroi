@@ -79,7 +79,7 @@ Só no topo da caixa (`normal.y > 0.5`). O fundo continua liso.
 - **Implementação:** feita pelo orquestrador, porque o Codex estava no limite de uso.
 - **Poças:** puxadas para um tom frio a 80% (o sugerido era 60%). Com 60% viravam buracos pretos na laje noturna.
 - **Grade das placas:** centrada na laje, como a grade de janelas da 035. As placas cortadas junto à mureta ficam iguais nos dois lados.
-- **Mureta sem colisão,** como pedido. Agora ela sobe 0,55 m acima da laje (a laje antiga subia 0,17), então o herói e a câmera atravessam a beirada. Fica como ponto de sensação para o Gabriel.
+- **Mureta sem colisão,** como pedido. Agora ela sobe 0,55 m acima da laje (a laje antiga subia 0,17), então o herói e a câmera atravessam a beirada. Fica como ponto de sensação para o Gabriel. Depois do teste, o Gabriel pediu a mureta **sólida**: cada peça ganhou corpo com a mesma caixa, e o `painted_roofs_test` confere isso.
 
 ## Revisão
 O Gemini (Hydrogen e Flash) estava sem cota no dia, e o Codex no limite de uso. Revisou um subagente Claude, que mediu em Python as médias de perto e de longe, com o `hash` e o `value_noise` do shader.
