@@ -35,3 +35,5 @@ page_paper = Color(0.102, 0.031, 0.188, 1)
 page_ink = Color(0.310, 0.969, 1, 1)
 enemy_hiccup_interval = Vector2(0.7, 1.4)
 enemy_hiccup_length = 0.22
+character_outline = Color(0.75, 1, 1, 1)
+character_outline_width = 1.8

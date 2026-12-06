@@ -37,3 +37,5 @@ page_paper = Color(0.95, 0.93, 1, 1)
 page_ink = Color(0.22, 0.14, 0.35, 1)
 enemy_trip_interval = Vector2(1.2, 2.6)
 enemy_trip_length = 0.7
+character_outline = Color(0.95, 0.9, 1, 1)
+character_outline_width = 3.0

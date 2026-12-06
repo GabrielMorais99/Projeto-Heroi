@@ -38,6 +38,9 @@ const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 var _player: AnimationPlayer
 var _painted: Array[MeshInstance3D] = []
 var _twist: HeroBoneOffset
+var _outlines: Array[ShaderMaterial] = []
+var _outline_style: RealityStyle
+var _outline_styled: bool = false
 
 
 func _ready() -> void:
@@ -72,6 +75,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not _outline_styled or Dimension.current_style != _outline_style:
+		_style_outline(Dimension.current_style)
 	if _twist and _player:
 		var mocap := String(_player.current_animation).begins_with(untwisted_prefix)
 		_twist.influence = move_toward(_twist.influence, 0.0 if mocap else 1.0, delta * 8.0)
@@ -88,6 +93,18 @@ func _notification(what: int) -> void:
 				instance.set_surface_override_material(surface, null)
 
 
+# Cada dimensão pode pedir um contorno claro e mais largo (dado do RealityStyle).
+func _style_outline(style: RealityStyle) -> void:
+	_outline_style = style
+	_outline_styled = true
+	var light := style != null and style.character_outline.a > 0.0
+	var color := style.character_outline if light else Color.BLACK
+	var width := outline_width * (style.character_outline_width if light else 1.0)
+	for outline: ShaderMaterial in _outlines:
+		outline.set_shader_parameter(&"outline_color", color)
+		outline.set_shader_parameter(&"outline_width", width)
+
+
 func _style_for(material_name: String) -> CharacterSurfaceStyle:
 	for style: CharacterSurfaceStyle in styles:
 		if style and style.match != "" and material_name.contains(style.match):
@@ -102,6 +119,7 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 	var outline := ShaderMaterial.new()
 	outline.shader = OUTLINE_SHADER
 	outline.set_shader_parameter(&"outline_width", outline_width)
+	_outlines.append(outline)
 	var shown := 0
 	for surface: int in instance.mesh.get_surface_count():
 		var source := instance.mesh.surface_get_material(surface)
@@ -133,8 +151,9 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 				material.set_shader_parameter(&"mask_rect", Vector4(style.mask.position.x, style.mask.position.y,
 						style.mask.end.x, style.mask.end.y))
 				material.set_shader_parameter(&"mask_color", style.mask_color)
-			if style.outline and not style.hidden:
-				material.next_pass = outline
+		# Sem estilo próprio a peça também leva contorno.
+		if not style or (style.outline and not style.hidden):
+			material.next_pass = outline
 		instance.set_surface_override_material(surface, material)
 	# Malha toda escondida sai de cena: o piscar de dano e o aviso trocam o material
 	# inteiro (material_override) e redesenhariam a peça.
