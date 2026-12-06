@@ -68,7 +68,7 @@ void fragment() {
 		// Sobe o brilho até o piso mantendo a cor da peça; o que é preto de verdade
 		// (sem cor para ampliar) é preenchido com `lift_color`.
 		const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-		vec3 lifted = base * clamp(lift_color.a / max(dot(base, LUMA), 0.02), 1.0, 4.0);
+		vec3 lifted = base * clamp(lift_color.a / max(dot(base, LUMA), 0.02), 1.0, 12.0);
 		base = lifted + lift_color.rgb * max(lift_color.a - dot(lifted, LUMA), 0.0);
 	}
 	ALBEDO = base;
@@ -78,7 +78,8 @@ void fragment() {
 		vec3 accent = clamp(mix(vec3(gray), base, 1.35), 0.0, 1.0);
 		EMISSION = mix(vec3(0.0), accent, step(0.5, highlight));
 		ALBEDO = vec3(0.0);
-	} else if (unlit) {
+	} else if (unlit || lift_color.a > 0.0) {
+		// Com piso de brilho a peça é tinta chapada: a sombra da cena a apagaria de novo.
 		EMISSION = base;
 	} else {
 		EMISSION = base * shadow_tint.rgb;
@@ -86,7 +87,7 @@ void fragment() {
 }
 
 void light() {
-	if (silhouette_mode < 0.5 && !unlit) {
+	if (silhouette_mode < 0.5 && !unlit && lift_color.a <= 0.0) {
 		float intensity = clamp(dot(NORMAL, LIGHT) * ATTENUATION, 0.0, 1.0);
 		float level = min(floor(intensity * float(bands)), float(bands - 1)) / float(bands - 1);
 		DIFFUSE_LIGHT += level * (vec3(1.0) - shadow_tint.rgb) * LIGHT_COLOR / PI;

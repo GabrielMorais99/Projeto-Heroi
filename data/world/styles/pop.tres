@@ -16,4 +16,4 @@ parameters = Dictionary[StringName, Variant]({
 tint_flash = Color(1, 0.43, 0.68, 1)
 page_paper = Color(0.84, 0.8, 1, 1)
 page_ink = Color(0.1, 0.05, 0.12, 1)
-character_lift = Color(0.55, 0.6, 1, 0.45)
+character_lift = Color(0.55, 0.6, 1, 0.62)
