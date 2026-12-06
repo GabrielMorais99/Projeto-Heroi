@@ -31,7 +31,9 @@ anime, do mesmo tipo do herói.
 - A Montadora deixou de ter roupa branca: o vestido é preto e tingir de branco estourava a
   textura. As lâminas ficam em parte escondidas pelas mangas e pela saia.
 - São modelos de exemplo do VRoid, conhecidos; identidade visual final pede personagens próprios.
-- Não conferi as oito camadas 2D com os corpos novos.
+- Camadas 2D conferidas por captura (`docs/capturas/040-camadas-*.png`): os quatro se leem em
+  Neon, Mangá, Silhueta, Rabisco, Pixel, Glitch e Blocos. No Pop continuam escuros (Vaia e
+  Paparazzo os mais apagados), como já era antes da troca de corpo (tarefa 037).
 
 ## Como testar
 - `godot_console --headless --path . -s tools/build_enemy_villains.gd` regenera os looks.
