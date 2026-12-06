@@ -135,7 +135,9 @@ func process_attack(delta: float, grounded: bool, defer_start: bool = false,
 func _try_buffered_attack(grounded: bool) -> void:
 	var light := _buffered_action == &"attack_light"
 	var next: AttackData
-	if current_attack:
+	if grounded and not light and move_set.heavy_override and current_attack != move_set.heavy_override:
+		next = move_set.heavy_override
+	elif current_attack:
 		next = current_attack.next_light if light else current_attack.next_heavy
 	elif grounded:
 		next = move_set.ground_light if light else move_set.ground_heavy
@@ -218,6 +220,11 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 		if not lock or not lock.is_drawn():
 			return
 		lock.wake()
+		hit_layer = target.layer
+	elif current_attack.cuts_dimensions:
+		var lock := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock
+		if lock and lock.is_drawn():
+			lock.wake()
 		hit_layer = target.layer
 	elif target.layer != own_layer:
 		return

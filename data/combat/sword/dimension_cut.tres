@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"dimension_cut"
+startup_frames = 14
+active_frames = 4
+recovery_frames = 26
+cancel_frame = 26
+damage = 40.0
+hitstun_frames = 30
+hitstop_frames = 12
+screen_shake = 0.3
+knockback = Vector3(0, 3, 12)
+hitbox_size = Vector3(5, 3, 16)
+hitbox_offset = Vector3(0, 1.4, 8.5)
+lunge_speed = 2.0
+cuts_dimensions = true

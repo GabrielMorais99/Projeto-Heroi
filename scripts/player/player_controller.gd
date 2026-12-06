@@ -16,6 +16,8 @@ signal edit_selector(open: bool, choice: int)
 signal paper_changed(active: bool)
 ## Estalo de realidade: `kind` diz o que ele fez (paper, pause, echo, invert, banish, teleport).
 signal reality_snap(kind: StringName)
+signal dimension_cut(attack: AttackData)
+signal sword_changed(sword: SwordData)
 ## Modo parede: no modo Desenho, o herói entra numa parede e anda pela superfície dela.
 signal wall_changed(active: bool)
 
@@ -90,6 +92,12 @@ var _spawn: Vector3
 var _hitstun_left: float = 0.0
 var _flash_left: float = 0.0
 var _combo_left: float = 0.0
+var _sword: SwordData
+var sword: SwordData:
+	get:
+		return _sword
+var sword_left: float = 0.0
+var transformed: bool = false
 var _previous_health: float
 var _tier_multiplier: float = 1.0
 # Relógio em tempo de jogo (respeita hitstop/time_scale) para as janelas curtas.
@@ -780,7 +788,7 @@ func _play_echo(edit: EchoEdit, attack: AttackData, where: Transform3D, layer: i
 		var hit := HitData.new()
 		hit.attack = attack
 		hit.attacker = self
-		hit.layer = layer
+		hit.layer = target.layer if attack.cuts_dimensions else layer
 		hit.damage = attack.damage * edit.damage_ratio * damage_multiplier
 		hit.hitstun = attack.hitstun_frames / 60.0
 		var push := attack.knockback
@@ -827,6 +835,7 @@ func _exit_tree() -> void:
 
 
 func _on_died() -> void:
+	equip_sword(null)
 	if paste_aim != null:
 		paste_aim.cancel()
 	clear_mark()
@@ -864,6 +873,11 @@ func _on_died() -> void:
 func _physics_process(delta: float) -> void:
 	if health.is_dead() or delta <= 0.0:
 		return
+	if sword and not transformed:
+		sword_left = maxf(0.0, sword_left - delta)
+		if sword_left == 0.0:
+			equip_sword(null)
+			reality_snap.emit(&"sword_break")
 	if combo_count > 0:
 		_combo_left = maxf(0.0, _combo_left - delta)
 		if _combo_left == 0.0:
@@ -912,6 +926,9 @@ func _physics_process(delta: float) -> void:
 	var dash_input := Input.is_action_just_pressed("dash")
 	_hold_to_combo(delta)
 	_attacks.process_attack(delta, grounded, shift_input or jump_input or dash_input, is_invulnerable)
+	if _attacks.just_activated and _attacks.current_attack.cuts_dimensions:
+		dimension_cut.emit(_attacks.current_attack)
+		reality_snap.emit(&"dimension_cut")
 	var cancel_action := _attacks.cancel_action
 	var free_to_act := not _attacks.is_attacking()
 	if _pending_shift >= 0 and (free_to_act or _attacks.can_cancel()):
@@ -1026,6 +1043,31 @@ func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	horizontal = horizontal.move_toward(direction * stats.move_speed, rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+
+func equip_sword(data: SwordData) -> void:
+	sword_left = data.duration if data else 0.0
+	if data == sword:
+		return
+	if not sword or not data:
+		_attacks.cancel()
+	_sword = data
+	_update_move_set()
+	sword_changed.emit(data)
+
+
+func set_transformed(active: bool) -> void:
+	transformed = active
+	_update_move_set()
+
+
+func _update_move_set() -> void:
+	if not sword:
+		_attacks.move_set = move_set
+	elif transformed:
+		_attacks.move_set = sword.transformed_move_set
+	else:
+		_attacks.move_set = sword.move_set
 
 
 func _on_attack_started(_attack: AttackData) -> void:

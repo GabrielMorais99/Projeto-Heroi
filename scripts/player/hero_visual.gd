@@ -14,6 +14,11 @@ const LIBRARY: StringName = &"p"
 @export_file("*.res") var saved_moves: String = "res://assets/models/protagonista/hero_moves.res"
 ## Golpe (AttackData.id) -> animação da biblioteca.
 @export var attack_animations: Dictionary[StringName, StringName] = {
+	&"sword_light_1": &"p/Sword_Regular_A",
+	&"sword_light_2": &"p/Sword_Regular_B",
+	&"sword_light_3": &"p/Sword_Regular_C",
+	&"sword_heavy": &"p/Sword_Attack",
+	&"dimension_cut": &"p/Sword_Attack",
 	&"light_1": &"m/side_kick",
 	&"light_2": &"m/front_kick",
 	&"light_3": &"m/roundhouse_kick",
@@ -25,6 +30,10 @@ const LIBRARY: StringName = &"p"
 }
 ## Instante (s) do impacto nas animações convertidas; as feitas à mão trazem o seu.
 @export var attack_impacts: Dictionary[StringName, float] = {
+	&"p/Sword_Regular_A": 0.267,
+	&"p/Sword_Regular_B": 0.267,
+	&"p/Sword_Regular_C": 0.767,
+	&"p/Sword_Attack": 0.367,
 	&"p/Punch_Jab": 0.22,
 	&"p/Punch_Cross": 0.3,
 	&"m/side_kick": 0.62,
@@ -87,6 +96,9 @@ const LIBRARY: StringName = &"p"
 ## Depois de um combo deste tamanho, ajeita o colarinho.
 @export var collar_after_combo: int = 4
 @export var taunt_key: Key = KEY_T
+## Espada parada: giro (graus, nos eixos da mão) que abaixa a ponta e a abre para fora do corpo,
+## para ela aparecer com a câmera atrás. Nos golpes de espada o giro volta a zero.
+@export var sword_rest_tilt: Vector3 = Vector3(-25.0, -65.0, 0.0)
 ## Transformação: cabelo branco, com o estalo da Pausa. Liga e desliga nesta tecla.
 @export var transform_key: Key = KEY_V
 ## Segundo pulo (no ar): cambalhota capturada, a partir deste instante da animação.
@@ -157,6 +169,11 @@ var _dodge_count: int = 0
 var _dodge_tween: Tween
 var _last_dodge_ghost_msec: int = -100000
 var _last_position: Vector3
+var _sword: Node3D
+var _sword_tween: Tween
+var _blade_midpoint: float
+var _sword_drawn: bool = false
+var _cut_sign: float = -1.0
 var _paper: bool = false
 var _pockets: Array[HeroHandPose] = []
 var _gesture_pose: HeroHandPose
@@ -308,13 +325,18 @@ func _ready() -> void:
 	_build_tree(model)
 	for mesh: Node in model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh as GeometryInstance3D)
+	_make_sword(skeleton)
+	_player.sword_changed.connect(_on_sword_changed)
+	_player.dimension_cut.connect(_on_dimension_cut)
 	_player.jumped.connect(_on_jumped)
 	_rest_basis = transform.basis
 	_paper_material = ShaderMaterial.new()
 	_paper_material.shader = preload("res://shaders/paper_hero.gdshader")
 	_player.paper_changed.connect(_on_paper_changed)
 	_player.reality_snap.connect(func(kind: StringName) -> void:
-		if kind not in [&"pick", &"transform", &"revert"]:
+		if _player.sword and kind == _player.sword.id:
+			return
+		if kind not in [&"pick", &"transform", &"revert", &"dimension_cut", &"sword_break"]:
 			_snap_kind = kind
 			_play_snap())
 	_player.landed.connect(_on_landed)
@@ -333,6 +355,7 @@ func _ready() -> void:
 
 func _on_paper_changed(active: bool) -> void:
 	_paper = active
+	_sword.visible = not active and (_sword_drawn or (_sword_tween != null and _sword_tween.is_running()))
 	_flash = null
 	for mesh in _meshes:
 		mesh.material_overlay = _paper_material if active else null
@@ -411,6 +434,95 @@ func _add_hand_point(skeleton: Skeleton3D, side: String, offset: Vector3) -> Nod
 	var rest := skeleton.get_bone_global_rest(bone)
 	point.position = rest.affine_inverse() * (rest.origin + offset)
 	return point
+
+
+func _make_sword(skeleton: Skeleton3D) -> void:
+	_sword = Node3D.new()
+	_sword.name = &"Sword"
+	var grip := Node3D.new()
+	_palms[0].add_child(grip)
+	grip.add_child(_sword)
+	var rest := skeleton.get_bone_global_rest(skeleton.find_bone("RightHand"))
+	grip.basis = rest.basis.inverse()
+	_sword.hide()
+
+
+func hand_position() -> Vector3:
+	if _palms.is_empty():
+		return get_parent_node_3d().to_global(Vector3(0.32, 0.95, -0.25))
+	return _palms[0].global_position
+
+
+func prepare_sword_snap(kind: StringName) -> float:
+	if not _snap_pose:
+		return 0.0
+	_snap_kind = kind
+	_play_snap(true)
+	return snap_raise + 0.03
+
+
+func _on_sword_changed(data: SwordData) -> void:
+	if not data:
+		var fx := _player.get_node_or_null(^"Fx") as HeroFx
+		if fx:
+			fx.sword_pixels(_sword.to_global(Vector3.BACK * _blade_midpoint))
+		_show_sword(false)
+		return
+	for part: Node in _sword.get_children():
+		part.queue_free()
+	var length := data.blade_length
+	_blade_midpoint = 0.1 + length * 0.5
+	# A guarda cruza o punho. O núcleo claro termina antes da ponta ciano.
+	_sword_part(Vector3(0.032, 0.036, 0.18), 0.0, snap_rift_color)
+	_sword_part(Vector3(0.19, 0.04, 0.038), 0.09, snap_rift_color)
+	var rim := _sword_part(Vector3(0.068, 0.018, length * 0.88), 0.1 + length * 0.44, data.edge_color)
+	_sword_part(Vector3(0.038, 0.021, length * 0.86), 0.1 + length * 0.43, data.blade_color)
+	var tip := PrismMesh.new()
+	tip.size = Vector3(0.068, length * 0.12, 0.018)
+	var point := MeshInstance3D.new()
+	point.mesh = tip
+	tip.material = rim.material
+	point.rotation.x = PI / 2.0
+	point.position.z = 0.1 + length * 0.94
+	point.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sword.add_child(point)
+	_show_sword(true)
+
+
+func _sword_part(size: Vector3, z: float, color: Color) -> BoxMesh:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	mesh.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	piece.position.z = z
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_sword.add_child(piece)
+	return mesh
+
+
+func _show_sword(active: bool) -> void:
+	if _sword_tween:
+		_sword_tween.kill()
+	_sword_drawn = active
+	if active and not _sword.visible:
+		_sword.scale = Vector3.ONE * 0.001
+	_sword.visible = not _paper
+	_sword_tween = create_tween().set_ignore_time_scale(true)
+	var size := Vector3.ONE if active else Vector3.ONE * 0.001
+	_sword_tween.tween_property(_sword, ^"scale", size, 0.12)
+	if not active:
+		_sword_tween.tween_callback(_sword.hide)
+
+
+func _on_dimension_cut(_attack: AttackData) -> void:
+	var angle := _cut_sign * randf_range(0.39, 0.51)
+	_cut_sign = -_cut_sign
+	get_tree().call_group(RealityRift.GROUP, &"burst", _player.global_position + Vector3.UP * 1.3,
+			snap_rift_color, &"dimension_cut", angle)
 
 
 ## Moeda dourada que o herói joga para o alto quando está parado.
@@ -517,10 +629,17 @@ func _set_base(state: StringName) -> void:
 func _process(delta: float) -> void:
 	_sync_flash()
 	_update_paper()
+	if _player.sword:
+		var warning := not _player.transformed and _player.sword_left <= _player.sword.warn_time
+		_sword.visible = not _paper and (not warning or fmod(_player.sword_left, 0.25) < 0.17)
 	var speed := Vector2(_player.velocity.x, _player.velocity.z).length()
 	var grounded := _player.is_on_floor()
 	var acting := _action_playing()
 	var action := String(_action_name)
+	if _sword_drawn:
+		var swinging := acting and action.begins_with("p/Sword")
+		var tilt := Vector3.ZERO if swinging else sword_rest_tilt * (PI / 180.0)
+		_sword.rotation = _sword.rotation.lerp(tilt, minf(1.0, delta * 16.0))
 	# As animações capturadas ("m/") já vêm com as mãos certas; o giro corretivo é das outras.
 	# Na locomoção, a postura parada é capturada e a caminhada não: o peso acompanha a mistura.
 	var twist := clampf(_loco_speed / walk_reference_speed, 0.0, 1.0) if _base_state == &"loco" else 1.0
@@ -531,6 +650,9 @@ func _process(delta: float) -> void:
 	var calm := action.begins_with("m/") if acting else (_base_state == &"loco" and _loco_speed < walk_max_speed)
 	var pocket_target := pocket_weight if calm and grounded else 0.0
 	for pocket in _pockets:
+		if _sword_drawn and pocket == _pockets[0]:
+			pocket.influence = 0.0
+			continue
 		pocket.influence = move_toward(pocket.influence, pocket_target, delta * 5.0)
 	_update_token(delta)
 	_last_position = _player.global_position
@@ -636,8 +758,8 @@ func _on_edit_cast(_edit: RealityEdit) -> void:
 
 ## Estalo: o braço sobe e os dedos estalam por cima do que o corpo estiver fazendo
 ## (andando, no ar). Não corta golpe nem reação. Ignora o hitstop do Estalo.
-func _play_snap() -> void:
-	if _action_left > 0.0:
+func _play_snap(during_attack: bool = false) -> void:
+	if _action_left > 0.0 and not during_attack:
 		return
 	_cancel_token()
 	if _snap_tween:
@@ -898,6 +1020,7 @@ func set_transformed(active: bool) -> void:
 		return
 	if _hair:
 		_hair.set_surface_override_material(0, _white_hair if transformed else null)
+	_player.set_transformed(transformed)
 	_player.reality_snap.emit(&"transform" if transformed else &"revert")
 
 
@@ -906,7 +1029,7 @@ func _make_white_hair() -> ShaderMaterial:
 	var original := _hair.mesh.surface_get_material(0) as ShaderMaterial
 	var material := original.duplicate() as ShaderMaterial
 	var texture := original.get_shader_parameter(&"_MainTex") as Texture2D
-	if texture:
+	if texture and DisplayServer.get_name() != "headless":
 		var image := texture.get_image()
 		if image.is_compressed():
 			image.decompress()

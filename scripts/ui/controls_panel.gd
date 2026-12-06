@@ -23,6 +23,9 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["J  J  J", "lateral, frontal, giratório"],
 		["J  K", "chute alto"],
 		["J  J  K", "giratório para trás"],
+		["espada: J  J  J", "três cortes"],
+		["espada: K", "corte forte"],
+		["espada + V: K", "Corte de Dimensão"],
 		["no ar: J  J  K", "joelhada, chute, mergulho"],
 	]},
 	{"title": "PODERES", "lines": [
@@ -34,7 +37,8 @@ const MUTED := Color(0.62, 0.66, 0.74)
 		["Tele Push", "mire; E, J ou clique esq. confirma, Q cancela"],
 		["C", "combo pronto: teleporta, lança, troca 2D/3D"],
 		["Desenho + parede", "entra na parede; Espaço sai"],
-		["G", "pegar objeto; G de novo: transformar"],
+		["G", "pegar objeto; G de novo: lança um ataque"],
+		["B", "objeto vira espada (30 s)"],
 		["V", "transformação: estalo e cabelo branco"],
 		["T", "provocar"],
 		["Segurar Ctrl", "Presciência: desvia sozinho dos golpes"],
@@ -54,6 +58,8 @@ var _banner_tween: Tween
 
 ## Letreiros de "sistema" que cobrem a tela nos poderes fortes.
 const BANNERS: Dictionary[StringName, String] = {
+	&"transmute_sword": "CONVERTER: LÂMINA",
+	&"dimension_cut": "CORTAR: DIMENSÃO",
 	&"point_snap": "SUSPENDER",
 	&"banish": "EXÍLIO: OUTRA DIMENSÃO", &"teleport": "TELE PUSH",
 	&"combo": "EXECUTANDO…", &"transform": "PERMISSÃO: TOTAL",
@@ -62,6 +68,8 @@ const BANNERS: Dictionary[StringName, String] = {
 }
 
 const SNAP_NAMES: Dictionary[StringName, String] = {
+	&"transmute_sword": "ESPADA", &"sword_break": "ESPADA DESFEITA",
+	&"dimension_cut": "CORTE DE DIMENSÃO",
 	&"point_snap": "ESTALO APONTADO",
 	&"paper": "DESENHO", &"pause": "PARAR O TEMPO", &"resume": "TEMPO SOLTO", &"echo": "GOLPE ECO", &"invert": "ANTIGRAVIDADE",
 	&"banish": "EXÍLIO", &"teleport": "TELE PUSH",

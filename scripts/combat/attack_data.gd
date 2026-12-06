@@ -9,6 +9,8 @@ extends Resource
 @export_range(0, 120, 1, "or_greater") var recovery_frames: int
 
 @export_group("Impacto")
+## O golpe acerta alvos de qualquer camada.
+@export var cuts_dimensions: bool = false
 @export var damage: float
 @export var hitstun_frames: int
 @export var hitstop_frames: int = 0

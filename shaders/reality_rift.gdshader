@@ -10,6 +10,8 @@ shader_type canvas_item;
 // 5 eco: dois anéis finos, um atrás do outro;
 // 6 teleportes: corte seco, fatias da tela deslizam de lado numa faixa.
 // 7 estalo apontado: três arcos concêntricos giram em sentidos alternados.
+// 8 corte de dimensão: a lâmina separa a tela e revela a outra camada na fresta.
+uniform float cut_angle = 0.0;
 uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear;
 uniform int mode = 0;
 uniform vec2 center = vec2(0.5);
@@ -128,6 +130,24 @@ void fragment() {
 			offset += dir * halo * 0.012;
 			glow += (vec3(1.0) * ring * 0.8 + tint * halo * 0.5) * strength;
 		}
+	} else if (mode == 8 && progress < 1.0) {
+		vec2 axis = vec2(cos(cut_angle), sin(cut_angle));
+		vec2 normal = vec2(-axis.y, axis.x);
+		float along = dot(delta, axis);
+		float across = dot(delta, normal);
+		float span = abs(axis.x) * aspect + abs(axis.y);
+		float sweep = dot(uv * vec2(aspect, 1.0), axis) - min(axis.x, 0.0) * aspect - min(axis.y, 0.0);
+		float traced = smoothstep(-0.02, 0.0, progress / 0.12 - sweep / span);
+		float opening = smoothstep(0.12, 0.37, progress) * (1.0 - smoothstep(0.52, 1.0, progress));
+		float gap = opening * 0.095 * max(0.0, 1.0 - abs(along) / span);
+		offset = sign(across) * (axis * 0.09 * opening + normal * gap);
+		other_mix = opening * (1.0 - smoothstep(gap - 0.002, gap, abs(across)));
+		offset = mix(offset, normal * (2.0 * across + 0.16) + axis * 0.12, other_mix);
+		float edge = abs(abs(across) - gap);
+		float light = traced * (1.0 - smoothstep(0.12, 0.23, progress)) + opening;
+		glow = light * (vec3(1.0) * (1.0 - smoothstep(0.001, 0.004, edge))
+				+ COLD * 0.5 * (1.0 - smoothstep(0.0, 0.02, edge)));
+		split = normal * 0.006 * opening * (1.0 - smoothstep(0.0, 0.035, edge));
 	} else if (mode == 7) {
 		float expansion = 1.0 - pow(1.0 - progress, 2.0);
 		for (int index = 0; index < 3; index++) {
@@ -144,7 +164,7 @@ void fragment() {
 			}
 			glow += arc_color * (ring + halo * 0.35) * arc * fade;
 		}
-	} else {
+	} else if (mode == 6) {
 		// Teleportes: corte seco. Numa faixa na altura do herói, fatias deslizam de lado.
 		float row = 1.0 - smoothstep(0.02, 0.2, abs(uv.y - center.y));
 		float slice = floor(uv.y * 64.0);

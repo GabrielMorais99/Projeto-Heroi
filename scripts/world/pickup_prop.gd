@@ -10,6 +10,7 @@ enum Kind { CAN, TRASH_BAG, SIGN }
 var held: bool = false
 
 var _ring: MeshInstance3D
+var _prompt: Label3D
 
 
 func _ready() -> void:
@@ -64,6 +65,23 @@ func _ready() -> void:
 	ring.visible = not held
 	add_child(ring)
 	_ring = ring
+	_prompt = Label3D.new()
+	_prompt.name = &"Prompt"
+	_prompt.position.y = 0.95
+	_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prompt.no_depth_test = true
+	_prompt.font_size = 48
+	_prompt.outline_size = 14
+	_prompt.pixel_size = 0.0055
+	_prompt.modulate = Color(0.55, 0.96, 1.0)
+	_prompt.outline_modulate = Color(0.04, 0.05, 0.1)
+	add_child(_prompt)
+	_prompt.hide()
+
+
+func set_prompt(text: String) -> void:
+	_prompt.text = text
+	_prompt.visible = not text.is_empty()
 
 
 func set_held(value: bool) -> void:

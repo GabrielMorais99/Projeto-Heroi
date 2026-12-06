@@ -6,7 +6,7 @@ extends CanvasLayer
 # no jogo. Chamado pelo grupo "reality_rift" no instante do clique dos dedos.
 
 const GROUP: StringName = &"reality_rift"
-enum Shape { SHIFT, TIME_STOP, TRANSFORM, EXILE, ANTIGRAVITY, ECHO, CUT, RINGS }
+enum Shape { SHIFT, TIME_STOP, TRANSFORM, EXILE, ANTIGRAVITY, ECHO, CUT, RINGS, SLASH }
 ## Forma, duração (s reais) e força por tipo de estalo. O que não está aqui usa a onda fraca.
 const KINDS: Dictionary[StringName, Array] = {
 	&"shift": [Shape.SHIFT, 0.92, 1.25],
@@ -20,6 +20,7 @@ const KINDS: Dictionary[StringName, Array] = {
 	&"teleport": [Shape.CUT, 0.4, 1.0],
 	&"blink": [Shape.CUT, 0.35, 1.0],
 	&"swap": [Shape.CUT, 0.45, 1.2],
+	&"dimension_cut": [Shape.SLASH, 0.72, 1.0],
 	&"point_snap": [Shape.RINGS, 0.6, 1.0],
 }
 const DEFAULT_KIND: Array = [Shape.SHIFT, 0.7, 0.7]
@@ -56,7 +57,7 @@ func _ready() -> void:
 
 
 ## Dispara o efeito do estalo `kind` a partir de `world_position` (ponta dos dedos).
-func burst(world_position: Vector3, tint: Color, kind: StringName = &"") -> void:
+func burst(world_position: Vector3, tint: Color, kind: StringName = &"", angle: float = 0.0) -> void:
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
 	# Soltar o tempo: a onda travada fecha de volta.
@@ -69,6 +70,7 @@ func burst(world_position: Vector3, tint: Color, kind: StringName = &"") -> void
 	if shape == Shape.TRANSFORM and _player:
 		world_position = _player.global_position + Vector3.UP
 	var size := get_viewport().get_visible_rect().size
+	_material.set_shader_parameter(&"cut_angle", angle)
 	_material.set_shader_parameter(&"mode", shape)
 	_material.set_shader_parameter(&"center", _to_screen(world_position))
 	_material.set_shader_parameter(&"aspect", size.x / maxf(size.y, 1.0))

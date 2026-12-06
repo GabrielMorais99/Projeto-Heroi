@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sword_heavy"
+startup_frames = 14
+active_frames = 4
+recovery_frames = 22
+cancel_frame = 24
+damage = 22.0
+hitstun_frames = 26
+hitstop_frames = 9
+screen_shake = 0.2
+knockback = Vector3(0, 3, 10)
+hitbox_size = Vector3(3.2, 1.8, 3)
+hitbox_offset = Vector3(0, 1.1, 1.8)
+lunge_speed = 4.0

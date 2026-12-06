@@ -6,6 +6,8 @@ extends Node
 ## `hitbox_offset` dizem a área atingida; o `id` escolhe o efeito visual.
 
 @export var forms: Array[AttackData] = []
+@export var sword: SwordData
+@export var sword_key: Key = KEY_B
 @export var action_key: Key = KEY_G
 @export var pickup_reach: float = 2.4
 ## Objetos espalhados em volta de onde o herói nasce, e de quanto em quanto tempo um novo
@@ -21,9 +23,18 @@ var held: PickupProp
 @onready var _facing := _player.get_node(^"Visual") as Node3D
 
 var _center: Vector3
+var _props: Array[PickupProp] = []
+var _prompted: PickupProp
+var _converting: bool = false
+@onready var _visual := _player.get_node_or_null(^"Visual/Model/Hero") as HeroVisual
 
 
 func _ready() -> void:
+	get_tree().node_added.connect(_track_prop)
+	get_tree().node_removed.connect(_untrack_prop)
+	# Objetos da própria cena já entraram na árvore antes deste nó escutar: recolhe-os depois
+	# que todos ficarem prontos.
+	_track_scene_props.call_deferred()
 	_center = _player.global_position
 	_scatter.call_deferred()
 
@@ -50,52 +61,110 @@ func _spawn_prop() -> void:
 	prop.rotation.y = randf() * TAU
 
 
+func _track_scene_props() -> void:
+	for prop: Node in get_tree().get_nodes_in_group(&"pickups"):
+		_track_prop(prop)
+
+
+func _track_prop(node: Node) -> void:
+	if node is PickupProp and not _props.has(node):
+		_props.append(node)
+
+
+func _untrack_prop(node: Node) -> void:
+	if node is PickupProp:
+		_props.erase(node)
+		if node == _prompted:
+			_prompted = null
+		if node == held:
+			held = null
+
+
 func _process(_delta: float) -> void:
 	if not is_instance_valid(held):
+		_set_prompt(null if _player.health.is_dead() else _nearest_prop())
 		return
-	# Na mão direita do herói (à direita e à frente do corpo, na altura da cintura).
-	var basis := _facing.global_basis
-	held.global_position = _player.global_position + basis * Vector3(0.32, 0.95, -0.25)
+	if _visual:
+		held.global_position = _visual.hand_position()
+	else:
+		held.global_position = _player.global_position + _facing.global_basis * Vector3(0.32, 0.95, -0.25)
 	held.rotation.y += 0.05
+
+
+func _set_prompt(prop: PickupProp) -> void:
+	if prop == _prompted:
+		return
+	if is_instance_valid(_prompted):
+		_prompted.set_prompt("")
+	_prompted = prop
+	if prop:
+		prop.set_prompt("G pegar · B espada")
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if not key or not key.pressed or key.echo or key.physical_keycode != action_key:
+	if not key or not key.pressed or key.echo or _player.health.is_dead() or _converting:
 		return
-	if _player.health.is_dead():
-		return
-	if is_instance_valid(held):
-		_transmute()
+	if key.physical_keycode == sword_key:
+		if sword and (is_instance_valid(held) or _pick_nearest()):
+			_convert_sword()
+	elif key.physical_keycode == action_key:
+		if is_instance_valid(held):
+			_transmute()
+		else:
+			_pick_nearest()
 	else:
-		_pick_nearest()
+		return
 	get_viewport().set_input_as_handled()
 
 
-func _pick_nearest() -> void:
-	var best: PickupProp = null
-	var best_distance := pickup_reach
-	for node: Node in get_tree().get_nodes_in_group(&"pickups"):
-		var prop := node as PickupProp
-		if not prop or prop.held:
+func _nearest_prop() -> PickupProp:
+	var best: PickupProp
+	var best_distance := pickup_reach * pickup_reach
+	for prop in _props:
+		if prop.held or prop.is_queued_for_deletion():
 			continue
-		var distance := prop.global_position.distance_to(_player.global_position)
+		var distance := prop.global_position.distance_squared_to(_player.global_position)
 		if distance <= best_distance:
 			best = prop
 			best_distance = distance
-	if best:
-		held = best
-		held.set_held(true)
-		_player.reality_snap.emit(&"pick")
+	return best
+
+
+func _pick_nearest() -> bool:
+	held = _nearest_prop()
+	if not held:
+		return false
+	_set_prompt(null)
+	held.set_held(true)
+	_player.reality_snap.emit(&"pick")
+	return true
+
+
+func _convert_sword() -> void:
+	_converting = true
+	var delay := _visual.prepare_sword_snap(sword.id) if _visual else 0.0
+	if delay > 0.0:
+		await get_tree().create_timer(delay, false, false, true).timeout
+	_converting = false
+	if not is_instance_valid(held) or _player.health.is_dead():
+		return
+	_consume_prop()
+	_player.equip_sword(sword)
+	_player.reality_snap.emit(sword.id)
+
+
+func _consume_prop() -> void:
+	held.queue_free()
+	held = null
+	get_tree().create_timer(respawn_delay, false).timeout.connect(_spawn_prop)
 
 
 func _transmute() -> void:
 	if forms.is_empty():
 		return
 	var form: AttackData = forms.pick_random()
-	held.queue_free()
-	held = null
-	get_tree().create_timer(respawn_delay, false).timeout.connect(_spawn_prop)
+	_consume_prop()
 	_player.reality_snap.emit(form.id)
 	_show_effect(form)
 	_strike(form)

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1"]
 [ext_resource type="Resource" path="res://data/player/default_movement_stats.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="3"]
+[ext_resource type="Resource" path="res://data/combat/sword/hero_sword.tres" id="sword"]
 [ext_resource type="Resource" path="res://data/combat/player_move_set.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/combat/attack_runner.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/combat/hurtbox.gd" id="6"]
@@ -107,6 +108,7 @@ flash_source = NodePath("../Body")
 
 [node name="Transmute" type="Node" parent="."]
 script = ExtResource("hero_transmute")
+sword = ExtResource("sword")
 prop_count = 0
 forms = Array[ExtResource("attack_data")]([ExtResource("transmute_beam"), ExtResource("transmute_blade"), ExtResource("transmute_burst"), ExtResource("transmute_shrink")])
 

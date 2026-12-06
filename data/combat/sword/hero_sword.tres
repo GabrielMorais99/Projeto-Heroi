@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SwordData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/sword_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/combat/sword/sword_move_set.tres" id="regular"]
+[ext_resource type="Resource" path="res://data/combat/sword/sword_transformed_move_set.tres" id="transformed"]
+
+[resource]
+script = ExtResource("1")
+move_set = ExtResource("regular")
+transformed_move_set = ExtResource("transformed")

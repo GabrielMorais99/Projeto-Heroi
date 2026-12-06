@@ -8,13 +8,15 @@ const FOLDER := "res://assets/audio/"
 const SNAP_SOUNDS: Dictionary[StringName, PackedStringArray] = {
 	&"paper": ["snap", "shift"], &"pause": ["snap", "freeze"], &"resume": ["snap", "resume"],
 	&"invert": ["snap", "shift"], &"echo": ["snap"], &"banish": ["snap", "shift"],
+	&"transmute_sword": ["snap", "blade"], &"sword_break": ["dissolve"],
+	&"dimension_cut": ["blade", "shift"],
 	&"point_snap": ["snap", "freeze"],
 	&"teleport": ["snap", "shift"], &"combo": ["snap"], &"pick": ["pickup"],
 	&"transmute_beam": ["snap", "beam"], &"transmute_blade": ["snap", "blade"],
 	&"transmute_burst": ["snap", "burst"], &"transmute_shrink": ["snap", "shrink"],
 	&"transform": ["transform"], &"revert": ["resume"],
 }
-const HEAVY_ATTACKS: Array[StringName] = [&"heavy_1", &"launcher", &"air_heavy", &"light_3"]
+const HEAVY_ATTACKS: Array[StringName] = [&"heavy_1", &"launcher", &"air_heavy", &"light_3", &"sword_light_3", &"sword_heavy", &"dimension_cut"]
 
 @export_range(-40.0, 6.0) var volume_db: float = -10.0
 @export_range(1, 32) var voices: int = 8
