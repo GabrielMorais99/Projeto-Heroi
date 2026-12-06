@@ -7,6 +7,8 @@ extends Resource
 ## O primeiro da lista é o lugar do round 1.
 @export var districts: Array[SurvivalDistrict] = []
 @export var enemies: Array[SurvivalEnemy] = []
+## Casos que o plantão anuncia; sem nenhum, o round é só "round N".
+@export var occurrences: Array[SurvivalOccurrence] = []
 @export var boss_scene: PackedScene
 ## Um round de chefe a cada tantos rounds; 0 = nunca.
 @export var boss_every: int = 5

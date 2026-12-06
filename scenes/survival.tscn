@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/main.tscn" id="arena"]
 [ext_resource type="Script" path="res://scripts/enemies/survival_director.gd" id="director"]
 [ext_resource type="Resource" path="res://data/survival/vitrine.tres" id="data"]
+[ext_resource type="Script" path="res://scripts/world/occurrence_screen.gd" id="plantao"]
 
 [node name="Arena" instance=ExtResource("arena")]
 
@@ -10,3 +11,28 @@
 script = ExtResource("director")
 data = ExtResource("data")
 replaces = Array[NodePath]([NodePath("../EnemySpawner"), NodePath("../IntruderSpawner"), NodePath("../BossSpawner"), NodePath("../ArenaDummyA"), NodePath("../ArenaDummyB"), NodePath("../SideCorridor/CorridorDummy")])
+
+[node name="PlantaoPraca" type="Node3D" parent="." node_paths=PackedStringArray("director")]
+transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, -11, 0, -7)
+script = ExtResource("plantao")
+director = NodePath("../SurvivalDirector")
+
+[node name="PlantaoBancas" type="Node3D" parent="." node_paths=PackedStringArray("director")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -30, 0, -5)
+script = ExtResource("plantao")
+director = NodePath("../SurvivalDirector")
+size = Vector2(5, 2.4)
+pole_height = 7.0
+
+[node name="PlantaoGaleria" type="Node3D" parent="." node_paths=PackedStringArray("director")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 30, 0, 5)
+script = ExtResource("plantao")
+director = NodePath("../SurvivalDirector")
+size = Vector2(5, 2.4)
+
+[node name="PlantaoFundos" type="Node3D" parent="." node_paths=PackedStringArray("director")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -13, 0, 21)
+script = ExtResource("plantao")
+director = NodePath("../SurvivalDirector")
+size = Vector2(5, 2.4)
+pole_height = 5.5

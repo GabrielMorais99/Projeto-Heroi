@@ -6,6 +6,8 @@ extends Node3D
 # em que a nota de estilo vira vida. Se a vida do herói acaba, a transmissão sai do ar.
 
 signal round_started(number: int, district: SurvivalDistrict)
+## O plantão anunciou o caso do próximo round (`occurrence` pode ser nulo).
+signal occurrence_announced(number: int, occurrence: SurvivalOccurrence, district: SurvivalDistrict)
 signal round_cleared(number: int, grade: int)
 signal game_over(result: Dictionary)
 
@@ -24,6 +26,8 @@ const WORLD_MASK: int = 1
 var phase: Phase = Phase.BREAK
 var round_number: int = 0
 var district: SurvivalDistrict
+## O caso do round atual (tarefa 043); nulo quando os dados não têm ocorrências.
+var occurrence: SurvivalOccurrence
 var defeated: int = 0
 var elapsed: float = 0.0
 var best_grade: int = 0
@@ -117,8 +121,31 @@ func _hero_arrived() -> bool:
 func _prepare(wait: float) -> void:
 	round_number += 1
 	district = _pick_district()
+	occurrence = _pick_occurrence()
 	phase = Phase.BREAK
 	_timer = wait
+	occurrence_announced.emit(round_number, occurrence, district)
+
+
+## Manchete do round atual: a da ocorrência ou, sem ela, o nome do lugar.
+func headline() -> String:
+	return occurrence.title_for(district.title) if occurrence else district.title
+
+
+# Sorteia por peso um caso que sirva ao round e ao lugar, sem repetir o anterior.
+func _pick_occurrence() -> SurvivalOccurrence:
+	var boss := is_boss_round(round_number)
+	var options: Array[SurvivalOccurrence] = []
+	var weights := PackedFloat32Array()
+	for option: SurvivalOccurrence in data.occurrences:
+		if option and option != occurrence and option.fits(round_number, boss, district.title):
+			options.append(option)
+			weights.append(maxf(option.weight, 0.0))
+	if options.is_empty():
+		# Só o caso anterior serve: repete em vez de ficar sem manchete.
+		return occurrence if occurrence and occurrence.fits(round_number, boss, district.title) else null
+	var index := RandomNumberGenerator.new().rand_weighted(weights)
+	return options[maxi(index, 0)]
 
 
 func _pick_district() -> SurvivalDistrict:
@@ -143,7 +170,10 @@ func _begin_fight() -> void:
 	_far.clear()
 	_fill_queue()
 	var boss := is_boss_round(round_number)
-	_alert("ROUND %d · %s" % [round_number, "A MONTADORA ENTRA EM CENA" if boss else district.title])
+	if occurrence:
+		_alert("ROUND %d · %s" % [round_number, headline()])
+	else:
+		_alert("ROUND %d · %s" % [round_number, "A MONTADORA ENTRA EM CENA" if boss else district.title])
 	round_started.emit(round_number, district)
 
 
@@ -159,18 +189,25 @@ func _fill_queue() -> void:
 		for option: SurvivalEnemy in data.enemies:
 			if option.scene and option.first_round <= round_number and option.cost <= budget:
 				options.append(option)
-				total += option.weight
+				total += _weight(option)
 		if options.is_empty():
 			break
 		var roll := randf() * total
 		var chosen := options[-1]
 		for option: SurvivalEnemy in options:
-			roll -= option.weight
+			roll -= _weight(option)
 			if roll <= 0.0:
 				chosen = option
 				break
 		_queue.append(chosen.scene)
 		budget -= maxi(chosen.cost, 1)
+
+
+# Peso do inimigo no sorteio: a ocorrência multiplica o do tipo que ela traz.
+func _weight(option: SurvivalEnemy) -> float:
+	if occurrence and occurrence.favored and option.scene == occurrence.favored:
+		return option.weight * occurrence.favor
+	return option.weight
 
 
 func _tick_fight(delta: float) -> void:
@@ -330,17 +367,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _refresh_panel() -> void:
 	var where := district.title
+	# Com ocorrência, o letreiro diz o caso e o marcador continua dizendo o lugar.
+	var what := "%s  ·  %s" % [headline(), where] if occurrence else where
 	var hint := ""
 	var marker := false
 	match phase:
 		Phase.BREAK:
 			marker = not _hero_arrived()
 			hint = "%s · pular o intervalo" % OS.get_keycode_string(skip_key)
-			_panel.set_status("%s  ·  round %d em %d s  ·  %s" % [data.title, round_number, ceili(_timer), where])
+			_panel.set_status("%s  ·  round %d em %d s  ·  %s" % [data.title, round_number, ceili(_timer), what])
 		Phase.TRAVEL:
 			marker = true
 			hint = "a Produção te alcança em %d s" % ceili(_timer)
-			_panel.set_status("%s  ·  round %d  ·  vá até %s" % [data.title, round_number, where])
+			_panel.set_status("%s  ·  round %d  ·  %s  ·  vá até %s" % [data.title, round_number, headline(), where] if occurrence else "%s  ·  round %d  ·  vá até %s" % [data.title, round_number, where])
 		Phase.FIGHT:
 			_panel.set_status("%s  ·  round %d  ·  %s  ·  restam %d" % [data.title, round_number, where, remaining()])
 		Phase.OVER:

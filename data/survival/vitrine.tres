@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/enemies/survival_data.gd" id="data"]
 [ext_resource type="Script" path="res://scripts/enemies/survival_district.gd" id="district"]
 [ext_resource type="Script" path="res://scripts/enemies/survival_enemy.gd" id="enemy"]
+[ext_resource type="Script" path="res://scripts/enemies/survival_occurrence.gd" id="occurrence"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_grunt.tscn" id="vaia"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_intruder.tscn" id="paparazzo"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/enemy_elite.tscn" id="puxador"]
@@ -61,8 +62,78 @@ scene = ExtResource("puxador")
 cost = 3
 first_round = 3
 
+[sub_resource type="Resource" id="o_torcida"]
+script = ExtResource("occurrence")
+headline = "TORCIDA PAGA TOMA %s"
+caption = "gente contratada para fazer barulho"
+favored = ExtResource("vaia")
+
+[sub_resource type="Resource" id="o_vaia"]
+script = ExtResource("occurrence")
+headline = "VAIA ENCOMENDADA EM %s"
+caption = "alguém pagou por esse coro"
+favored = ExtResource("vaia")
+
+[sub_resource type="Resource" id="o_flagra"]
+script = ExtResource("occurrence")
+headline = "PAPARAZZI CERCAM %s"
+caption = "querem a foto do herói caindo"
+first_round = 2
+weight = 1.2
+favored = ExtResource("paparazzo")
+
+[sub_resource type="Resource" id="o_bancas"]
+script = ExtResource("occurrence")
+headline = "EDIÇÃO EXTRA FORJADA NA %s"
+caption = "a manchete já estava pronta"
+first_round = 2
+weight = 2.0
+favored = ExtResource("paparazzo")
+districts = PackedStringArray("RUA DAS BANCAS")
+
+[sub_resource type="Resource" id="o_galeria"]
+script = ExtResource("occurrence")
+headline = "VITRINES SEQUESTRADAS NA %s"
+caption = "todo anúncio agora é deles"
+first_round = 2
+weight = 2.0
+favored = ExtResource("paparazzo")
+districts = PackedStringArray("GALERIA LUMINOSA")
+
+[sub_resource type="Resource" id="o_fliper"]
+script = ExtResource("occurrence")
+headline = "TORNEIO COMPRADO NO %s"
+caption = "o placar foi combinado antes"
+weight = 2.0
+favored = ExtResource("vaia")
+districts = PackedStringArray("PÁTIO DO FLIPER")
+
+[sub_resource type="Resource" id="o_fundos"]
+script = ExtResource("occurrence")
+headline = "EQUIPE FANTASMA N'%s"
+caption = "figurantes que ninguém escalou"
+first_round = 3
+weight = 2.0
+favored = ExtResource("puxador")
+districts = PackedStringArray("OS FUNDOS")
+
+[sub_resource type="Resource" id="o_comicio"]
+script = ExtResource("occurrence")
+headline = "COMÍCIO DA PRODUÇÃO EM %s"
+caption = "o Puxador rege a plateia"
+first_round = 3
+weight = 1.2
+favored = ExtResource("puxador")
+
+[sub_resource type="Resource" id="o_corte"]
+script = ExtResource("occurrence")
+headline = "A MONTADORA CORTA O SINAL"
+caption = "a transmissão é dela agora"
+boss = true
+
 [resource]
 script = ExtResource("data")
 districts = Array[ExtResource("district")]([SubResource("praca"), SubResource("bancas"), SubResource("galeria"), SubResource("fliper"), SubResource("fundos"), SubResource("torre")])
 enemies = Array[ExtResource("enemy")]([SubResource("e_vaia"), SubResource("e_paparazzo"), SubResource("e_puxador")])
 boss_scene = ExtResource("montadora")
+occurrences = Array[ExtResource("occurrence")]([SubResource("o_torcida"), SubResource("o_vaia"), SubResource("o_flagra"), SubResource("o_bancas"), SubResource("o_galeria"), SubResource("o_fliper"), SubResource("o_fundos"), SubResource("o_comicio"), SubResource("o_corte")])
