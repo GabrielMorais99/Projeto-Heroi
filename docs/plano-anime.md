@@ -41,7 +41,7 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 
 ### Fase 2 — Texturas pintadas (o pedido original)
 
-**Status:** em andamento. Chão feito (tarefa 032), prédios feitos (tarefa 035) e telhados e muros feitos (tarefa 039). Falta grafite e pôsteres rasgados.
+**Status:** feita. Chão (tarefa 032), prédios (tarefa 035), telhados e muros (tarefa 039) e grafite e pôsteres rasgados (tarefa 041).
 
 - **Sem baixar arquivos:** as texturas nascem nos próprios shaders, em coordenadas de mundo, no estilo "fundo de anime" (gradientes suaves e manchas grandes, quase sem ruído fino).
 - **Chão:**

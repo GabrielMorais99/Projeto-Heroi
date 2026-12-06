@@ -36,6 +36,21 @@ const WINDOW_TOP_MARGIN: float = 0.8
 const BLOCK_WINDOW_CELL := Vector2(2.4, 3.2)
 const AC_CHANCE: float = 0.12
 const BALCONY_CHANCE: float = 0.35
+# Grafite e pôsteres rasgados (tarefa 041): ver graffiti.gdshader e torn_poster.gdshader.
+const TEAR_CHANCE_COLUMN: float = 0.35
+const TEAR_CHANCE_WALL: float = 0.2
+const GRAFFITI_BACK_CHANCE: float = 0.55
+const GRAFFITI_PIECE_RATIO: float = 0.7
+const GRAFFITI_SET_PIECE_RATIO: float = 0.6
+# Peça: fill_a (em cima), fill_b (embaixo), contorno e halo.
+const GRAFFITI_PALETTES: Array[Array] = [
+	[Color(1.0, 0.36, 0.62), Color(1.0, 0.62, 0.20), Color(0.07, 0.05, 0.10), Color(0.96, 0.94, 0.88)],
+	[Color(0.20, 0.90, 0.95), Color(0.62, 1.0, 0.25), Color(0.05, 0.08, 0.12), Color(0.95, 0.96, 0.90)],
+	[Color(1.0, 0.86, 0.15), Color(0.95, 0.22, 0.20), Color(0.10, 0.05, 0.06), Color(0.98, 0.95, 0.86)],
+	[Color(0.70, 0.40, 1.0), Color(0.25, 0.45, 1.0), Color(0.06, 0.05, 0.12), Color(0.92, 0.95, 1.0)],
+	[Color(0.45, 1.0, 0.70), Color(0.10, 0.62, 0.55), Color(0.04, 0.08, 0.08), Color(0.98, 0.92, 0.70)],
+]
+const GRAFFITI_TAG_COLORS: Array[Color] = [Color(0.92, 0.92, 0.86), Color(0.30, 0.90, 1.0)]
 
 const ACCENTS: Array[Color] = [
 	Color(0.95, 0.20, 0.30), Color(0.10, 0.78, 0.92), Color(0.99, 0.70, 0.12),
@@ -118,12 +133,16 @@ const DISH_RINGS: int = 5
 var _rng := RandomNumberGenerator.new()
 # Sorteio próprio do relevo das fachadas, para não mudar o resto da cidade.
 var _relief_rng := RandomNumberGenerator.new()
+# Sorteio próprio do grafite e dos rasgos: um sorteio a mais no `_rng` mudaria o resto da cidade.
+var _graffiti_rng := RandomNumberGenerator.new()
 var _pickup_script: Script = load("res://scripts/world/pickup_prop.gd")
 var _pickups: int = 0
 var _toon: Shader = load("res://shaders/toon.gdshader")
 var _building_shader: Shader = load("res://shaders/building.gdshader")
 var _painted_shader: Shader = load("res://shaders/painted_surface.gdshader")
 var _screen_shader: Shader = load("res://shaders/screen.gdshader")
+var _torn_shader: Shader = load("res://shaders/torn_poster.gdshader")
+var _graffiti_shader: Shader = load("res://shaders/graffiti.gdshader")
 var _font: Font = ThemeDB.fallback_font
 var _box := BoxMesh.new()
 var _quad := QuadMesh.new()
@@ -142,6 +161,7 @@ var _lights: int = 0
 func _initialize() -> void:
 	_rng.seed = 20261127
 	_relief_rng.seed = 20261206
+	_graffiti_rng.seed = 20261207
 	_cylinder.radial_segments = 24
 	_cylinder.rings = 1
 	_sphere.radial_segments = 24
@@ -248,6 +268,42 @@ func _screen_material(top: Color, bottom: Color) -> ShaderMaterial:
 		material.set_shader_parameter(&"color_bottom", bottom)
 		_materials[key] = material
 	return _materials[key]
+
+
+# Quad de grafite ou rasgo: na frente da peça, sem sombra (é tinta e papel, não volume).
+func _decal(parent: Node, node_name: String, at: Vector3, size: Vector2, material: Material,
+		rot := Vector3.ZERO) -> MeshInstance3D:
+	var node := _mesh(parent, _quad, node_name, at, Vector3(size.x, size.y, 1.0), material, rot)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+func _tear_material() -> ShaderMaterial:
+	if not _materials.has("tear"):
+		var material := ShaderMaterial.new()
+		material.shader = _torn_shader
+		_materials["tear"] = material
+	return _materials["tear"]
+
+
+# Grafite: peça (letras de bolha) ou tag (traço fino), com paleta sorteada.
+func _graffiti(parent: Node, at: Vector3, size: Vector2, piece: bool, rot := Vector3.ZERO) -> MeshInstance3D:
+	var palette := _graffiti_rng.randi() % (GRAFFITI_PALETTES.size() if piece else GRAFFITI_TAG_COLORS.size())
+	var key := "graffiti:%s:%d" % [piece, palette]
+	if not _materials.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = _graffiti_shader
+		material.set_shader_parameter(&"kind", 0 if piece else 1)
+		if piece:
+			var colors: Array = GRAFFITI_PALETTES[palette]
+			material.set_shader_parameter(&"fill_a", colors[0])
+			material.set_shader_parameter(&"fill_b", colors[1])
+			material.set_shader_parameter(&"outline_color", colors[2])
+			material.set_shader_parameter(&"halo_color", colors[3])
+		else:
+			material.set_shader_parameter(&"fill_a", GRAFFITI_TAG_COLORS[palette])
+		_materials[key] = material
+	return _decal(parent, "Graffiti", at, size, _materials[key], rot)
 
 
 func _building_material(color: Color, lit_ratio: float, cell: Vector2, base: float = 6.8) -> ShaderMaterial:
@@ -587,9 +643,19 @@ func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
 			_block(building, "Antenna", center + Vector3(size.x * 0.2, 3.5, size.y * 0.2), Vector3(0.14, 7.0, 0.14), METAL)
 			_block(building, "Beacon", center + Vector3(size.x * 0.2, 7.2, size.y * 0.2), Vector3(0.3, 0.3, 0.3), Color(1.0, 0.15, 0.2), false, Vector3.ZERO, true)
 		2:
-			_block(building, "RoofHouse", center + Vector3(0, 1.3, 0), Vector3(size.x * 0.4, 2.6, size.y * 0.4), Color.BLACK,
+			var house := Vector3(size.x * 0.4, 2.6, size.y * 0.4)
+			var house_at := center + Vector3(0, 1.3, 0)
+			_block(building, "RoofHouse", house_at, house, Color.BLACK,
 					false, Vector3.ZERO, false, _surface(SURFACE_CONCRETE, color.darkened(0.25),
 					{&"spot_color": color.darkened(0.25).darkened(0.25), &"spot_amount": 0.15, &"streak_strength": 0.14}))
+			# Grafite numa face sorteada, com a base 0,5 m acima da laje.
+			var face := _graffiti_rng.randi() % 4
+			var turn := face * PI * 0.5
+			var normal := Vector3.BACK.rotated(Vector3.UP, turn)
+			var face_width := house.x if face % 2 == 0 else house.z
+			var face_depth := house.z if face % 2 == 0 else house.x
+			_graffiti(building, house_at + normal * (face_depth * 0.5 + 0.015),
+					Vector2(minf(face_width - 1.0, 4.0), 1.6), true, Vector3(0, turn, 0))
 		3:
 			# Outdoor de telhado virado para a praça ou para a rua mais próxima.
 			var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
@@ -663,6 +729,13 @@ func _build_back(slot: Node3D, width: float) -> void:
 	if _rng.randf() < 0.4:
 		_block(slot, "Crate", Vector3(half * 0.2, 0.3, 0.4), Vector3(0.6, 0.6, 0.6), Color(0.36, 0.28, 0.18))
 		_pickup(slot, 1, Vector3(half * 0.2 + 0.7, 0, 0.6))
+	# Grafite entre a porta e o cano, abaixo do ar-condicionado.
+	var left := -half * 0.5 + 0.65
+	var right := half - 0.21
+	if right - left >= 1.2 and _graffiti_rng.randf() < GRAFFITI_BACK_CHANCE:
+		var piece := _graffiti_rng.randf() < GRAFFITI_PIECE_RATIO
+		_graffiti(slot, Vector3((left + right) * 0.5, 1.575, 0.015),
+				Vector2(minf(right - left, 2.4), 1.5 if piece else 1.1), piece)
 
 
 # --- pisos e entradas dos bairros --------------------------------------------
@@ -800,11 +873,13 @@ func _build_poster_wall(wall: Node3D, issue: int) -> void:
 			var x := (float(column) - 2.0) * 2.25
 			var y := 1.02 + row * 1.62
 			var index := issue + column + row * 5
-			_build_print(wall, Vector3(x, y, 0.22), Vector2(2.12, 1.49), index)
+			_build_print(wall, Vector3(x, y, 0.22), Vector2(2.12, 1.49), index, TEAR_CHANCE_WALL)
 
 
-func _build_print(parent: Node3D, at: Vector3, size: Vector2, index: int) -> void:
+func _build_print(parent: Node3D, at: Vector3, size: Vector2, index: int, tear_chance: float = 0.0) -> void:
 	var print_face := _group(parent, "Print", at)
+	if tear_chance > 0.0 and _graffiti_rng.randf() < tear_chance:
+		_decal(print_face, "Tear", Vector3(0, 0, 0.026), size, _tear_material())
 	var cover := HEADLINE if index % 3 == 0 else PAPER
 	var ink := PAPER if cover == HEADLINE else INK
 	_block(print_face, "Paper", Vector3.ZERO, Vector3(size.x, size.y, 0.02), cover)
@@ -861,7 +936,7 @@ func _build_poster_column(street: Node3D, at: Vector3) -> void:
 		var angle := TAU * index / 12.0
 		var panel := _group(column, "PosterPanel", Vector3(0, 0, 1.21).rotated(Vector3.UP, angle), angle)
 		for row: int in 2:
-			_build_print(panel, Vector3(0, 1.0 + 1.48 * row, 0), Vector2(0.61, 1.4), index + row)
+			_build_print(panel, Vector3(0, 1.0 + 1.48 * row, 0), Vector2(0.61, 1.4), index + row, TEAR_CHANCE_COLUMN)
 
 
 # --- leste: Galeria Luminosa --------------------------------------------------
@@ -1031,6 +1106,10 @@ func _build_set_wall(wall: Node3D, height: float, index: int) -> void:
 	_block(wall, "BackBinding", Vector3(0, height * 0.44, -0.35), Vector3(7.1, 0.18, 0.13), WOOD.darkened(0.24))
 	_text(wall, "CENÁRIO %02d" % (index + 1), Vector3(0, 2.0, -0.162), Vector2(3.0, 0.45),
 			PAINT_YELLOW, Vector3(0, PI, 0))
+	# Grafite no avesso, num vão lateral entre os montantes.
+	var side := 1.0 if _graffiti_rng.randf() < 0.5 else -1.0
+	_graffiti(wall, Vector3(side * 2.24, 1.25, -0.165), Vector2(1.8, 1.3),
+			_graffiti_rng.randf() < GRAFFITI_SET_PIECE_RATIO, Vector3(0, PI, 0))
 
 
 func _build_spotlight(tripod: Node3D) -> void:
