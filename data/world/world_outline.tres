@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="OutlineSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/outline_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+line_color = Color(0.0862745, 0.0666667, 0.164706, 1)
+silhouette_line_color = Color(0.419608, 0.392157, 0.6, 1)
+opacity = 0.85
+width_near_px = 2.0
+width_far_px = 1.0
+width_near_distance = 8.0
+width_far_distance = 45.0
+reference_height = 1080.0
+fade_begin = 60.0
+fade_end = 140.0
+depth_sensitivity = 0.04
+ortho_depth_threshold = 0.4
+crease_angle_deg = 40.0
+enabled_in_2d = false

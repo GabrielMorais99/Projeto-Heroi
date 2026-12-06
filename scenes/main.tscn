@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/hero_city.tscn" id="city"]
 [ext_resource type="Script" path="res://scripts/world/atmosphere.gd" id="atmosphere"]
 [ext_resource type="Resource" path="res://data/world/night_atmosphere.tres" id="night_atmosphere"]
+[ext_resource type="Script" path="res://scripts/world/world_outline.gd" id="world_outline"]
+[ext_resource type="Resource" path="res://data/world/world_outline.tres" id="outline_settings"]
 
 [sub_resource type="GDScript" id="BossSpawner"]
 script/source = "extends EnemySpawner
@@ -40,6 +42,10 @@ ambient_light_energy = 0.6
 reflected_light_source = 1
 
 [node name="Arena" type="Node3D"]
+
+[node name="WorldOutline" type="MeshInstance3D" parent="."]
+script = ExtResource("world_outline")
+settings = ExtResource("outline_settings")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment")

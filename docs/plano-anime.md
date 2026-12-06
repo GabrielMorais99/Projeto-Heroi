@@ -30,7 +30,7 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 
 ### Fase 1 — Luz e atmosfera (rápida, muda a cara do jogo)
 
-**Status:** feito, exceto o contorno do cenário (tarefa própria).
+**Status:** feito.
 
 - **Environment:** tonemap linear (o AgX, testado, desbotava as cores chapadas) e glow forte só no que emite (neon, telões, janelas acesas, efeitos de estalo). A pintura de chão não brilha.
 - **Céu:** shader próprio de céu pintado, com gradiente, nuvens chapadas em 2–3 tons e lua ou sol estilizado.

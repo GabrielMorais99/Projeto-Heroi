@@ -117,7 +117,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 ## 5. Direção de arte
 - 3D estilizado, personagens humanoides com captura de movimento.
 - **Vitrine** à noite (seção 3.1): telões de ranking, anúncios, bancas, andaimes de cenário e a Torre do Sinal. Letreiros em português, com marcas inventadas.
-- **Noite de anime:** céu pintado com lua e nuvens chapadas, névoa violeta que separa os planos, brilho só no que emite luz (neon, telões, janelas, postes) e acabamento de filme (grão, vinheta, aberração leve). Desligável no menu de pausa.
+- **Noite de anime:** céu pintado com lua e nuvens chapadas, névoa violeta que separa os planos, brilho só no que emite luz (neon, telões, janelas, postes), acabamento de filme (grão, vinheta, aberração leve), desligáveis no menu de pausa. O cenário tem traço de desenho (grosso perto, fino longe, some na névoa); os personagens mantêm o contorno próprio, mais forte.
 - **Ruptura do estalo:** a cada estalo, um efeito de tela parte dos dedos do herói. Cada poder tem a sua forma, todas em roxo, azul e ciano:
   - **Troca de dimensão:** onda circular que atravessa a tela; atrás dela aparece por um instante "o outro lado" (a cena em ciano e violeta, em retícula, com fatias fora de registro).
   - **Parar o Tempo:** a onda abre e **trava** num anel com as doze marcas de um mostrador; dentro dele a cena fica sem cor. Ao soltar o tempo, o anel fecha de volta.
