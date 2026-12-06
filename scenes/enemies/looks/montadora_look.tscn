@@ -84,7 +84,7 @@ height = 0.02
 radial_segments = 20
 rings = 1
 
-[node name="Montadora" type="Node3D" unique_id=992962366]
+[node name="Montadora" type="Node3D" unique_id=2055785993]
 script = ExtResource("1_i2wp2")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_oxm5s"),
@@ -122,44 +122,44 @@ run_reference_speed = 3.6
 [node name="Body" parent="." unique_id=1458426688 instance=ExtResource("5_ojjrh")]
 transform = Transform3D(-1.38, 0, -1.2064343e-07, 0, 1.38, 0, 1.2064343e-07, 0, -1.38, 0, 0, 0)
 
-[node name="BladeR" type="BoneAttachment3D" parent="." unique_id=1829400893]
+[node name="BladeR" type="BoneAttachment3D" parent="." unique_id=1629936773]
 bone_name = "RightHand"
 bone_idx = 34
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="BladeR" unique_id=538375926]
+[node name="Holder" type="Node3D" parent="BladeR" unique_id=1748549115]
 transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Blade" type="MeshInstance3D" parent="BladeR/Holder" unique_id=923321436]
+[node name="Blade" type="MeshInstance3D" parent="BladeR/Holder" unique_id=450528098]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.3, 0)
 mesh = SubResource("PrismMesh_lkfa5")
 
-[node name="Edge" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1117971778]
+[node name="Edge" type="MeshInstance3D" parent="BladeR/Holder" unique_id=86401718]
 transform = Transform3D(1, 0, 0, 0, 0.997551, 0.06994285, 0, -0.06994285, 0.997551, -0.07, 0.28, 0.022)
 mesh = SubResource("BoxMesh_7h8vg")
 
-[node name="Ring" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1288506241]
+[node name="Ring" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1417179025]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -0.07, 0.02, 0)
 mesh = SubResource("CylinderMesh_854vq")
 
-[node name="BladeL" type="BoneAttachment3D" parent="." unique_id=606291975]
+[node name="BladeL" type="BoneAttachment3D" parent="." unique_id=733500700]
 bone_name = "LeftHand"
 bone_idx = 10
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="BladeL" unique_id=330996284]
+[node name="Holder" type="Node3D" parent="BladeL" unique_id=875142880]
 transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Blade" type="MeshInstance3D" parent="BladeL/Holder" unique_id=78361360]
+[node name="Blade" type="MeshInstance3D" parent="BladeL/Holder" unique_id=1979298696]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.3, 0)
 mesh = SubResource("PrismMesh_rjukq")
 
-[node name="Edge" type="MeshInstance3D" parent="BladeL/Holder" unique_id=620218151]
+[node name="Edge" type="MeshInstance3D" parent="BladeL/Holder" unique_id=191909298]
 transform = Transform3D(1, 0, 0, 0, 0.997551, 0.06994285, 0, -0.06994285, 0.997551, 0.07, 0.28, 0.022)
 mesh = SubResource("BoxMesh_gi3yt")
 
-[node name="Ring" type="MeshInstance3D" parent="BladeL/Holder" unique_id=447987612]
+[node name="Ring" type="MeshInstance3D" parent="BladeL/Holder" unique_id=347934024]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0.07, 0.02, 0)
 mesh = SubResource("CylinderMesh_b8vl8")

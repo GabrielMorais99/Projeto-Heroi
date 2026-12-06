@@ -26,12 +26,14 @@ const IMPACTS: Dictionary[StringName, float] = {
 
 var _toon: Shader = load("res://shaders/toon.gdshader")
 var _outline: Material = load("res://data/materials/outline.tres")
-var _model_script: Script = load("res://scripts/enemies/villain_look_model.gd")
+# Carregado em _initialize: o script usa o autoload Dimension, que ainda não existe aqui.
+var _model_script: Script
 var _style_script: Script = load("res://scripts/enemies/character_surface_style.gd")
 var _failed: bool = false
 
 
 func _initialize() -> void:
+	_model_script = load("res://scripts/enemies/villain_look_model.gd")
 	for dir: String in [LOOKS_DIR, MATERIALS_DIR]:
 		DirAccess.make_dir_recursive_absolute(dir)
 	for file: String in DirAccess.get_files_at(MATERIALS_DIR):
@@ -210,7 +212,7 @@ func _build_vaia() -> Node3D:
 	root.set(&"height_jitter", 0.04)
 	_attacks(root, {
 		&"grunt_attack": &"p/Punch_Cross", &"vaia_jab": &"p/Punch_Jab",
-		&"vaia_cross": &"p/Punch_Cross", &"vaia_hook": &"m/side_kick",
+		&"vaia_cross": &"p/Punch_Cross", &"vaia_hook": &"m/side_kick", &"vaia_rush": &"m/front_kick",
 	}, &"p/Punch_Cross", &"p/Punch_Enter")
 
 	var horn := _material("vaia_horn", yellow)
@@ -241,7 +243,7 @@ func _build_puxador() -> Node3D:
 	var root := _new_look("Puxador", "boss.scn", 1.12, styles)
 	_attacks(root, {
 		&"grunt_attack": &"p/Punch_Cross", &"vaia_jab": &"p/Punch_Jab", &"vaia_cross": &"p/Punch_Cross",
-		&"vaia_hook": &"m/side_kick", &"puxador_kick": &"m/low_kick",
+		&"vaia_hook": &"m/side_kick", &"puxador_kick": &"m/low_kick", &"vaia_rush": &"m/front_kick",
 	}, &"p/Punch_Cross", &"p/Punch_Enter")
 	# Megafone dourado na mão esquerda: é com ele que puxa a vaia.
 	var horn := _material("puxador_horn", gold)
@@ -264,6 +266,7 @@ func _build_paparazzo() -> Node3D:
 	_attacks(root, {
 		&"intruder_attack": &"p/Sword_Regular_B", &"paparazzo_flash_1": &"p/Sword_Regular_A",
 		&"paparazzo_flash_2": &"p/Sword_Regular_B", &"paparazzo_flash_3": &"p/Sword_Attack",
+		&"paparazzo_lunge": &"p/Sword_Attack",
 	}, &"p/Sword_Regular_B", &"p/Sword_Idle")
 
 	var black := _material("paparazzo_black", Color(0.05, 0.05, 0.07))

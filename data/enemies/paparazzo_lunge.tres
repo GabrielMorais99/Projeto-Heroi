@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AttackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/attack_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"paparazzo_lunge"
+startup_frames = 12
+active_frames = 4
+recovery_frames = 22
+damage = 10.0
+hitstun_frames = 20
+knockback = Vector3(0, 2, 8)
+hitbox_size = Vector3(1.2, 1.2, 2.0)
+hitbox_offset = Vector3(0, 1.1, 1.2)
+hitstop_frames = 6
+screen_shake = 0.12
+lunge_speed = 13.0

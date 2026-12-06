@@ -5,6 +5,34 @@
 [ext_resource type="Resource" path="res://data/enemies/paparazzo_flash_1.tres" id="flash_1"]
 [ext_resource type="Resource" path="res://data/enemies/paparazzo_flash_2.tres" id="flash_2"]
 [ext_resource type="Resource" path="res://data/enemies/paparazzo_flash_3.tres" id="flash_3"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_pattern.gd" id="pattern"]
+[ext_resource type="Resource" path="res://data/enemies/paparazzo_lunge.tres" id="lunge"]
+
+[sub_resource type="Resource" id="p_combo"]
+script = ExtResource("pattern")
+attack = ExtResource("flash_1")
+combo = Array[ExtResource("attack_data")]([ExtResource("flash_2"), ExtResource("flash_3")])
+weight = 3.0
+
+[sub_resource type="Resource" id="p_quick"]
+script = ExtResource("pattern")
+attack = ExtResource("flash_2")
+combo = Array[ExtResource("attack_data")]([ExtResource("flash_1")])
+windup_time = 0.22
+weight = 2.0
+
+[sub_resource type="Resource" id="p_lunge"]
+script = ExtResource("pattern")
+attack = ExtResource("lunge")
+windup_time = 0.3
+reach = 4.8
+weight = 2.0
+
+[sub_resource type="Resource" id="p_heavy"]
+script = ExtResource("pattern")
+attack = ExtResource("flash_3")
+windup_time = 0.55
+weight = 1.5
 
 [resource]
 script = ExtResource("stats")
@@ -22,3 +50,11 @@ circle_speed = 3.0
 attack_cooldown = 0.9
 knockdown_threshold_y = 14.0
 getup_time = 0.4
+patterns = Array[ExtResource("pattern")]([SubResource("p_combo"), SubResource("p_quick"), SubResource("p_lunge"), SubResource("p_heavy")])
+windup_jitter = 0.25
+cooldown_jitter = 0.35
+feint_chance = 0.35
+combo_cut_chance = 0.3
+evade_chance = 0.3
+evade_range = 3.4
+circle_flip_interval = Vector2(1, 2.4)

@@ -12,6 +12,7 @@ shader_parameter/rim_amount = null
 shader_parameter/rim_color = null
 shader_parameter/unlit = null
 shader_parameter/scenery = null
+shader_parameter/combat_signal = null
 shader_parameter/glow_energy = null
 shader_parameter/floor_glow_energy = null
 shader_parameter/floor_glow_height = null

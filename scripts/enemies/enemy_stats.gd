@@ -15,6 +15,31 @@ extends Resource
 ## Velocidade (m/s) com que rodeia o herói enquanto espera a vez; 0 = fica parado.
 @export var circle_speed: float = 0.0
 @export var attack_cooldown: float = 1.4
+
+@export_group("Variedade (tarefa 038)")
+## Jogadas sorteadas a cada ataque, sem repetir a anterior. Vazio = `attack` e `combo`.
+@export var patterns: Array[EnemyPattern] = []
+## O tempo do aviso varia esta fração para mais ou para menos.
+@export_range(0.0, 0.9) var windup_jitter: float = 0.0
+## O intervalo entre ataques varia esta fração para mais ou para menos.
+@export_range(0.0, 0.9) var cooldown_jitter: float = 0.0
+## Chance de o aviso ser falso: no meio dele o inimigo dá um passo de lado e
+## ataca de novo com o aviso curto `feint_windup`.
+@export_range(0.0, 1.0) var feint_chance: float = 0.0
+@export var feint_step_speed: float = 5.0
+@export var feint_step_time: float = 0.22
+@export var feint_windup: float = 0.2
+## Chance de parar a sequência depois de cada golpe.
+@export_range(0.0, 1.0) var combo_cut_chance: float = 0.0
+## Chance de recuar num salto curto quando o herói começa um golpe a até `evade_range`.
+@export_range(0.0, 1.0) var evade_chance: float = 0.0
+@export var evade_range: float = 3.0
+@export var evade_speed: float = 9.0
+@export var evade_time: float = 0.18
+## Intervalo sorteado (s) para trocar o lado em que rodeia. Zero = sempre o mesmo lado.
+@export var circle_flip_interval: Vector2 = Vector2.ZERO
+
+@export_group("")
 @export var gravity: float = 28.0
 @export var knockdown_threshold_y: float = 8.0
 @export var getup_time: float = 0.6

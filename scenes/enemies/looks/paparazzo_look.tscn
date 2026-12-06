@@ -60,7 +60,7 @@ rings = 1
 material = ExtResource("8_wty8d")
 size = Vector3(0.08, 0.1, 0.08)
 
-[node name="Paparazzo" type="Node3D" unique_id=528987512]
+[node name="Paparazzo" type="Node3D" unique_id=53940659]
 script = ExtResource("1_bcpf6")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_3cqj6"),
@@ -76,7 +76,8 @@ attack_animations = Dictionary[StringName, StringName]({
 &"intruder_attack": &"p/Sword_Regular_B",
 &"paparazzo_flash_1": &"p/Sword_Regular_A",
 &"paparazzo_flash_2": &"p/Sword_Regular_B",
-&"paparazzo_flash_3": &"p/Sword_Attack"
+&"paparazzo_flash_3": &"p/Sword_Attack",
+&"paparazzo_lunge": &"p/Sword_Attack"
 })
 attack_impacts = Dictionary[StringName, float]({
 &"p/Sword_Attack": 0.43,
@@ -96,51 +97,51 @@ run_reference_speed = 3.6
 [node name="Body" parent="." unique_id=1140577329 instance=ExtResource("5_f33xq")]
 transform = Transform3D(-1.02, 0, -8.917123e-08, 0, 1.02, 0, 8.917123e-08, 0, -1.02, 0, 0, 0)
 
-[node name="Camera" type="BoneAttachment3D" parent="." unique_id=899948274]
+[node name="Camera" type="BoneAttachment3D" parent="." unique_id=1096309795]
 bone_name = "UpperChest"
 bone_idx = 3
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="Camera" unique_id=637027577]
+[node name="Holder" type="Node3D" parent="Camera" unique_id=1104252845]
 
-[node name="Body" type="MeshInstance3D" parent="Camera/Holder" unique_id=103043398]
+[node name="Body" type="MeshInstance3D" parent="Camera/Holder" unique_id=1735712615]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0.16)
 mesh = SubResource("BoxMesh_fnvay")
 
-[node name="LensBarrel" type="MeshInstance3D" parent="Camera/Holder" unique_id=1434796791]
+[node name="LensBarrel" type="MeshInstance3D" parent="Camera/Holder" unique_id=631244979]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.06, 0.215)
 mesh = SubResource("CylinderMesh_j305r")
 
-[node name="LensGlass" type="MeshInstance3D" parent="Camera/Holder" unique_id=633356939]
+[node name="LensGlass" type="MeshInstance3D" parent="Camera/Holder" unique_id=316957548]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.06, 0.247)
 mesh = SubResource("CylinderMesh_bcv7o")
 
-[node name="Flash" type="MeshInstance3D" parent="Camera/Holder" unique_id=1325704814]
+[node name="Flash" type="MeshInstance3D" parent="Camera/Holder" unique_id=1270074964]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035, 0, 0.155)
 mesh = SubResource("BoxMesh_2kw1q")
 
-[node name="Strap" type="MeshInstance3D" parent="Camera/Holder" unique_id=1191696499]
+[node name="Strap" type="MeshInstance3D" parent="Camera/Holder" unique_id=446076067]
 transform = Transform3D(0.9800666, -0.19866933, 0, 0.18979606, 0.9362934, -0.29552022, 0.058710802, 0.2896295, 0.9553365, -0.055, 0.08, 0.125)
 mesh = SubResource("BoxMesh_rau7k")
 
-[node name="Strap2" type="MeshInstance3D" parent="Camera/Holder" unique_id=1442757640]
+[node name="Strap2" type="MeshInstance3D" parent="Camera/Holder" unique_id=2070301824]
 transform = Transform3D(0.9800666, 0.19866933, 0, -0.18979606, 0.9362934, -0.29552022, -0.058710802, 0.2896295, 0.9553365, 0.055, 0.08, 0.125)
 mesh = SubResource("BoxMesh_sx1a6")
 
-[node name="Monopod" type="BoneAttachment3D" parent="." unique_id=310111066]
+[node name="Monopod" type="BoneAttachment3D" parent="." unique_id=49549264]
 bone_name = "RightHand"
 bone_idx = 34
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="Monopod" unique_id=1079914192]
+[node name="Holder" type="Node3D" parent="Monopod" unique_id=1178975823]
 transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Pole" type="MeshInstance3D" parent="Monopod/Holder" unique_id=1173401248]
+[node name="Pole" type="MeshInstance3D" parent="Monopod/Holder" unique_id=858806591]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.4, 0)
 mesh = SubResource("CylinderMesh_nbbw1")
 
-[node name="Bulb" type="MeshInstance3D" parent="Monopod/Holder" unique_id=2052251163]
+[node name="Bulb" type="MeshInstance3D" parent="Monopod/Holder" unique_id=1753975834]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.94, 0)
 mesh = SubResource("BoxMesh_gs6xx")

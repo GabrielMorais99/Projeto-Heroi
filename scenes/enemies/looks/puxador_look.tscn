@@ -47,7 +47,7 @@ height = 0.025
 radial_segments = 20
 rings = 1
 
-[node name="Puxador" type="Node3D" unique_id=457236646]
+[node name="Puxador" type="Node3D" unique_id=569637751]
 script = ExtResource("1_a4mjc")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_je6pu"),
@@ -64,9 +64,11 @@ attack_animations = Dictionary[StringName, StringName]({
 &"puxador_kick": &"m/low_kick",
 &"vaia_cross": &"p/Punch_Cross",
 &"vaia_hook": &"m/side_kick",
-&"vaia_jab": &"p/Punch_Jab"
+&"vaia_jab": &"p/Punch_Jab",
+&"vaia_rush": &"m/front_kick"
 })
 attack_impacts = Dictionary[StringName, float]({
+&"m/front_kick": 1.13,
 &"m/low_kick": 0.6,
 &"m/side_kick": 0.63,
 &"p/Punch_Cross": 0.3,
@@ -85,23 +87,23 @@ run_reference_speed = 3.6
 [node name="Body" parent="." unique_id=1860031739 instance=ExtResource("5_aboft")]
 transform = Transform3D(-1.12, 0, -9.791351e-08, 0, 1.12, 0, 9.791351e-08, 0, -1.12, 0, 0, 0)
 
-[node name="Megaphone" type="BoneAttachment3D" parent="." unique_id=2057374985]
+[node name="Megaphone" type="BoneAttachment3D" parent="." unique_id=1419772410]
 bone_name = "LeftHand"
 bone_idx = 13
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="Megaphone" unique_id=1550034330]
+[node name="Holder" type="Node3D" parent="Megaphone" unique_id=533569228]
 transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Grip" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=178102616]
+[node name="Grip" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=500758606]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.03, 0)
 mesh = SubResource("CylinderMesh_ps6i8")
 
-[node name="Cone" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=529510086]
+[node name="Cone" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=560274794]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.22, 0)
 mesh = SubResource("CylinderMesh_vbpbv")
 
-[node name="Rim" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=86500874]
+[node name="Rim" type="MeshInstance3D" parent="Megaphone/Holder" unique_id=726900272]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.38, 0)
 mesh = SubResource("CylinderMesh_tjytl")

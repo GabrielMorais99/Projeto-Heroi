@@ -57,6 +57,19 @@ var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
 var _wall_slide_direction: Vector3 = Vector3.ZERO
 var _combo_index: int = 0
+## Duração do aviso em curso (o EnemyLook ajusta a animação a ela).
+var windup_total: float = 0.0
+var _rng := RandomNumberGenerator.new()
+## Jogada sorteada para o próximo ataque (EnemyStats.patterns); nula = `attack` e `combo`.
+var _pattern: EnemyPattern
+var _last_pattern: int = -1
+## Aviso falso: tempo restante do aviso em que a finta acontece; negativo = aviso de verdade.
+var _feint_at: float = -1.0
+var _feint_step_left: float = 0.0
+var _evade_left: float = 0.0
+var _circle_side: float = 0.0
+var _circle_flip_left: float = 0.0
+var _watched_hero: PlayerController
 var _hiccup_wait: float = 0.0
 var _hiccup_left: float = 0.0
 var _trip_wait: float = 0.0
@@ -283,6 +296,7 @@ func _physics_process(delta: float) -> void:
 	_state_left = maxf(0.0, _state_left - delta)
 	if not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group(&"player") as PlayerController
+	_watch_hero()
 	# Jogado em outra dimensão: congelado no chão como desenho, só a gravidade age.
 	if _plane.is_exiled():
 		velocity.x = 0.0
@@ -307,15 +321,23 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			_chase(offset, delta)
 		State.WINDUP:
-			if _state_left > 0.0:
-				var progress := 1.0 - _state_left / stats.windup_time
+			if _feint_at >= 0.0 and _state_left <= _feint_at:
+				# Aviso falso: larga o golpe e dá um passo de lado antes do de verdade.
+				_feint_step_left = stats.feint_step_time
+				_set_state(State.CHASE)
+			elif _state_left > 0.0:
+				var progress := 1.0 - _state_left / maxf(windup_total, 0.01)
 				_body.scale = Vector3.ONE * lerpf(1.02, 1.1, progress)
 			else:
 				_begin_attack()
 		State.ATTACK:
 			_tick_attack(delta)
 		State.RECOVER:
-			_space_from_target(offset, delta)
+			if _evade_left > 0.0:
+				# Recuo: o salto para trás segue com a velocidade que ganhou.
+				_evade_left = maxf(0.0, _evade_left - delta)
+			else:
+				_space_from_target(offset, delta)
 			if _state_left == 0.0:
 				_set_state(State.CHASE if engaged else State.IDLE)
 		State.HITSTUN:
@@ -456,7 +478,65 @@ func pop_from_exile() -> void:
 func _begin_attack() -> void:
 	_combo_index = 0
 	_set_state(State.ATTACK)
-	_attacks.start_attack(stats.attack)
+	_attacks.start_attack(_pattern.attack if _pattern and _pattern.attack else stats.attack)
+
+
+# Sorteia a jogada do próximo ataque pelo peso, sem repetir a anterior.
+func _ensure_pattern() -> void:
+	if _pattern or stats.patterns.is_empty():
+		return
+	var weights := PackedFloat32Array()
+	for index: int in stats.patterns.size():
+		var pattern := stats.patterns[index]
+		var repeated := index == _last_pattern and stats.patterns.size() > 1
+		weights.append(0.0 if repeated or not pattern else maxf(pattern.weight, 0.0))
+	var chosen := _rng.rand_weighted(weights)
+	if chosen < 0:
+		return
+	_last_pattern = chosen
+	_pattern = stats.patterns[chosen]
+
+
+# Distância em que o ataque começa: a da jogada sorteada ou a do inimigo.
+func _reach() -> float:
+	_ensure_pattern()
+	return _pattern.reach if _pattern and _pattern.reach > 0.0 else stats.attack_range
+
+
+func _start_windup() -> void:
+	_ensure_pattern()
+	var time := _pattern.windup_time if _pattern and _pattern.windup_time > 0.0 else stats.windup_time
+	time *= 1.0 + _rng.randf_range(-stats.windup_jitter, stats.windup_jitter)
+	_set_state(State.WINDUP, time)
+	if stats.feint_chance > 0.0 and _rng.randf() < stats.feint_chance:
+		_feint_at = time * _rng.randf_range(0.3, 0.5)
+
+
+func _watch_hero() -> void:
+	if _watched_hero == _player or stats.evade_chance <= 0.0 or not is_instance_valid(_player):
+		return
+	_watched_hero = _player
+	var runner := _player.get_node_or_null(^"AttackRunner") as AttackRunner
+	if runner:
+		runner.attack_started.connect(_on_hero_attack_started)
+
+
+# O herói começou um golpe por perto: de vez em quando o inimigo livre recua num salto.
+func _on_hero_attack_started(_attack: AttackData) -> void:
+	if state not in [State.IDLE, State.CHASE, State.RECOVER] or _feint_step_left > 0.0 or _evade_left > 0.0:
+		return
+	if not is_on_floor() or _edit.frozen or wall_pinned or hiccup_active or calm:
+		return
+	if not is_instance_valid(_player) or not _plane.is_with_hero() or _plane.is_exiled():
+		return
+	var away := _plane.constrain_velocity(global_position - _player.global_position)
+	away.y = 0.0
+	if away.length() > stats.evade_range or away.is_zero_approx() or _rng.randf() >= stats.evade_chance:
+		return
+	_set_state(State.RECOVER, stats.evade_time + 0.12)
+	_evade_left = stats.evade_time
+	velocity.x = away.normalized().x * stats.evade_speed
+	velocity.z = away.normalized().z * stats.evade_speed
 
 
 func _tick_attack(delta: float) -> void:
@@ -472,13 +552,19 @@ func _tick_attack(delta: float) -> void:
 	else:
 		_steer(Vector3.ZERO, delta)
 	if not _attacks.is_attacking() and not _continue_combo():
-		_set_state(State.RECOVER, stats.attack_cooldown)
+		# A próxima investida sorteia outra jogada.
+		_pattern = null
+		var pause := stats.attack_cooldown * (1.0 + _rng.randf_range(-stats.cooldown_jitter, stats.cooldown_jitter))
+		_set_state(State.RECOVER, pause)
 
 
 # Sequência de golpes (EnemyStats.combo): emenda o próximo se o herói ainda
 # estiver ao alcance, virando para ele entre um golpe e outro.
 func _continue_combo() -> bool:
-	if _combo_index >= stats.combo.size() or not is_instance_valid(_player) or not _plane.is_with_hero():
+	var combo := _pattern.combo if _pattern and _pattern.attack else stats.combo
+	if _combo_index >= combo.size() or not is_instance_valid(_player) or not _plane.is_with_hero():
+		return false
+	if stats.combo_cut_chance > 0.0 and _rng.randf() < stats.combo_cut_chance:
 		return false
 	var offset := _plane.constrain_velocity(_player.global_position - global_position)
 	if offset.length() > stats.combo_reach:
@@ -486,7 +572,7 @@ func _continue_combo() -> bool:
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	if not horizontal.is_zero_approx():
 		_face(horizontal)
-	_attacks.start_attack(stats.combo[_combo_index])
+	_attacks.start_attack(combo[_combo_index])
 	_combo_index += 1
 	return true
 
@@ -495,6 +581,15 @@ func _chase(offset: Vector3, delta: float) -> void:
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	if not horizontal.is_zero_approx():
 		_face(horizontal)
+	if _feint_step_left > 0.0:
+		# Passo da finta: de lado (no 2D, para trás) e de volta com um aviso curto.
+		_feint_step_left = maxf(0.0, _feint_step_left - delta)
+		var toward := horizontal.normalized()
+		var step := (toward.cross(Vector3.UP) * _side(0.0) - toward * 0.5).normalized()
+		_steer(step * stats.feint_step_speed, delta)
+		if _feint_step_left == 0.0 and is_on_floor() and offset.length() <= _reach() + 1.2:
+			_set_state(State.WINDUP, stats.feint_windup)
+		return
 	if _wall_slide_left == 0.0 and is_on_wall():
 		var tangent := get_wall_normal().cross(Vector3.UP)
 		_wall_slide_direction = _plane.constrain_velocity(tangent).normalized()
@@ -507,8 +602,8 @@ func _chase(offset: Vector3, delta: float) -> void:
 		_steer_toward_direction(_wall_slide_direction, delta)
 	elif _attackers >= MAX_ATTACKERS:
 		_space_from_target(offset, delta)
-	elif offset.length() <= stats.attack_range and is_on_floor():
-		_set_state(State.WINDUP, stats.windup_time)
+	elif offset.length() <= _reach() and is_on_floor():
+		_start_windup()
 	else:
 		_steer_toward_direction(horizontal.normalized(), delta)
 
@@ -522,9 +617,21 @@ func _space_from_target(offset: Vector3, delta: float) -> void:
 		direction = -horizontal.normalized()
 	elif stats.circle_speed > 0.0 and not horizontal.is_zero_approx():
 		# Na distância certa, rodeia o herói em vez de ficar parado esperando a vez.
-		var side := 1.0 if get_instance_id() % 2 == 0 else -1.0
-		direction = horizontal.normalized().cross(Vector3.UP) * side * stats.circle_speed / maxf(stats.move_speed, 0.1)
+		direction = horizontal.normalized().cross(Vector3.UP) * _side(delta) * stats.circle_speed / maxf(stats.move_speed, 0.1)
 	_steer_toward_direction(direction, delta)
+
+
+# Lado em que rodeia o herói; com `circle_flip_interval` troca a intervalos sorteados.
+func _side(delta: float) -> float:
+	if _circle_side == 0.0:
+		_circle_side = 1.0 if get_instance_id() % 2 == 0 else -1.0
+		_circle_flip_left = _rng.randf_range(stats.circle_flip_interval.x, stats.circle_flip_interval.y)
+	if stats.circle_flip_interval != Vector2.ZERO and delta > 0.0:
+		_circle_flip_left -= delta
+		if _circle_flip_left <= 0.0:
+			_circle_side = -_circle_side
+			_circle_flip_left = _rng.randf_range(stats.circle_flip_interval.x, stats.circle_flip_interval.y)
+	return _circle_side
 
 
 func _steer_toward_direction(direction: Vector3, delta: float) -> void:
@@ -590,6 +697,12 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 		_set_knockdown_visual(false)
 	state = next
 	_state_left = duration
+	_feint_at = -1.0
+	_evade_left = 0.0
+	if next == State.WINDUP:
+		windup_total = duration
+	elif next != State.CHASE:
+		_feint_step_left = 0.0
 	if _holds_token() != held_token:
 		_attackers += 1 if _holds_token() else -1
 	match state:

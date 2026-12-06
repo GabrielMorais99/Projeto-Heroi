@@ -21,7 +21,6 @@ var _poise_damage: float = 0.0
 var _rush_direction: Vector3
 var _rush_left: float
 var _pulling_behind: bool = false
-var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:

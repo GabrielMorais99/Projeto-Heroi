@@ -5,6 +5,27 @@
 [ext_resource type="Resource" path="res://data/enemies/vaia_jab.tres" id="jab"]
 [ext_resource type="Resource" path="res://data/enemies/vaia_cross.tres" id="cross"]
 [ext_resource type="Resource" path="res://data/enemies/vaia_hook.tres" id="hook"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_pattern.gd" id="pattern"]
+[ext_resource type="Resource" path="res://data/enemies/vaia_rush.tres" id="rush"]
+
+[sub_resource type="Resource" id="p_combo"]
+script = ExtResource("pattern")
+attack = ExtResource("jab")
+combo = Array[ExtResource("attack_data")]([ExtResource("cross"), ExtResource("hook")])
+weight = 3.0
+
+[sub_resource type="Resource" id="p_heavy"]
+script = ExtResource("pattern")
+attack = ExtResource("hook")
+windup_time = 0.62
+weight = 2.0
+
+[sub_resource type="Resource" id="p_rush"]
+script = ExtResource("pattern")
+attack = ExtResource("rush")
+windup_time = 0.32
+reach = 4.2
+weight = 2.0
 
 [resource]
 script = ExtResource("stats")
@@ -17,3 +38,10 @@ combo = Array[ExtResource("attack_data")]([ExtResource("cross"), ExtResource("ho
 combo_reach = 2.4
 circle_speed = 2.2
 attack_cooldown = 1.0
+patterns = Array[ExtResource("pattern")]([SubResource("p_combo"), SubResource("p_heavy"), SubResource("p_rush")])
+windup_jitter = 0.25
+cooldown_jitter = 0.35
+feint_chance = 0.25
+combo_cut_chance = 0.3
+evade_chance = 0.15
+circle_flip_interval = Vector2(1.2, 3)

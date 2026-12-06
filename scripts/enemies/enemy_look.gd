@@ -150,7 +150,7 @@ func _choose_animation() -> void:
 		EnemyGrunt.State.WINDUP:
 			if changed:
 				var windup := _anim.get_animation(_model.windup_animation) if _anim.has_animation(_model.windup_animation) else null
-				var fit := windup.length / maxf(_enemy.stats.windup_time, 0.05) if windup else 1.0
+				var fit := windup.length / maxf(_enemy.windup_total, 0.05) if windup else 1.0
 				_play(_model.windup_animation, fit, true, true)
 		EnemyGrunt.State.LAUNCHED:
 			if changed:
