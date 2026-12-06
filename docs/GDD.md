@@ -20,6 +20,7 @@ Um herói que **reescreve a realidade** e não tem limite de poder: ninguém o t
 - Arquétipo: o herói nº 1, distante e calmo; o poder dele é "editar" o mundo.
 - Assinatura: o **Estalo** de dedos, gatilho de todo poder de realidade.
 - Corpo: modelo humanoide com captura de movimento. Chutes altos e longos, giros, esquiva com o mínimo de movimento.
+- Visual: **terno branco de nº 1**, original — jaqueta branca com fio dourado, forro e camiseta azul-marinho, calça escura, tênis branco e o emblema "[1]" dourado nas costas e no peito. Sombra dura de anime em dois tons com cor própria (lavanda na roupa, rosada na pele), contorno de nanquim e brilho em faixa no cabelo.
 - Manias: joga uma **moeda dourada** quando está parado, ajeita o colarinho depois de um combo longo e provoca os inimigos chamando com os dedos.
 - **Transformação:** estalo com o mesmo efeito de tela da Pausa (sem parar o tempo) e o cabelo fica branco. Por enquanto é só visual.
 

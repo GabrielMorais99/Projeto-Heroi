@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/player/hero_look.gd" id="hero_look"]
 [ext_resource type="Resource" path="res://data/player/default_movement_stats.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/player/camera_rig.gd" id="3"]
 [ext_resource type="Resource" path="res://data/combat/sword/hero_sword.tres" id="sword"]
@@ -97,6 +98,10 @@ mesh = SubResource("BodyMesh")
 visible = false
 position = Vector3(0, 1.25, -0.37)
 mesh = SubResource("NoseMesh")
+
+[node name="HeroLook" type="Node" parent="Visual/Model"]
+script = ExtResource("hero_look")
+model_scene = ExtResource("hero_model")
 
 [node name="Hero" type="Node3D" parent="Visual/Model" node_paths=PackedStringArray("flash_source")]
 transform = Transform3D(-1.1, 0, 0, 0, 1.1, 0, 0, 0, -1.1, 0, 0, 0)
