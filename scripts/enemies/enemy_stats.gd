@@ -18,3 +18,8 @@ extends Resource
 @export var gravity: float = 28.0
 @export var knockdown_threshold_y: float = 8.0
 @export var getup_time: float = 0.6
+## Velocidade mínima contra a parede (m/s). Zero desativa o cartaz.
+@export var wall_splat_speed: float = 6.5
+@export var poster_duration: float = 8.0
+## Impulso para cima (Y) e para fora da parede (Z) ao levar um golpe.
+@export var peel_launch: Vector3 = Vector3(0, 8, 3)

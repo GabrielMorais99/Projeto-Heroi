@@ -10,7 +10,6 @@ extends RealityEdit
 @export var impact_damage: float = 10.0
 @export var impact_stun: float = 0.8
 @export var wall_height: float = 1.6
-@export var wall_duration: float = 1.5
 
 
 func available(target: EditTarget) -> bool:

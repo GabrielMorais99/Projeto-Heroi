@@ -36,8 +36,13 @@ func _hero_free() -> bool:
 
 
 # O alvo ainda vale: existe, está visível, vivo e na mesma camada do herói.
-func _target_ok(target: Node3D) -> bool:
-	if not is_instance_valid(target) or target.is_queued_for_deletion() or not target.is_visible_in_tree():
+# Sem tipo no parâmetro: o alvo pode ter sido apagado durante uma espera do combo, e
+# passar um objeto apagado a um parâmetro tipado já é erro antes da checagem.
+func _target_ok(candidate: Variant) -> bool:
+	if not is_instance_valid(candidate):
+		return false
+	var target := candidate as Node3D
+	if not target or target.is_queued_for_deletion() or not target.is_visible_in_tree():
 		return false
 	var health := target.get_node_or_null(^"Health") as Health
 	if health and health.is_dead():

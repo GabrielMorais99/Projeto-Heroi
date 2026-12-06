@@ -17,6 +17,7 @@ preferred_distance = 3.2
 aggro_range = 60.0
 windup_time = 0.4
 attack_cooldown = 1.0
+wall_splat_speed = 0.0
 cuts = Array[ExtResource("attack")]([ExtResource("corte_1"), ExtResource("corte_2"), ExtResource("corte_3")])
 rush = ExtResource("investida")
 projectile = ExtResource("cut_projectile")

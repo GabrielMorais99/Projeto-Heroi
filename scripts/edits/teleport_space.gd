@@ -36,7 +36,7 @@ static func destination(body: CharacterBody3D, goal: Vector3, limit: Vector3) ->
 
 static func move(body: CharacterBody3D, point: Vector3) -> void:
 	if body is EnemyGrunt:
-		(body as EnemyGrunt).wall_pin_left = 0.0
+		(body as EnemyGrunt).unpin_from_wall()
 	body.global_position = point
 	body.velocity = Vector3.ZERO
 	body.reset_physics_interpolation()

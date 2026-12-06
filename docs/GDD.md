@@ -87,7 +87,7 @@ Nove poderes numa roda (segurar E, câmera lenta, mouse escolhe); o toque em E l
 | **Parar o Tempo** | Congela os inimigos em volta. Estalar de novo solta o tempo; os golpes dados nesse intervalo estouram juntos. |
 | **Antigravidade** | Todos os inimigos a até 12 m sobem devagar e ficam flutuando por 4 s, prontos para o combo aéreo; depois despencam. |
 | **Golpe Eco** | Fica armado até o próximo golpe acertar; esse golpe se repete sozinho logo depois, como um fantasma do herói. |
-| **Tele Push** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (ficam presos). E confirma, Q cancela. |
+| **Tele Push** | Recorta os inimigos atingidos; em câmera lenta, a mira escolhe onde colar: no chão (caem do alto), em cima de outro inimigo (os dois se machucam) ou numa parede (viram cartaz colado nela até um golpe descolar). E confirma, Q cancela. |
 | **Teleporte** | Some e reaparece atrás do inimigo mirado. Recarga de 0,35 s, para encadear de um em um. |
 | **Troca de Lugar** | Herói e inimigo mirado trocam de lugar. |
 | **Âncora / Retorno** | Um uso marca o lugar; o próximo traz o herói de volta. |
@@ -111,6 +111,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 - Segurar o botão de chute faz o combo sozinho.
 - Golpes, inimigos e poderes são dados (`Resource`), não lógica fixa.
 - Inimigos derrotados se desfazem em blocos de pixel.
+- **Preso na parede:** um chute forte contra um muro deixa o inimigo colado nele como desenho, fora da luta. Um golpe o descola lançado para o alto, pronto para o combo aéreo; sozinho, ele descola em 8 s. A Montadora não cola.
 - Inimigos: capanga (Vaia), Intruso (Paparazzo) e chefe (A Montadora), todos humanoides.
 
 ## 5. Direção de arte
@@ -151,7 +152,6 @@ Em aberto:
 - Rosto próprio para os vilões (hoje usam o corpo do herói repintado).
 - Dois lugares ao mesmo tempo nos rounds altos; recompensas no intervalo.
 - Chute esticado: golpe carregado no 2D, com pausa dramática.
-- Inimigos presos como desenho na parede.
 - Efeito de jogo para a Transformação.
 
 ## 8. Questões em aberto

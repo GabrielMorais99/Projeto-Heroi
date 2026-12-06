@@ -91,7 +91,7 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 | Estalo apontado | Aponta com dois dedos e estala de longe: anéis giram em volta, o bando sobe e congela no ar, e cai todo junto ao soltar | novo |
 | Chute esticado | Golpe carregado no 2D: a perna atravessa o quadro em perspectiva exagerada, a cena pausa, e todos na linha caem juntos | em aberto no GDD |
 | Torcer o espaço | O cenário gira em espiral em volta de um inimigo e o arremessa | novo |
-| Preso na parede | O inimigo vira desenho colado no muro até o herói soltar | em aberto no GDD |
+| Preso na parede | O inimigo vira desenho colado no muro até o herói soltar | feito |
 | Camada Glitch | Nova dimensão 2D em magenta e ciano, com fatias fora de registro | em aberto no GDD |
 | Camada Blocos | O mundo se desfaz em cubos e escadas tortas, e os inimigos tropeçam | feito |
 | Gestos | Ajeitar o punho ao limpar o round, sorriso leve na finalização e pose de descanso no telhado | parte existe |

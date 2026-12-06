@@ -41,7 +41,6 @@ var _away_left: float = 0.0
 var _exile_model: Node3D
 var _exile_rest: Transform3D
 var _exile_laid: bool = false
-var _paper_material: ShaderMaterial
 var _paper_watch: bool = false
 
 
@@ -212,13 +211,13 @@ func _refresh_exile_pose() -> void:
 			_exile_model = model
 			_exile_rest = model.transform
 			_exile_laid = false
-			_set_paper(model, true)
+			PaperFlatten.set_paper(model, true)
 		# Dormindo: pose congelada. Acordado: anima, e o _process o mantém deitado no chão.
 		model.process_mode = Node.PROCESS_MODE_INHERIT if awake else Node.PROCESS_MODE_DISABLED
 	elif _exile_model:
 		_exile_model.process_mode = Node.PROCESS_MODE_INHERIT
 		_exile_model.transform = _exile_rest
-		_set_paper(_exile_model, false)
+		PaperFlatten.set_paper(_exile_model, false)
 		_exile_model = null
 		_exile_laid = false
 
@@ -246,7 +245,7 @@ func _process(_delta: float) -> void:
 	var side := paper_side * (1.0 if facing >= 0.0 else -1.0)
 	var upright := Basis(front, Vector3.UP, front.cross(Vector3.UP))
 	var drawn := Basis(side, paper_up, side.cross(paper_up))
-	_exile_model.global_basis = _flatten(Vector3.UP) * (drawn * upright.inverse() * base)
+	_exile_model.global_basis = PaperFlatten.flatten(Vector3.UP, GAP_THICKNESS) * (drawn * upright.inverse() * base)
 	_exile_model.global_position = _body.get_global_transform_interpolated().origin + Vector3.UP * GAP_FLOOR_LIFT
 
 
@@ -266,24 +265,15 @@ func _lay_on_surface() -> void:
 		normal = normal.normalized()
 		# Gira em Y para o rosto olhar para fora da parede, depois achata contra ela.
 		var turn := Basis(Vector3.UP, front.signed_angle_to(normal, Vector3.UP))
-		model.global_basis = _flatten(normal) * (turn * base)
+		model.global_basis = PaperFlatten.flatten(normal, GAP_THICKNESS) * (turn * base)
 		var at: Vector3 = wall.position
 		model.global_position = Vector3(at.x, foot.y, at.z) + normal * GAP_WALL_INSET
 	else:
 		# Meia-volta na bissetriz de cima e frente: a cabeça vai para a frente, o rosto para cima.
 		var lie := Basis((Vector3.UP + front).normalized(), PI)
-		model.global_basis = _flatten(Vector3.UP) * (lie * base)
+		model.global_basis = PaperFlatten.flatten(Vector3.UP, GAP_THICKNESS) * (lie * base)
 		model.global_position = foot - front * GAP_FLOOR_BACK + Vector3.UP * GAP_FLOOR_LIFT
 	model.reset_physics_interpolation()
-
-
-# Mesmo traço do herói no modo Desenho: cores chapadas e contorno de tinta.
-func _set_paper(model: Node3D, active: bool) -> void:
-	if active and not _paper_material:
-		_paper_material = ShaderMaterial.new()
-		_paper_material.shader = preload("res://shaders/paper_hero.gdshader")
-	for mesh: Node in model.find_children("*", "GeometryInstance3D", true, false):
-		(mesh as GeometryInstance3D).material_overlay = _paper_material if active else null
 
 
 func _nearest_wall(origin: Vector3) -> Dictionary:
@@ -302,14 +292,6 @@ func _nearest_wall(origin: Vector3) -> Dictionary:
 			best_distance = distance
 			best = hit
 	return best
-
-
-func _flatten(normal: Vector3) -> Basis:
-	var keep := 1.0 - GAP_THICKNESS
-	return Basis(
-			Vector3.RIGHT - normal * (keep * normal.x),
-			Vector3.UP - normal * (keep * normal.y),
-			Vector3.BACK - normal * (keep * normal.z))
 
 
 func _apply_transparency(node: Node, alpha: float) -> void:

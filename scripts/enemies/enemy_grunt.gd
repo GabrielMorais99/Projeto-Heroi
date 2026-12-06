@@ -16,6 +16,10 @@ const PERSONAL_SPACE: float = 1.0
 const WALL_SLIDE_TIME: float = 0.4
 const TRIP_MIN_SPEED: float = 1.0
 const TRIP_IMPULSE_SPEED: float = 3.0
+const SPLAT_COOLDOWN: float = 0.35
+const POSTER_WALL_INSET: float = 0.04
+## Distância máxima (m) entre a face da batida e a do muro na altura do peito.
+const WALL_FACE_TOLERANCE: float = 0.15
 static var _attackers: int = 0
 
 @export var stats: EnemyStats
@@ -34,12 +38,20 @@ static var _attackers: int = 0
 @onready var _hurtbox_position: Vector3 = _hurtbox_collision.position
 @onready var _visual: Node3D = $Visual
 @onready var _body: MeshInstance3D = $Visual/Model/Body
+@onready var _poster_model: Node3D = $Visual/Model
+@onready var _body_collider: CollisionShape3D = $CollisionShape3D
 
 ## Em caça (modo de sobrevivência): persegue o herói a qualquer distância.
 var hunting: bool = false
 var state: State = State.IDLE
 var _player: PlayerController
-var wall_pin_left: float = 0.0
+var wall_pinned: bool:
+	get:
+		return _poster_left > 0.0
+var _poster_left: float = 0.0
+var _splat_cooldown_left: float = 0.0
+var _poster_normal: Vector3
+var _poster_visual_rest: Transform3D
 var _state_left: float = 0.0
 var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
@@ -83,6 +95,120 @@ func stun(duration: float) -> bool:
 	return true
 
 
+## Cola no muro que está junto à cápsula. Usado pelo Tele Push após mover o alvo.
+func pin_to_wall(normal: Vector3, duration: float) -> bool:
+	var horizontal := Vector3(normal.x, 0.0, normal.z).normalized()
+	if absf(normal.y) >= 0.3 or horizontal.is_zero_approx():
+		return false
+	var wall := _probe_wall(horizontal, _body_collider.position.y)
+	return not wall.is_empty() and _pin_at_wall(horizontal, wall.position, duration)
+
+
+func unpin_from_wall() -> void:
+	if not wall_pinned:
+		return
+	_poster_left = 0.0
+	_splat_cooldown_left = SPLAT_COOLDOWN
+	_state_left = 0.0
+	_visual.transform = _poster_visual_rest
+	_visual.reset_physics_interpolation()
+	refresh_poster_paper()
+
+
+## Põe ou tira o traço de papel conforme o estado: cartaz ou exilado têm, o resto não.
+## A PlaneLock aplica o papel do Exílio antes de emitir a troca de camada.
+func refresh_poster_paper() -> void:
+	PaperFlatten.set_paper(_poster_model, wall_pinned or _plane.is_drawn())
+
+
+func _probe_wall(normal: Vector3, height: float) -> Dictionary:
+	var origin := global_position + Vector3.UP * height
+	var reach := (_body_collider.shape as CapsuleShape3D).radius + 0.4
+	var ray := PhysicsRayQueryParameters3D.create(origin, origin - normal * reach, 1)
+	ray.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
+	if hit.is_empty() or hit.collider is CharacterBody3D:
+		return {}
+	var surface_normal: Vector3 = hit.normal
+	if absf(surface_normal.y) >= 0.3 or surface_normal.dot(normal) < 0.9:
+		return {}
+	return hit
+
+
+func _try_wall_splat(before_slide: Vector3) -> bool:
+	if state not in [State.HITSTUN, State.LAUNCHED] or _splat_cooldown_left > 0.0 \
+			or stats.wall_splat_speed <= 0.0 or not _plane.is_with_hero() or _plane.is_drawn():
+		return false
+	for slide_index in get_slide_collision_count():
+		var slide := get_slide_collision(slide_index)
+		for contact in slide.get_collision_count():
+			var normal := slide.get_normal(contact)
+			if absf(normal.y) >= 0.3 or slide.get_collider(contact) is CharacterBody3D:
+				continue
+			var horizontal := Vector3(normal.x, 0.0, normal.z).normalized()
+			if -before_slide.dot(horizontal) < stats.wall_splat_speed:
+				continue
+			if (PhysicsServer3D.body_get_collision_layer(slide.get_collider_rid(contact)) & 1) == 0:
+				continue
+			# O muro alto tem de ser a mesma face da batida: uma caixa baixa com um muro logo
+			# atrás não conta, senão o desenho ficaria colado no ar, na frente do muro.
+			var contact_point := slide.get_position(contact)
+			var chest := _probe_wall(horizontal, 1.5)
+			if chest.is_empty() or absf(((chest.position as Vector3) - contact_point).dot(horizontal)) > WALL_FACE_TOLERANCE:
+				continue
+			if _pin_at_wall(horizontal, contact_point, stats.poster_duration):
+				return true
+	return false
+
+
+func _pin_at_wall(normal: Vector3, surface: Vector3, duration: float) -> bool:
+	# Congelado pode colar (Tele Push durante a Pausa): o relógio do cartaz espera o tempo voltar.
+	# Suspenso pelo Estalo Apontado, não: a subida continua mexendo na altura do corpo.
+	if wall_pinned or duration <= 0.0 or stats.wall_splat_speed <= 0.0 or _edit.suspended \
+			or _edit.gravity_scale < 0.0 or not _can_receive_hit() or not _plane.is_with_hero() \
+			or _plane.is_drawn():
+		return false
+	# Quem já está lançado também pode colar. O atordoamento comum recusa esse estado.
+	if state == State.LAUNCHED:
+		_set_state(State.HITSTUN, duration)
+	elif not stun(duration):
+		return false
+	_poster_left = duration
+	_poster_normal = normal
+	_poster_visual_rest = _visual.transform
+	velocity = Vector3.ZERO
+	_hiccup_left = 0.0
+	_hiccup_wait = 0.0
+	var thickness := 0.35 if _plane.on_plane else 0.06
+	var facing := Basis.looking_at(normal) * Basis.from_scale(_visual.global_basis.get_scale())
+	_visual.global_basis = PaperFlatten.flatten(normal, thickness) * facing
+	_visual.global_position = Vector3(surface.x, _visual.global_position.y, surface.z) + normal * POSTER_WALL_INSET
+	_visual.reset_physics_interpolation()
+	PaperFlatten.set_paper(_poster_model, true)
+	_flash_left = 0.08
+	_body.material_override = flash_material
+	_play_poster_sound("hit_heavy")
+	return true
+
+
+func _peel_from_wall(up_speed: float, outward_speed: float) -> void:
+	unpin_from_wall()
+	velocity = _poster_normal * outward_speed + Vector3.UP * up_speed
+	_set_state(State.LAUNCHED)
+
+
+func _peel_from_hit() -> void:
+	_peel_from_wall(stats.peel_launch.y, stats.peel_launch.z)
+	_play_poster_sound("whoosh")
+
+
+func _play_poster_sound(sound: StringName) -> void:
+	var hero := get_tree().get_first_node_in_group(&"player")
+	var sounds := hero.get_node_or_null(^"Sounds") as HeroSounds if hero else null
+	if sounds:
+		sounds.play(sound)
+
+
 ## Colado em cima de outro (Recortar e colar): dano e atordoamento, respeitando a
 ## invulnerabilidade e a armadura de quem tiver.
 func take_teleport_impact(damage: float, stun_time: float) -> void:
@@ -99,6 +225,10 @@ func _can_receive_hit() -> bool:
 # O herói saiu da camada deste capanga: ele perde o alvo (não enxerga outras dimensões).
 func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
 	_trip_wait = 0.0
+	# Um cartaz no Real que ficou para trás continua colado. Num plano 2D, não: a volta do
+	# herói reposiciona o corpo no plano novo e arrastaria o desenho para longe do muro.
+	if wall_pinned and _plane.on_plane:
+		unpin_from_wall()
 	if not _plane.is_with_hero() and state in [State.CHASE, State.WINDUP, State.ATTACK]:
 		_attacks.cancel()
 		_clear_windup()
@@ -106,6 +236,7 @@ func _on_hero_layer_changed(_new_layer: int, _previous_layer: int) -> void:
 
 
 func _on_layer_changed(_layer: int) -> void:
+	unpin_from_wall()
 	_hiccup_wait = 0.0
 	_hiccup_left = 0.0
 	_trip_wait = 0.0
@@ -132,6 +263,15 @@ func _physics_process(delta: float) -> void:
 		_flash_left = maxf(0.0, _flash_left - delta)
 		if _flash_left == 0.0:
 			_body.material_override = null
+	_splat_cooldown_left = maxf(0.0, _splat_cooldown_left - delta)
+	if wall_pinned:
+		if _edit.gravity_scale < 0.0:
+			unpin_from_wall()
+		elif _poster_left > delta:
+			_poster_left -= delta
+			return
+		else:
+			_peel_from_wall(0.0, 1.0)
 
 	if hiccup:
 		velocity.x = 0.0
@@ -149,11 +289,6 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 		velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
 		move_and_slide()
-		return
-	# Colado na parede pelo Recortar e colar: parado no ar até acabar o tempo.
-	if wall_pin_left > 0.0:
-		wall_pin_left = maxf(0.0, wall_pin_left - delta)
-		velocity = Vector3.ZERO
 		return
 	var offset := Vector3.ZERO
 	var engaged := false
@@ -197,6 +332,7 @@ func _physics_process(delta: float) -> void:
 		_set_state(State.LAUNCHED)
 	velocity = _edit.apply_gravity(velocity, stats.gravity, delta)
 	velocity = _plane.constrain_velocity(velocity)
+	var before_slide := velocity
 	move_and_slide()
 	_keep_personal_space()
 	_plane.correct_drift()
@@ -207,6 +343,9 @@ func _physics_process(delta: float) -> void:
 		health.damage(fall)
 		if state != State.DEAD:
 			_set_state(State.KNOCKDOWN, stats.getup_time)
+	# Depois do dano de queda: quem aterrissou da queda do Estalo cai, não vira cartaz.
+	if _try_wall_splat(before_slide):
+		return
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
 	if began_in_grounded_chase and state == State.CHASE and is_on_floor():
@@ -215,7 +354,7 @@ func _physics_process(delta: float) -> void:
 
 func _tick_hiccup(delta: float) -> bool:
 	var style: RealityStyle
-	if not immune_to_layer_effects and state != State.DEAD and not _edit.frozen and wall_pin_left <= 0.0 \
+	if not immune_to_layer_effects and state != State.DEAD and not _edit.frozen and not wall_pinned \
 			and Dimension.is_2d() and _plane.layer == Dimension.layer:
 		style = Dimension.layer_style(Dimension.layer)
 	# Só trava de pé, no chão e, num golpe, ainda no preparo: no ar ou atordoado a travada
@@ -243,7 +382,7 @@ func _tick_hiccup(delta: float) -> bool:
 
 
 func _tick_trip(delta: float) -> void:
-	if immune_to_layer_effects or not Dimension.is_2d() or _plane.layer != Dimension.layer:
+	if immune_to_layer_effects or wall_pinned or not Dimension.is_2d() or _plane.layer != Dimension.layer:
 		return
 	var style := Dimension.layer_style(Dimension.layer)
 	if not style or style.enemy_trip_interval == Vector2.ZERO or style.enemy_trip_length <= 0.0:
@@ -309,7 +448,7 @@ func _passes_through_hero() -> bool:
 func pop_from_exile() -> void:
 	if state == State.DEAD:
 		return
-	wall_pin_left = 0.0
+	unpin_from_wall()
 	velocity = Vector3.UP * 9.0
 	_set_state(State.LAUNCHED)
 
@@ -467,6 +606,9 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 func _on_edit_released(knockback: Vector3, hitstun: float) -> void:
 	if state == State.DEAD or knockback.is_zero_approx():
 		return
+	if wall_pinned:
+		_peel_from_hit()
+		return
 	velocity = _plane.constrain_velocity(knockback)
 	if velocity.y > stats.knockdown_threshold_y:
 		_set_state(State.LAUNCHED)
@@ -482,29 +624,31 @@ func _on_hit_received(hit: HitData) -> void:
 
 
 func _react_to_hit(hit: HitData) -> void:
-	wall_pin_left = 0.0
 	if _edit.frozen:
+		# Congelado (até colado na parede): o golpe fica guardado e o cartaz continua.
 		_edit.store_hit(hit)
-		_flash_left = 0.08
-		_body.material_override = flash_material
-		return
-	# A pancada interrompe a travada para aplicar o recuo e o atordoamento na hora,
-	# e a próxima travada é sorteada de novo.
-	_hiccup_left = 0.0
-	_hiccup_wait = 0.0
-	velocity = _plane.constrain_velocity(hit.knockback_world)
-	if state == State.KNOCKDOWN:
-		velocity.y = minf(0.0, velocity.y)
-		_state_left = maxf(_state_left, hit.hitstun)
-	elif velocity.y > stats.knockdown_threshold_y or state == State.LAUNCHED:
-		_set_state(State.LAUNCHED)
+	elif wall_pinned:
+		_peel_from_hit()
 	else:
-		_set_state(State.HITSTUN, hit.hitstun)
+		# A pancada interrompe a travada para aplicar o recuo e o atordoamento na hora,
+		# e a próxima travada é sorteada de novo.
+		_hiccup_left = 0.0
+		_hiccup_wait = 0.0
+		velocity = _plane.constrain_velocity(hit.knockback_world)
+		if state == State.KNOCKDOWN:
+			velocity.y = minf(0.0, velocity.y)
+			_state_left = maxf(_state_left, hit.hitstun)
+		elif velocity.y > stats.knockdown_threshold_y or state == State.LAUNCHED:
+			_set_state(State.LAUNCHED)
+		else:
+			_set_state(State.HITSTUN, hit.hitstun)
+	# Depois da troca de estado: sair do preparo limpa o material e apagaria o lampejo.
 	_flash_left = 0.08
 	_body.material_override = flash_material
 
 
 func _on_died() -> void:
+	unpin_from_wall()
 	_hiccup_left = 0.0
 	var was_launched := state == State.LAUNCHED
 	_set_state(State.DEAD)

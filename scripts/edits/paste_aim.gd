@@ -124,6 +124,7 @@ func paste_at(point: Vector3, normal: Vector3, hit_enemy: EnemyGrunt = null) -> 
 		var shape := hit_enemy.get_node(^"CollisionShape3D") as CollisionShape3D
 		center = hit_enemy.global_position + Vector3.UP * (shape.shape as CapsuleShape3D).height
 	var moved := false
+	var posters: Array[EnemyGrunt] = []
 	for i in _targets.size():
 		if not is_instance_valid(_targets[i]):
 			continue
@@ -145,26 +146,30 @@ func paste_at(point: Vector3, normal: Vector3, hit_enemy: EnemyGrunt = null) -> 
 			moved = true
 		_release_freeze(target)
 		TeleportSpace.move(target.body, spot)
-		_apply_impact(target, wall, hit_enemy != null)
+		if wall and target.body is EnemyGrunt:
+			posters.append(target.body as EnemyGrunt)
+		else:
+			_apply_impact(target, hit_enemy != null)
 	if moved:
 		player.dash_ended.emit()
 		if hit_enemy:
 			hit_enemy.take_teleport_impact(edit.impact_damage, edit.impact_stun)
 	cancel()
+	# Só depois do cancel(): o _restore() devolve o material_overlay da mira e apagaria o
+	# papel do cartaz. Quem não colou (sem parede atrás, armadura) só fica atordoado e cai.
+	for enemy in posters:
+		if is_instance_valid(enemy) and not enemy.pin_to_wall(normal, enemy.stats.poster_duration):
+			enemy.stun(edit.ground_stun)
 	if moved:
 		applied.emit()
 
 
-func _apply_impact(target: EditTarget, wall: bool, on_enemy: bool) -> void:
+func _apply_impact(target: EditTarget, on_enemy: bool) -> void:
 	var enemy := target.body as EnemyGrunt
 	if not enemy:
 		return
 	if on_enemy:
 		enemy.take_teleport_impact(edit.impact_damage, edit.impact_stun)
-	elif wall:
-		# Só fica preso se o atordoamento pegou (a armadura da chefe ignora os dois).
-		if enemy.stun(edit.wall_duration):
-			enemy.wall_pin_left = edit.wall_duration
 	else:
 		enemy.stun(edit.ground_stun)
 
@@ -193,6 +198,10 @@ func _restore() -> void:
 			var target := _targets[i]
 			_release_freeze(target)
 			target.body.set_physics_process(_physics_enabled[target])
+			# O overlay guardado no começo pode ser o papel de um cartaz que a colagem soltou
+			# (ou a falta dele): o estado atual do inimigo decide.
+			if target.body is EnemyGrunt:
+				(target.body as EnemyGrunt).refresh_poster_paper()
 	if is_instance_valid(_marker):
 		_marker.hide()
 	TimeControl.clear_slowmo()

@@ -41,6 +41,15 @@ func _box(center: Vector3, extent: Vector3) -> StaticBody3D:
 	return block
 
 
+func _has_paper(body: Node) -> bool:
+	var meshes := body.get_node("Visual/Model").find_children("*", "GeometryInstance3D", true, false)
+	for mesh: Node in meshes:
+		var overlay := (mesh as GeometryInstance3D).material_overlay as ShaderMaterial
+		if not overlay or overlay.shader.resource_path != "res://shaders/paper_hero.gdshader":
+			return false
+	return not meshes.is_empty()
+
+
 func _place(body: CharacterBody3D, spot: Vector3) -> void:
 	body.global_position = spot
 	body.velocity = Vector3.ZERO
@@ -156,11 +165,21 @@ func _check_paste() -> void:
 	if player.paste_aim != null:
 		player.paste_aim.paste_at(Vector3(6, 1, 0), Vector3.LEFT)
 	var pinned := first.global_position
+	_check(first.wall_pinned and _has_paper(first), "virou cartaz com o traço de papel depois da mira fechar")
 	await _wait(1.0)
 	_check(absf(pinned.y - 1.6) < 0.1 and first.global_position.distance_to(pinned) < 0.05, "colado na parede a 1,6 m por pelo menos 1 s")
 	await _wait(0.7)
-	_check(first.global_position.y < pinned.y - 0.1, "caiu ao terminar a cola na parede")
+	_check(first.wall_pinned and first.global_position.distance_to(pinned) < 0.05, "continua colado depois de 1,7 s")
+	var peel: RefCounted = load("res://scripts/combat/hit_data.gd").new()
+	peel.damage = 1.0
+	peel.hitstun = 0.2
+	peel.knockback_world = Vector3.RIGHT * 9.0
+	peel.layer = dimension.layer
+	var peeled: bool = first.get_node("Hurtbox").receive_hit(peel)
+	_check(peeled and not first.wall_pinned and first.state == first.State.LAUNCHED
+			and first.velocity.dot(Vector3.LEFT) > 0.0 and first.velocity.y > 0.0, "um golpe descolou o cartaz lançado para fora da parede")
 	first.set_physics_process(false)
+	first._set_state(first.State.IDLE)
 	wall.free()
 	_place(first, ORIGIN + FRONT * 3.0)
 	var top_hp: float = first.health.current

@@ -82,7 +82,7 @@ func suspend(height: float, rise_time: float, _hold: float, slam_speed: float, s
 	ceiling_y = INF
 	_slam_hitstun = 0.0
 	if body is EnemyGrunt:
-		(body as EnemyGrunt).wall_pin_left = 0.0
+		(body as EnemyGrunt).unpin_from_wall()
 	height = _room_above(height)
 	_suspension_rise = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	# Só a altura: Troca de Lugar e a projeção no plano 2D continuam valendo durante a subida.

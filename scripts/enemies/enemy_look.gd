@@ -91,9 +91,11 @@ func _process(delta: float) -> void:
 	if not _model:
 		return
 	_mirror_body()
+	# Travado (Glitch) ou colado na parede como cartaz: a pose congela.
+	var still := _enemy.hiccup_active or _enemy.wall_pinned
 	if _anim:
-		_anim.speed_scale = 0.0 if _enemy.hiccup_active else _animation_speed
-	if _enemy.hiccup_active:
+		_anim.speed_scale = 0.0 if still else _animation_speed
+	if still:
 		return
 	if delta <= 0.0 or (_edit and _edit.frozen):
 		return
@@ -177,7 +179,7 @@ func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hol
 	_held = hold
 	_impact_left = 0.0
 	_animation_speed = speed
-	_anim.speed_scale = 0.0 if _enemy.hiccup_active else speed
+	_anim.speed_scale = 0.0 if _enemy.hiccup_active or _enemy.wall_pinned else speed
 	if animation == _current and not restart and _anim.is_playing():
 		return
 	_current = animation

@@ -86,6 +86,7 @@ func _run() -> void:
 	await physics_frame
 	await _check_full_in_real()
 	await _check_start_in_2d()
+	await _check_target_freed()
 	await _check_death_aborts()
 	await _check_no_room()
 	_check(is_equal_approx(Engine.time_scale, 1.0), "escala de tempo final %.2f" % Engine.time_scale)
@@ -116,6 +117,23 @@ func _check_start_in_2d() -> void:
 	await _until_free(5.0)
 	_check(&"light_3" in strikes, "o chute do 2D aconteceu mesmo começando nele: %s" % [strikes])
 	_check(dimension.layer == 0, "voltou ao Real no fim")
+
+
+# O alvo some (morre e é apagado) no meio do combo: o combo segue sem erro de script.
+func _check_target_freed() -> void:
+	await _reset()
+	var victim: CharacterBody3D = load("res://scenes/enemies/enemy_grunt.tscn").instantiate()
+	current_scene.add_child(victim)
+	victim.set_physics_process(false)
+	_place(victim, ORIGIN + Vector3.FORWARD * 4.0)
+	_place(grunt, ORIGIN + Vector3.RIGHT * 30.0)
+	await physics_frame
+	_check(combos._start(victim), "combo começou no alvo que vai sumir")
+	await _wait(0.2)
+	victim.free()
+	var took := await _until_free(5.0)
+	_check(not combos.busy and took < 4.0, "alvo apagado no meio: o combo terminou em %.2f s" % took)
+	_check(dimension.layer == 0, "voltou ao Real depois do alvo sumir")
 
 
 func _check_death_aborts() -> void:
