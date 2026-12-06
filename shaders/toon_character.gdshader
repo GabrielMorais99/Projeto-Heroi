@@ -28,6 +28,9 @@ uniform float flatten : hint_range(0.0, 1.0) = 0.0;
 uniform float flatten_radius = 0.006;
 uniform int tones : hint_range(2, 6) = 3;
 uniform float saturation = 1.0;
+// Piso de brilho (alfa) para roupa escura não sumir em dimensão de fundo escuro;
+// `lift_color` é a cor que preenche o que é preto. Vem do RealityStyle.
+uniform vec4 lift_color : source_color = vec4(0.0);
 uniform int bands : hint_range(2, 4) = 3;
 uniform vec4 shadow_tint : source_color = vec4(0.50, 0.55, 0.64, 1.0);
 uniform bool unlit = false;
@@ -60,6 +63,13 @@ void fragment() {
 	vec3 base = mix(cloth, color * albedo.rgb, skin);
 	if (UV.x > mask_rect.x && UV.x < mask_rect.z && UV.y > mask_rect.y && UV.y < mask_rect.w) {
 		base = mask_color.rgb * mix(0.8, 1.0, luma);
+	}
+	if (lift_color.a > 0.0) {
+		// Sobe o brilho até o piso mantendo a cor da peça; o que é preto de verdade
+		// (sem cor para ampliar) é preenchido com `lift_color`.
+		const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+		vec3 lifted = base * clamp(lift_color.a / max(dot(base, LUMA), 0.02), 1.0, 4.0);
+		base = lifted + lift_color.rgb * max(lift_color.a - dot(lifted, LUMA), 0.0);
 	}
 	ALBEDO = base;
 	SPECULAR = 0.0;

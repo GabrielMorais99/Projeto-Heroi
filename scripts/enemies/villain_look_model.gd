@@ -39,6 +39,7 @@ var _player: AnimationPlayer
 var _painted: Array[MeshInstance3D] = []
 var _twist: HeroBoneOffset
 var _outlines: Array[ShaderMaterial] = []
+var _surfaces: Array[ShaderMaterial] = []
 var _outline_style: RealityStyle
 var _outline_styled: bool = false
 
@@ -93,7 +94,8 @@ func _notification(what: int) -> void:
 				instance.set_surface_override_material(surface, null)
 
 
-# Cada dimensão pode pedir um contorno claro e mais largo (dado do RealityStyle).
+# Cada dimensão pode pedir um contorno claro e mais largo, e clarear a roupa escura
+# (dados do RealityStyle).
 func _style_outline(style: RealityStyle) -> void:
 	_outline_style = style
 	_outline_styled = true
@@ -103,6 +105,9 @@ func _style_outline(style: RealityStyle) -> void:
 	for outline: ShaderMaterial in _outlines:
 		outline.set_shader_parameter(&"outline_color", color)
 		outline.set_shader_parameter(&"outline_width", width)
+	var lift := style.character_lift if style else Color(0.0, 0.0, 0.0, 0.0)
+	for surface: ShaderMaterial in _surfaces:
+		surface.set_shader_parameter(&"lift_color", lift)
 
 
 func _style_for(material_name: String) -> CharacterSurfaceStyle:
@@ -133,6 +138,7 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 			shown += 1
 		var material := ShaderMaterial.new()
 		material.shader = CHARACTER_SHADER
+		_surfaces.append(material)
 		material.set_shader_parameter(&"albedo_texture", _source_texture(source))
 		material.set_shader_parameter(&"flatten", style.flatten if style and style.flatten >= 0.0 else flatten)
 		material.set_shader_parameter(&"flatten_radius", flatten_radius)
