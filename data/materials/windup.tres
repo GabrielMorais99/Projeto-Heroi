@@ -8,3 +8,4 @@ next_pass = ExtResource("outline")
 shader = ExtResource("toon")
 shader_parameter/albedo = Color(1, 0.42, 0.025, 1)
 shader_parameter/unlit = true
+shader_parameter/combat_signal = true

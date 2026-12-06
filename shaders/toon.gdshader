@@ -13,6 +13,9 @@ uniform bool unlit = false;
 // Cenário: no estilo Silhueta vira "papel" claro, para os personagens (pretos)
 // continuarem legíveis por cima dele.
 uniform bool scenery = false;
+// Sinal de combate (aviso de golpe, piscar de dano): aparece em cor na Silhueta
+// mesmo em quem não tem `highlight`, para a luta continuar legível.
+uniform bool combat_signal = false;
 uniform float glow_energy = 2.2;
 // Pintura de chão (virada para cima e perto do solo) fica sem halo; o topo de
 // letreiros e frisos no alto continua brilhando.
@@ -27,7 +30,7 @@ void fragment() {
 		float gray = dot(albedo.rgb, vec3(0.2126, 0.7152, 0.0722));
 		vec3 accent = clamp(mix(vec3(gray), albedo.rgb, 1.35), 0.0, 1.0);
 		vec3 base = scenery ? paper_color.rgb * mix(0.82, 1.0, gray) : vec3(0.0);
-		EMISSION = mix(base, accent, step(0.5, highlight));
+		EMISSION = mix(base, accent, max(step(0.5, highlight), float(combat_signal)));
 		ALBEDO = vec3(0.0);
 	} else if (unlit) {
 		float energy = 1.0;
