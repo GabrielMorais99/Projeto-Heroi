@@ -9,11 +9,18 @@ id = &"manga"
 display_name = "Mangá"
 shader = ExtResource("2")
 parameters = Dictionary[StringName, Variant]({
-&"shadow_limit": 0.25,
-&"paper_limit": 0.60,
+&"shadow_limit": 0.12,
+&"dots_limit": 0.30,
+&"paper_limit": 0.55,
 &"hatch_spacing": 8.0,
+&"dot_spacing": 6.0,
+&"dot_size": 0.36,
 &"edge_width": 2.0,
-&"edge_threshold": 0.19
+&"edge_threshold": 0.19,
+&"adapt_key": 0.45,
+&"adapt_min_gain": 0.8,
+&"adapt_max_gain": 6.0,
+&"adapt_lod": 8.0
 })
 tint_flash = Color(1, 1, 1, 1)
 page_paper = Color(0.97, 0.96, 0.92, 1)
