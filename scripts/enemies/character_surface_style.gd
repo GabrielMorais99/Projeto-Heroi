@@ -2,7 +2,7 @@ class_name CharacterSurfaceStyle
 extends Resource
 
 # Como pintar uma superfície do corpo de um vilão (tarefas 015 e 017). Vale para as
-# superfícies cujo "malha/material" contém `match` ("Hoodie", "Ch08_hair",
+# superfícies cujo "malha/material" contém `match` ("Tops", "_HAIR",
 # "Head_Geo"...). Vira parâmetros do shaders/toon_character.gdshader.
 
 @export var match: String = ""

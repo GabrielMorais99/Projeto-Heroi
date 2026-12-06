@@ -1,0 +1,27 @@
+anime_rapaz.scn, anime_moca.scn, anime_alto.scn, anime_gotica.scn
+==================================================================
+Quatro personagens de anime feitos no VRoid Studio e publicados em dominio publico (CC0),
+baixados em 2026-12-06 de https://opengameart.org/content/vroid-studio-cc0-models
+(a pagina lista os modelos como CC0; sem conta, sem aceitar termos):
+
+  anime_rapaz.scn   "Base_Male.vrm"                -> Vaia (capanga)
+  anime_moca.scn    "Base_Female.vrm"              -> Paparazzo (Intruso)
+  anime_alto.scn    "Sakurada Fumiriya.vrm"        -> Puxador (fim da onda da praca)
+  anime_gotica.scn  "AvatarSample_D_Darkness.vrm"  -> A Montadora (chefe)
+
+Conversao (fora do repositorio, em D:\Projetos\Protagonista-Teste):
+  1. Os .vrm ficam em vroid_cc0/ e sao importados pelo godot-vrm, que ja entrega o esqueleto
+     "GeneralSkeleton" com os nomes padrao do Godot (Hips, Spine, LeftUpperArm...), os mesmos
+     do protagonista; por isso as bibliotecas de animacao dele servem sem conversao.
+  2. export_vroid_bodies.gd grava cada cena so com esqueleto, malhas, a expressao "angry" do
+     VRM fixada no rosto e as texturas de cor reduzidas a 1024 px (WebP embutido). Molas de
+     cabelo e saia, colisores e as animacoes de expressao ficaram de fora.
+No jogo, tools/build_enemy_villains.gd instancia essas cenas, repinta roupa e cabelo por shader
+e prende os aderecos de cada vilao.
+
+Licenca: CC0 1.0 (dominio publico), sem exigencia de credito. O credito acima fica por
+cortesia e para rastrear a origem. Sao modelos de exemplo, usados por muita gente: servem de
+vilao de anime para o prototipo, nao de identidade visual final.
+
+Substituem os personagens do Mixamo da tarefa 017 (adam, james, louise, boss), que sairam do
+repositorio na tarefa 040.

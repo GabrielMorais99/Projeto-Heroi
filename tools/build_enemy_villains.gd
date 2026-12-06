@@ -6,8 +6,8 @@ extends SceneTree
 # Cada cena é uma raiz VillainLookModel com um corpo humano instanciado dentro
 # (assets/models/enemies/*.scn, um personagem por vilão), a lista de estilos que
 # o repinta e os adereços presos aos ossos por BoneAttachment3D externo. Os
-# corpos precisam do esqueleto humanoide padrão do Godot; a origem deles está em
-# assets/models/enemies/ORIGEM_PERSONAGENS_MIXAMO.txt.
+# corpos são personagens de anime CC0 (tarefa 039) com o esqueleto humanoide
+# padrão do Godot; a origem deles está em assets/models/enemies/ORIGEM_PERSONAGENS_ANIME.txt.
 # Uso: godot_console --headless --path . -s tools/build_enemy_villains.gd
 
 const BODIES_DIR: String = "res://assets/models/enemies"
@@ -92,10 +92,9 @@ func _new_look(look_name: String, body_file: String, height_scale: float, styles
 	root.set(&"styles", typed)
 	root.set(&"expression", &"")
 	root.set(&"outline_width", 0.014)
-	# Traço de desenho: a textura realista vira cor chapada com sombra em degraus.
-	root.set(&"flatten", 1.0)
-	root.set(&"tones", 3)
-	root.set(&"saturation", 1.15)
+	# A textura de anime já é cor chapada: só a luz da cena cai em dois degraus.
+	root.set(&"flatten", 0.0)
+	root.set(&"saturation", 1.1)
 	root.set(&"light_bands", 2)
 	root.set(&"idle_animation", &"p/Idle")
 	root.set(&"walk_animation", &"p/Walk")
@@ -105,6 +104,19 @@ func _new_look(look_name: String, body_file: String, height_scale: float, styles
 	root.set(&"down_animation", &"p/Death01")
 	root.set(&"run_reference_speed", 3.6)
 	return root
+
+
+# Peças do rosto de anime (olhos, sobrancelha, cílios, boca) são folhas finas sobre a
+# pele: sem contorno. `skin` pinta pele do rosto e do corpo.
+func _face_styles(skin: Dictionary = {}) -> Array[Resource]:
+	var face := skin.duplicate()
+	face[&"unlit"] = true
+	return [
+		_style("_EYE", {&"outline": false, &"alpha_cut": 0.4, &"unlit": true}),
+		_style("_FACE", {&"outline": false, &"alpha_cut": 0.4, &"unlit": true}),
+		_style("Face/", face),
+		_style("_SKIN", skin),
+	]
 
 
 func _attacks(root: Node3D, table: Dictionary[StringName, StringName], default_attack: StringName,
@@ -201,13 +213,14 @@ func _save(root: Node3D, file: String) -> void:
 func _build_vaia() -> Node3D:
 	var yellow := Color(0.98, 0.76, 0.10)
 	var styles: Array[Resource] = [
-		_style("Hoodie", {&"color": Color(0.62, 0.08, 0.1), &"recolor": 1.0, &"gain": 1.6}),
-		_style("Pants", {&"color": Color(0.16, 0.14, 0.2), &"recolor": 1.0, &"gain": 1.6}),
-		_style("Sneakers", {&"color": yellow, &"recolor": 1.0, &"gain": 2.2}),
-		_style("Ch08_hair", {&"outline": false, &"alpha_cut": 0.4}),
-		_style("Ch08_Body", {&"toned": true}),
+		_style("Tops", {&"color": Color(0.62, 0.08, 0.1), &"recolor": 1.0, &"gain": 1.5}),
+		_style("Tie", {&"color": yellow, &"recolor": 1.0, &"gain": 2.0}),
+		_style("Bottoms", {&"color": Color(0.16, 0.14, 0.2), &"recolor": 1.0, &"gain": 1.6}),
+		_style("Shoes", {&"color": yellow, &"recolor": 1.0, &"gain": 2.2}),
+		_style("_HAIR", {&"color": Color(0.2, 0.13, 0.12), &"recolor": 1.0, &"gain": 1.8}),
 	]
-	var root := _new_look("Vaia", "adam.scn", 0.93, styles)
+	styles.append_array(_face_styles({&"toned": true}))
+	var root := _new_look("Vaia", "anime_rapaz.scn", 0.97, styles)
 	root.set(&"skin_tones", [Color.WHITE, Color(0.86, 0.76, 0.7), Color(0.66, 0.54, 0.47)] as Array[Color])
 	root.set(&"height_jitter", 0.04)
 	_attacks(root, {
@@ -236,11 +249,14 @@ func _build_vaia() -> Node3D:
 func _build_puxador() -> Node3D:
 	var gold := Color(1.0, 0.72, 0.12)
 	var styles: Array[Resource] = [
-		_style("Cigar", {&"hidden": true}),
-		_style("Eye_Geo", {&"outline": false}),
-		_style("Teeth", {&"outline": false}),
+		_style("Tops", {&"color": Color(0.5, 0.05, 0.08), &"recolor": 1.0, &"gain": 1.5}),
+		_style("Accessory", {&"color": gold, &"recolor": 1.0, &"gain": 2.0}),
+		_style("Bottoms", {&"color": Color(0.1, 0.09, 0.13), &"recolor": 1.0, &"gain": 1.6}),
+		_style("Shoes", {&"color": gold, &"recolor": 1.0, &"gain": 2.0}),
+		_style("_HAIR", {&"color": Color(0.95, 0.75, 0.2), &"recolor": 1.0, &"gain": 1.6}),
 	]
-	var root := _new_look("Puxador", "boss.scn", 1.12, styles)
+	styles.append_array(_face_styles())
+	var root := _new_look("Puxador", "anime_alto.scn", 1.08, styles)
 	_attacks(root, {
 		&"grunt_attack": &"p/Punch_Cross", &"vaia_jab": &"p/Punch_Jab", &"vaia_cross": &"p/Punch_Cross",
 		&"vaia_hook": &"m/side_kick", &"puxador_kick": &"m/low_kick", &"vaia_rush": &"m/front_kick",
@@ -260,9 +276,14 @@ func _build_puxador() -> Node3D:
 func _build_paparazzo() -> Node3D:
 	var magenta := Color(0.95, 0.20, 0.85)
 	var styles: Array[Resource] = [
-		_style("eyelashes", {&"outline": false, &"alpha_cut": 0.4}),
+		_style("Tops", {&"color": Color(0.16, 0.15, 0.2), &"recolor": 1.0, &"gain": 1.2}),
+		_style("Tie", {&"color": magenta, &"recolor": 1.0, &"gain": 2.0}),
+		_style("Bottoms", {&"color": Color(0.1, 0.1, 0.13), &"recolor": 1.0, &"gain": 1.6}),
+		_style("Shoes", {&"color": Color(0.08, 0.08, 0.1), &"recolor": 1.0, &"gain": 2.0}),
+		_style("_HAIR", {&"color": Color(0.55, 0.14, 0.5), &"recolor": 1.0, &"gain": 1.8}),
 	]
-	var root := _new_look("Paparazzo", "james.scn", 1.02, styles)
+	styles.append_array(_face_styles())
+	var root := _new_look("Paparazzo", "anime_moca.scn", 1.1, styles)
 	_attacks(root, {
 		&"intruder_attack": &"p/Sword_Regular_B", &"paparazzo_flash_1": &"p/Sword_Regular_A",
 		&"paparazzo_flash_2": &"p/Sword_Regular_B", &"paparazzo_flash_3": &"p/Sword_Attack",
@@ -288,20 +309,17 @@ func _build_paparazzo() -> Node3D:
 	return root
 
 
-# --- A Montadora: chefe de terno branco, cabelo branco e lâminas de tesoura -----------------
+# --- A Montadora: chefe de vestido preto, cabelo branco e lâminas de tesoura -----------------
 
 func _build_montadora() -> Node3D:
 	var cyan := Color(0.02, 0.95, 0.96)
 	var white := Color(0.95, 0.96, 1.0)
 	var styles: Array[Resource] = [
-		_style("Suit", {&"color": white, &"recolor": 1.0, &"gain": 9.0}),
-		_style("Pants", {&"color": Color(0.1, 0.1, 0.13), &"recolor": 1.0, &"gain": 3.0}),
-		_style("Shirt", {&"color": cyan, &"recolor": 1.0, &"gain": 1.4}),
-		_style("Heels", {&"color": Color(0.06, 0.06, 0.08), &"recolor": 1.0, &"gain": 2.0}),
-		_style("Ch07_Hair", {&"color": white, &"recolor": 1.0, &"gain": 40.0, &"outline": false, &"alpha_cut": 0.4}),
-		_style("Eyelashes", {&"outline": false, &"alpha_cut": 0.4}),
+		# O vestido preto de babados fica como veio: o branco está no cabelo e nas lâminas.
+		_style("Tops", {&"gain": 1.0}),
 	]
-	var root := _new_look("Montadora", "louise.scn", 1.38, styles)
+	styles.append_array(_face_styles())
+	var root := _new_look("Montadora", "anime_gotica.scn", 1.3, styles)
 	root.set(&"walk_animation", &"p/Walk_Formal")
 	_attacks(root, {
 		&"corte_1": &"p/Sword_Regular_A", &"corte_2": &"p/Sword_Regular_B", &"corte_3": &"p/Sword_Attack",

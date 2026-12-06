@@ -4,63 +4,47 @@
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/protagonista_anims.res" id="2_1moss"]
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/hero_mixamo.res" id="3_oxm5s"]
 [ext_resource type="Script" path="res://scripts/enemies/character_surface_style.gd" id="4_aswlb"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/louise.scn" id="5_ojjrh"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/anime_gotica.scn" id="5_ojjrh"]
 [ext_resource type="Material" path="res://data/materials/enemies/montadora_white.tres" id="6_vvtmc"]
 [ext_resource type="Material" path="res://data/materials/enemies/montadora_cyan.tres" id="7_pm6qd"]
 [ext_resource type="Material" path="res://data/materials/enemies/montadora_film.tres" id="8_afpda"]
 
 [sub_resource type="Resource" id="Resource_6kcyo"]
 script = ExtResource("4_aswlb")
-match = "Suit"
-color = Color(0.95, 0.96, 1, 1)
-recolor = 1.0
-gain = 9.0
+match = "Tops"
 
 [sub_resource type="Resource" id="Resource_ih1e7"]
 script = ExtResource("4_aswlb")
-match = "Pants"
-color = Color(0.1, 0.1, 0.13, 1)
-recolor = 1.0
-gain = 3.0
+match = "_EYE"
+alpha_cut = 0.4
+outline = false
+unlit = true
 
 [sub_resource type="Resource" id="Resource_ghfkp"]
 script = ExtResource("4_aswlb")
-match = "Shirt"
-color = Color(0.02, 0.95, 0.96, 1)
-recolor = 1.0
-gain = 1.4
+match = "_FACE"
+alpha_cut = 0.4
+outline = false
+unlit = true
 
 [sub_resource type="Resource" id="Resource_eiyv4"]
 script = ExtResource("4_aswlb")
-match = "Heels"
-color = Color(0.06, 0.06, 0.08, 1)
-recolor = 1.0
-gain = 2.0
+match = "Face/"
+unlit = true
 
 [sub_resource type="Resource" id="Resource_4x4y6"]
 script = ExtResource("4_aswlb")
-match = "Ch07_Hair"
-color = Color(0.95, 0.96, 1, 1)
-recolor = 1.0
-gain = 40.0
-alpha_cut = 0.4
-outline = false
+match = "_SKIN"
 
-[sub_resource type="Resource" id="Resource_8l6ne"]
-script = ExtResource("4_aswlb")
-match = "Eyelashes"
-alpha_cut = 0.4
-outline = false
-
-[sub_resource type="PrismMesh" id="PrismMesh_lkfa5"]
+[sub_resource type="PrismMesh" id="PrismMesh_8l6ne"]
 material = ExtResource("6_vvtmc")
 size = Vector3(0.07, 0.5, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_7h8vg"]
+[sub_resource type="BoxMesh" id="BoxMesh_lkfa5"]
 material = ExtResource("7_pm6qd")
 size = Vector3(0.008, 0.44, 0.006)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_854vq"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_7h8vg"]
 material = ExtResource("8_afpda")
 top_radius = 0.03
 bottom_radius = 0.03
@@ -68,15 +52,15 @@ height = 0.02
 radial_segments = 20
 rings = 1
 
-[sub_resource type="PrismMesh" id="PrismMesh_rjukq"]
+[sub_resource type="PrismMesh" id="PrismMesh_854vq"]
 material = ExtResource("6_vvtmc")
 size = Vector3(0.07, 0.5, 0.016)
 
-[sub_resource type="BoxMesh" id="BoxMesh_gi3yt"]
+[sub_resource type="BoxMesh" id="BoxMesh_rjukq"]
 material = ExtResource("7_pm6qd")
 size = Vector3(0.008, 0.44, 0.006)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_b8vl8"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_gi3yt"]
 material = ExtResource("8_afpda")
 top_radius = 0.03
 bottom_radius = 0.03
@@ -84,17 +68,16 @@ height = 0.02
 radial_segments = 20
 rings = 1
 
-[node name="Montadora" type="Node3D" unique_id=2055785993]
+[node name="Montadora" type="Node3D" unique_id=1269024823]
 script = ExtResource("1_i2wp2")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_oxm5s"),
 &"p": ExtResource("2_1moss")
 })
-styles = Array[ExtResource("4_aswlb")]([SubResource("Resource_6kcyo"), SubResource("Resource_ih1e7"), SubResource("Resource_ghfkp"), SubResource("Resource_eiyv4"), SubResource("Resource_4x4y6"), SubResource("Resource_8l6ne")])
+styles = Array[ExtResource("4_aswlb")]([SubResource("Resource_6kcyo"), SubResource("Resource_ih1e7"), SubResource("Resource_ghfkp"), SubResource("Resource_eiyv4"), SubResource("Resource_4x4y6")])
 expression = &""
 outline_width = 0.014
-flatten = 1.0
-saturation = 1.15
+saturation = 1.1
 light_bands = 2
 attack_animations = Dictionary[StringName, StringName]({
 &"corte_1": &"p/Sword_Regular_A",
@@ -119,47 +102,47 @@ launched_animation = &"p/Hit_Knockback"
 down_animation = &"p/Death01"
 run_reference_speed = 3.6
 
-[node name="Body" parent="." unique_id=1458426688 instance=ExtResource("5_ojjrh")]
-transform = Transform3D(-1.38, 0, -1.2064343e-07, 0, 1.38, 0, 1.2064343e-07, 0, -1.38, 0, 0, 0)
+[node name="Body" parent="." unique_id=365612974 instance=ExtResource("5_ojjrh")]
+transform = Transform3D(-1.3, 0, -1.13649605e-07, 0, 1.3, 0, 1.13649605e-07, 0, -1.3, 0, 0, 0)
 
-[node name="BladeR" type="BoneAttachment3D" parent="." unique_id=1629936773]
+[node name="BladeR" type="BoneAttachment3D" parent="." unique_id=1002963916]
 bone_name = "RightHand"
-bone_idx = 34
+bone_idx = 98
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="BladeR" unique_id=1748549115]
+[node name="Holder" type="Node3D" parent="BladeR" unique_id=798588278]
 transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Blade" type="MeshInstance3D" parent="BladeR/Holder" unique_id=450528098]
+[node name="Blade" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1439556495]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.3, 0)
-mesh = SubResource("PrismMesh_lkfa5")
+mesh = SubResource("PrismMesh_8l6ne")
 
-[node name="Edge" type="MeshInstance3D" parent="BladeR/Holder" unique_id=86401718]
+[node name="Edge" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1609017646]
 transform = Transform3D(1, 0, 0, 0, 0.997551, 0.06994285, 0, -0.06994285, 0.997551, -0.07, 0.28, 0.022)
-mesh = SubResource("BoxMesh_7h8vg")
+mesh = SubResource("BoxMesh_lkfa5")
 
-[node name="Ring" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1417179025]
+[node name="Ring" type="MeshInstance3D" parent="BladeR/Holder" unique_id=1275523088]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, -0.07, 0.02, 0)
-mesh = SubResource("CylinderMesh_854vq")
+mesh = SubResource("CylinderMesh_7h8vg")
 
-[node name="BladeL" type="BoneAttachment3D" parent="." unique_id=733500700]
+[node name="BladeL" type="BoneAttachment3D" parent="." unique_id=56573798]
 bone_name = "LeftHand"
-bone_idx = 10
+bone_idx = 70
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="BladeL" unique_id=875142880]
+[node name="Holder" type="Node3D" parent="BladeL" unique_id=1723186624]
 transform = Transform3D(0, 0, -1, 1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Blade" type="MeshInstance3D" parent="BladeL/Holder" unique_id=1979298696]
+[node name="Blade" type="MeshInstance3D" parent="BladeL/Holder" unique_id=367586634]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.07, 0.3, 0)
-mesh = SubResource("PrismMesh_rjukq")
+mesh = SubResource("PrismMesh_854vq")
 
-[node name="Edge" type="MeshInstance3D" parent="BladeL/Holder" unique_id=191909298]
+[node name="Edge" type="MeshInstance3D" parent="BladeL/Holder" unique_id=324077491]
 transform = Transform3D(1, 0, 0, 0, 0.997551, 0.06994285, 0, -0.06994285, 0.997551, 0.07, 0.28, 0.022)
-mesh = SubResource("BoxMesh_gi3yt")
+mesh = SubResource("BoxMesh_rjukq")
 
-[node name="Ring" type="MeshInstance3D" parent="BladeL/Holder" unique_id=347934024]
+[node name="Ring" type="MeshInstance3D" parent="BladeL/Holder" unique_id=218646111]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0.07, 0.02, 0)
-mesh = SubResource("CylinderMesh_b8vl8")
+mesh = SubResource("CylinderMesh_gi3yt")

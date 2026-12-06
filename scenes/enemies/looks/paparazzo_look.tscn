@@ -4,7 +4,7 @@
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/protagonista_anims.res" id="2_b4e6n"]
 [ext_resource type="AnimationLibrary" path="res://assets/models/protagonista/hero_mixamo.res" id="3_3cqj6"]
 [ext_resource type="Script" path="res://scripts/enemies/character_surface_style.gd" id="4_xiodn"]
-[ext_resource type="PackedScene" path="res://assets/models/enemies/james.scn" id="5_f33xq"]
+[ext_resource type="PackedScene" path="res://assets/models/enemies/anime_moca.scn" id="5_f33xq"]
 [ext_resource type="Material" path="res://data/materials/enemies/paparazzo_black.tres" id="6_1ivw3"]
 [ext_resource type="Material" path="res://data/materials/enemies/paparazzo_lens.tres" id="7_hyc14"]
 [ext_resource type="Material" path="res://data/materials/enemies/paparazzo_flash.tres" id="8_wty8d"]
@@ -12,15 +12,67 @@
 
 [sub_resource type="Resource" id="Resource_rjmrx"]
 script = ExtResource("4_xiodn")
-match = "eyelashes"
+match = "Tops"
+color = Color(0.16, 0.15, 0.2, 1)
+recolor = 1.0
+gain = 1.2
+
+[sub_resource type="Resource" id="Resource_fnvay"]
+script = ExtResource("4_xiodn")
+match = "Tie"
+color = Color(0.95, 0.2, 0.85, 1)
+recolor = 1.0
+gain = 2.0
+
+[sub_resource type="Resource" id="Resource_j305r"]
+script = ExtResource("4_xiodn")
+match = "Bottoms"
+color = Color(0.1, 0.1, 0.13, 1)
+recolor = 1.0
+gain = 1.6
+
+[sub_resource type="Resource" id="Resource_bcv7o"]
+script = ExtResource("4_xiodn")
+match = "Shoes"
+color = Color(0.08, 0.08, 0.1, 1)
+recolor = 1.0
+gain = 2.0
+
+[sub_resource type="Resource" id="Resource_2kw1q"]
+script = ExtResource("4_xiodn")
+match = "_HAIR"
+color = Color(0.55, 0.14, 0.5, 1)
+recolor = 1.0
+gain = 1.8
+
+[sub_resource type="Resource" id="Resource_rau7k"]
+script = ExtResource("4_xiodn")
+match = "_EYE"
 alpha_cut = 0.4
 outline = false
+unlit = true
 
-[sub_resource type="BoxMesh" id="BoxMesh_fnvay"]
+[sub_resource type="Resource" id="Resource_sx1a6"]
+script = ExtResource("4_xiodn")
+match = "_FACE"
+alpha_cut = 0.4
+outline = false
+unlit = true
+
+[sub_resource type="Resource" id="Resource_nbbw1"]
+script = ExtResource("4_xiodn")
+match = "Face/"
+unlit = true
+
+[sub_resource type="Resource" id="Resource_gs6xx"]
+script = ExtResource("4_xiodn")
+match = "_SKIN"
+
+[sub_resource type="BoxMesh" id="BoxMesh_fi1mu"]
 material = ExtResource("6_1ivw3")
 size = Vector3(0.13, 0.085, 0.06)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_j305r"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_0p0fx"]
 material = ExtResource("6_1ivw3")
 top_radius = 0.036
 bottom_radius = 0.04
@@ -28,7 +80,7 @@ height = 0.06
 radial_segments = 20
 rings = 1
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_bcv7o"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_r2kwl"]
 material = ExtResource("7_hyc14")
 top_radius = 0.028
 bottom_radius = 0.028
@@ -36,19 +88,19 @@ height = 0.006
 radial_segments = 20
 rings = 1
 
-[sub_resource type="BoxMesh" id="BoxMesh_2kw1q"]
+[sub_resource type="BoxMesh" id="BoxMesh_5h0rh"]
 material = ExtResource("8_wty8d")
 size = Vector3(0.05, 0.035, 0.04)
 
-[sub_resource type="BoxMesh" id="BoxMesh_rau7k"]
+[sub_resource type="BoxMesh" id="BoxMesh_lbk0y"]
 material = ExtResource("9_pvkwv")
 size = Vector3(0.016, 0.24, 0.008)
 
-[sub_resource type="BoxMesh" id="BoxMesh_sx1a6"]
+[sub_resource type="BoxMesh" id="BoxMesh_n8dax"]
 material = ExtResource("9_pvkwv")
 size = Vector3(0.016, 0.24, 0.008)
 
-[sub_resource type="CylinderMesh" id="CylinderMesh_nbbw1"]
+[sub_resource type="CylinderMesh" id="CylinderMesh_y138b"]
 material = ExtResource("6_1ivw3")
 top_radius = 0.012
 bottom_radius = 0.015
@@ -56,21 +108,20 @@ height = 1.0
 radial_segments = 20
 rings = 1
 
-[sub_resource type="BoxMesh" id="BoxMesh_gs6xx"]
+[sub_resource type="BoxMesh" id="BoxMesh_h6e0q"]
 material = ExtResource("8_wty8d")
 size = Vector3(0.08, 0.1, 0.08)
 
-[node name="Paparazzo" type="Node3D" unique_id=53940659]
+[node name="Paparazzo" type="Node3D" unique_id=1398215461]
 script = ExtResource("1_bcpf6")
 libraries = Dictionary[StringName, AnimationLibrary]({
 &"m": ExtResource("3_3cqj6"),
 &"p": ExtResource("2_b4e6n")
 })
-styles = Array[ExtResource("4_xiodn")]([SubResource("Resource_rjmrx")])
+styles = Array[ExtResource("4_xiodn")]([SubResource("Resource_rjmrx"), SubResource("Resource_fnvay"), SubResource("Resource_j305r"), SubResource("Resource_bcv7o"), SubResource("Resource_2kw1q"), SubResource("Resource_rau7k"), SubResource("Resource_sx1a6"), SubResource("Resource_nbbw1"), SubResource("Resource_gs6xx")])
 expression = &""
 outline_width = 0.014
-flatten = 1.0
-saturation = 1.15
+saturation = 1.1
 light_bands = 2
 attack_animations = Dictionary[StringName, StringName]({
 &"intruder_attack": &"p/Sword_Regular_B",
@@ -94,54 +145,54 @@ launched_animation = &"p/Hit_Knockback"
 down_animation = &"p/Death01"
 run_reference_speed = 3.6
 
-[node name="Body" parent="." unique_id=1140577329 instance=ExtResource("5_f33xq")]
-transform = Transform3D(-1.02, 0, -8.917123e-08, 0, 1.02, 0, 8.917123e-08, 0, -1.02, 0, 0, 0)
+[node name="Body" parent="." unique_id=1699878104 instance=ExtResource("5_f33xq")]
+transform = Transform3D(-1.1, 0, -9.616505e-08, 0, 1.1, 0, 9.616505e-08, 0, -1.1, 0, 0, 0)
 
-[node name="Camera" type="BoneAttachment3D" parent="." unique_id=1096309795]
+[node name="Camera" type="BoneAttachment3D" parent="." unique_id=1536686084]
 bone_name = "UpperChest"
-bone_idx = 3
+bone_idx = 4
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="Camera" unique_id=1104252845]
+[node name="Holder" type="Node3D" parent="Camera" unique_id=1145510827]
 
-[node name="Body" type="MeshInstance3D" parent="Camera/Holder" unique_id=1735712615]
+[node name="Body" type="MeshInstance3D" parent="Camera/Holder" unique_id=726280513]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0.16)
-mesh = SubResource("BoxMesh_fnvay")
+mesh = SubResource("BoxMesh_fi1mu")
 
-[node name="LensBarrel" type="MeshInstance3D" parent="Camera/Holder" unique_id=631244979]
+[node name="LensBarrel" type="MeshInstance3D" parent="Camera/Holder" unique_id=1531980669]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.06, 0.215)
-mesh = SubResource("CylinderMesh_j305r")
+mesh = SubResource("CylinderMesh_0p0fx")
 
-[node name="LensGlass" type="MeshInstance3D" parent="Camera/Holder" unique_id=316957548]
+[node name="LensGlass" type="MeshInstance3D" parent="Camera/Holder" unique_id=1774441550]
 transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -0.06, 0.247)
-mesh = SubResource("CylinderMesh_bcv7o")
+mesh = SubResource("CylinderMesh_r2kwl")
 
-[node name="Flash" type="MeshInstance3D" parent="Camera/Holder" unique_id=1270074964]
+[node name="Flash" type="MeshInstance3D" parent="Camera/Holder" unique_id=1644746120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035, 0, 0.155)
-mesh = SubResource("BoxMesh_2kw1q")
+mesh = SubResource("BoxMesh_5h0rh")
 
-[node name="Strap" type="MeshInstance3D" parent="Camera/Holder" unique_id=446076067]
+[node name="Strap" type="MeshInstance3D" parent="Camera/Holder" unique_id=739520025]
 transform = Transform3D(0.9800666, -0.19866933, 0, 0.18979606, 0.9362934, -0.29552022, 0.058710802, 0.2896295, 0.9553365, -0.055, 0.08, 0.125)
-mesh = SubResource("BoxMesh_rau7k")
+mesh = SubResource("BoxMesh_lbk0y")
 
-[node name="Strap2" type="MeshInstance3D" parent="Camera/Holder" unique_id=2070301824]
+[node name="Strap2" type="MeshInstance3D" parent="Camera/Holder" unique_id=56891336]
 transform = Transform3D(0.9800666, 0.19866933, 0, -0.18979606, 0.9362934, -0.29552022, -0.058710802, 0.2896295, 0.9553365, 0.055, 0.08, 0.125)
-mesh = SubResource("BoxMesh_sx1a6")
+mesh = SubResource("BoxMesh_n8dax")
 
-[node name="Monopod" type="BoneAttachment3D" parent="." unique_id=49549264]
+[node name="Monopod" type="BoneAttachment3D" parent="." unique_id=2067428784]
 bone_name = "RightHand"
-bone_idx = 34
+bone_idx = 40
 use_external_skeleton = true
 external_skeleton = NodePath("../Body/GeneralSkeleton")
 
-[node name="Holder" type="Node3D" parent="Monopod" unique_id=1178975823]
+[node name="Holder" type="Node3D" parent="Monopod" unique_id=1180783286]
 transform = Transform3D(0, 0, 1, -1, 0, 0, 0, -1, 0, 0, 0, 0)
 
-[node name="Pole" type="MeshInstance3D" parent="Monopod/Holder" unique_id=858806591]
+[node name="Pole" type="MeshInstance3D" parent="Monopod/Holder" unique_id=159038609]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.4, 0)
-mesh = SubResource("CylinderMesh_nbbw1")
+mesh = SubResource("CylinderMesh_y138b")
 
-[node name="Bulb" type="MeshInstance3D" parent="Monopod/Holder" unique_id=1753975834]
+[node name="Bulb" type="MeshInstance3D" parent="Monopod/Holder" unique_id=1478078273]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.07, 0.94, 0)
-mesh = SubResource("BoxMesh_gs6xx")
+mesh = SubResource("BoxMesh_h6e0q")
