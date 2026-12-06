@@ -29,7 +29,10 @@ Objetivo: o jogo **parecer e se comportar como um anime de herói de ação**, n
 Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implementa e Codex e Gemini revisam.
 
 ### Fase 1 — Luz e atmosfera (rápida, muda a cara do jogo)
-- **Environment:** tonemap AgX e glow forte só no que emite (neon, telões, janelas acesas, efeitos de estalo).
+
+**Status:** feito, exceto o contorno do cenário (tarefa própria).
+
+- **Environment:** tonemap linear (o AgX, testado, desbotava as cores chapadas) e glow forte só no que emite (neon, telões, janelas acesas, efeitos de estalo). A pintura de chão não brilha.
 - **Céu:** shader próprio de céu pintado, com gradiente, nuvens chapadas em 2–3 tons e lua ou sol estilizado.
 - **Névoa:** névoa de profundidade em azul ou violeta, que separa os planos como fundo de anime. Névoa volumétrica leve nos refletores e luzes da rua.
 - **Contorno do mundo:** passe de tela que lê profundidade e normais. Traço grosso perto e fino longe; personagens com traço mais forte que o cenário.

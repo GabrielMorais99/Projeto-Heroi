@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="AtmosphereSettings" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/atmosphere_settings.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+tonemap_mode = 0
+tonemap_exposure = 1.0
+tonemap_white = 1.0
+glow_hdr_threshold = 1.0
+glow_hdr_scale = 0.35
+glow_bloom = 0.0
+glow_intensity = 0.8
+glow_levels = PackedFloat32Array(0, 0.8, 0.45, 0.25, 0.1, 0, 0)
+glow_blend_mode = 1
+fog_color = Color(0.164706, 0.137255, 0.313725, 1)
+fog_depth_begin = 25.0
+fog_depth_end = 150.0
+fog_density = 0.78
+fog_depth_curve = 1.25
+fog_sky_affect = 0.25
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.008
+volumetric_fog_albedo = Color(0.713725, 0.647059, 0.929412, 1)
+sky_top = Color(0.078431, 0.062745, 0.172549, 1)
+sky_middle = Color(0.211765, 0.211765, 0.454902, 1)
+sky_horizon = Color(0.556863, 0.270588, 0.431373, 1)
+cloud_base = Color(0.290196, 0.262745, 0.517647, 1)
+cloud_rim = Color(0.509804, 0.290196, 0.505882, 1)
+moon_color = Color(0.949020, 0.866667, 1.000000, 1)
+moon_radius = 0.028
+moon_halo = 0.24
+star_density = 0.025
+star_brightness = 0.72
+grain = 0.035
+vignette = 0.3
+chromatic_aberration_px = 1.5
+glow_2d_scale = 0.5
+grain_2d_scale = 0.5
+background_2d_color = Color(0.07, 0.09, 0.2, 1)

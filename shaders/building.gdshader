@@ -10,6 +10,7 @@ uniform vec4 albedo : source_color = vec4(0.4, 0.45, 0.55, 1.0);
 uniform vec4 shadow_tint : source_color = vec4(0.50, 0.55, 0.64, 1.0);
 uniform vec4 glass_color : source_color = vec4(0.10, 0.14, 0.22, 1.0);
 uniform vec4 lit_color : source_color = vec4(1.0, 0.86, 0.52, 1.0);
+uniform float lit_energy = 1.5;
 uniform vec2 window_cell = vec2(2.4, 3.2);
 uniform vec2 window_fill = vec2(0.62, 0.55);
 uniform float lit_ratio : hint_range(0.0, 1.0) = 0.3;
@@ -55,7 +56,7 @@ void fragment() {
 		EMISSION = paper_color.rgb * mix(0.82, 1.0, gray);
 		ALBEDO = vec3(0.0);
 	} else {
-		EMISSION = mix(color * shadow_tint.rgb, lit_color.rgb, lit);
+		EMISSION = mix(color * shadow_tint.rgb, lit_color.rgb * lit_energy, lit);
 		ALBEDO = mix(color, vec3(0.0), lit);
 	}
 }

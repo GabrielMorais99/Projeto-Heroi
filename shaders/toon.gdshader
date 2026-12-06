@@ -13,6 +13,11 @@ uniform bool unlit = false;
 // Cenário: no estilo Silhueta vira "papel" claro, para os personagens (pretos)
 // continuarem legíveis por cima dele.
 uniform bool scenery = false;
+uniform float glow_energy = 2.2;
+// Pintura de chão (virada para cima e perto do solo) fica sem halo; o topo de
+// letreiros e frisos no alto continua brilhando.
+uniform float floor_glow_energy = 1.0;
+uniform float floor_glow_height = 0.6;
 uniform vec4 paper_color : source_color = vec4(0.70, 0.67, 1.0, 1.0);
 
 void fragment() {
@@ -25,7 +30,17 @@ void fragment() {
 		EMISSION = mix(base, accent, step(0.5, highlight));
 		ALBEDO = vec3(0.0);
 	} else if (unlit) {
-		EMISSION = albedo.rgb;
+		float energy = 1.0;
+		if (scenery) {
+			// Pintura de chão (anel e marcas da praça, faixas) não é luz: perde o
+			// halo o que está virado para cima e perto do solo.
+			float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+			float world_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+			float floor_paint = smoothstep(0.6, 0.85, up)
+					* (1.0 - smoothstep(floor_glow_height, floor_glow_height + 0.4, world_y));
+			energy = mix(glow_energy, floor_glow_energy, floor_paint);
+		}
+		EMISSION = albedo.rgb * energy;
 	} else {
 		float rim = 1.0 - smoothstep(0.0, 0.28, dot(NORMAL, VIEW));
 		EMISSION = albedo.rgb * shadow_tint.rgb + rim * rim_amount * rim_color.rgb;

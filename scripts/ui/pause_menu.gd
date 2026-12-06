@@ -6,6 +6,7 @@ extends CanvasLayer
 
 var _panel: Control
 var _calm_button: Button
+var _effects_button: Button
 var _first: Button
 
 
@@ -13,6 +14,7 @@ func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
+	_refresh()
 	_panel.hide()
 
 
@@ -54,6 +56,7 @@ func _build() -> void:
 	box.add_child(title)
 	_first = _button(box, "Continuar", func() -> void: set_open(false))
 	_calm_button = _button(box, "", _toggle_calm)
+	_effects_button = _button(box, "", _toggle_effects)
 	_button(box, "Reiniciar", _restart)
 	_button(box, "Sair do jogo", func() -> void: get_tree().quit())
 	var hint := Label.new()
@@ -78,9 +81,21 @@ func _toggle_calm() -> void:
 	_refresh()
 
 
+func _toggle_effects() -> void:
+	var atmosphere := get_tree().get_first_node_in_group(&"atmosphere") as Atmosphere
+	if atmosphere:
+		atmosphere.set_effects_enabled(not atmosphere.is_effects_enabled())
+	_refresh()
+
+
 func _refresh() -> void:
 	_calm_button.text = "Modo treino: LIGADO (inimigos parados)" if EnemyGrunt.calm \
 			else "Modo treino: desligado (inimigos atacam)"
+	var atmosphere := get_tree().get_first_node_in_group(&"atmosphere") as Atmosphere
+	_effects_button.visible = atmosphere != null
+	if atmosphere:
+		_effects_button.text = "Efeitos de luz: ligados" if atmosphere.is_effects_enabled() \
+				else "Efeitos de luz: desligados"
 
 
 func _restart() -> void:
