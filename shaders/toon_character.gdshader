@@ -21,6 +21,13 @@ uniform float alpha_cut = 0.5;
 // Retângulo de UV (u0, v0, u1, v1) pintado de `mask_color`; zerado = sem máscara.
 uniform vec4 mask_rect = vec4(0.0);
 uniform vec4 mask_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+// Desenho: quanto do detalhe fino da textura (poros, rugas, trama do tecido) vira
+// mancha chapada de cor. A textura é borrada num raio de UV e a luz pintada nela
+// cai em `tones` degraus, como sombra de anime.
+uniform float flatten : hint_range(0.0, 1.0) = 0.0;
+uniform float flatten_radius = 0.006;
+uniform int tones : hint_range(2, 6) = 3;
+uniform float saturation = 1.0;
 uniform int bands : hint_range(2, 4) = 3;
 uniform vec4 shadow_tint : source_color = vec4(0.50, 0.55, 0.64, 1.0);
 uniform bool unlit = false;
@@ -31,7 +38,22 @@ void fragment() {
 		discard;
 	}
 	vec3 color = texel.rgb;
+	if (flatten > 0.0) {
+		vec3 soft = texel.rgb;
+		for (int i = 0; i < 8; i++) {
+			float angle = float(i) * 0.7853982;
+			float reach = (i % 2 == 0) ? 1.0 : 0.55;
+			soft += texture(albedo_texture, UV + vec2(cos(angle), sin(angle)) * flatten_radius * reach).rgb;
+		}
+		soft /= 9.0;
+		float light = dot(soft, vec3(0.2126, 0.7152, 0.0722));
+		float steps = light * float(tones);
+		float level = (floor(steps) + smoothstep(0.42, 0.58, fract(steps)) * 0.5 + 0.5) / float(tones);
+		vec3 drawn = soft * clamp(level / max(light, 0.02), 0.6, 1.6);
+		color = mix(color, clamp(drawn, 0.0, 1.0), flatten);
+	}
 	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	color = clamp(mix(vec3(luma), color, saturation), 0.0, 1.0);
 	vec3 dyed = clamp(vec3(luma) * gain, 0.0, 1.0) * cloth_color.rgb;
 	vec3 cloth = mix(color * cloth_color.rgb, dyed, recolor);
 	float skin = skin_split ? smoothstep(0.06, 0.14, color.r - color.b) * step(0.3, color.r) : 0.0;

@@ -89,7 +89,12 @@ func _new_look(look_name: String, body_file: String, height_scale: float, styles
 		typed.append(style as CharacterSurfaceStyle)
 	root.set(&"styles", typed)
 	root.set(&"expression", &"")
-	root.set(&"outline_width", 0.01)
+	root.set(&"outline_width", 0.014)
+	# Traço de desenho: a textura realista vira cor chapada com sombra em degraus.
+	root.set(&"flatten", 1.0)
+	root.set(&"tones", 3)
+	root.set(&"saturation", 1.15)
+	root.set(&"light_bands", 2)
 	root.set(&"idle_animation", &"p/Idle")
 	root.set(&"walk_animation", &"p/Walk")
 	root.set(&"run_animation", &"p/Jog_Fwd")

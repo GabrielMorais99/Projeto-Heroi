@@ -17,6 +17,8 @@ extends Resource
 @export_range(0.0, 1.0) var recolor: float = 0.0
 @export var gain: float = 1.0
 @export var alpha_cut: float = 0.5
+## Quanto a textura vira desenho chapado; negativo = usa o padrão do modelo.
+@export_range(-1.0, 1.0) var flatten: float = -1.0
 @export var outline: bool = true
 @export var unlit: bool = false
 ## Retângulo de UV pintado de `mask_color` (bandana, tapa-olho). Tamanho zero = nenhum.

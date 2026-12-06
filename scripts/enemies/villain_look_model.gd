@@ -17,6 +17,14 @@ const OUTLINE_SHADER: Shader = preload("res://shaders/outline.gdshader")
 @export var expression: StringName = &"angry"
 @export_range(0.0, 1.0) var expression_weight: float = 1.0
 @export var outline_width: float = 0.008
+## Traço de desenho no lugar da textura realista (ver toon_character.gdshader):
+## quanto do detalhe fino some, em quantos degraus cai a luz pintada na textura,
+## a saturação das cores e os degraus da luz da cena.
+@export_range(0.0, 1.0) var flatten: float = 0.0
+@export var flatten_radius: float = 0.006
+@export_range(2, 6) var tones: int = 3
+@export var saturation: float = 1.0
+@export_range(2, 4) var light_bands: int = 3
 ## Giro (graus) que desvira as mãos nas animações convertidas; as de prefixo
 ## `untwisted_prefix` (captura de movimento) já vêm certas.
 @export var hand_twist: float = 90.0
@@ -108,6 +116,11 @@ func _paint(instance: MeshInstance3D, tone: Color) -> void:
 		var material := ShaderMaterial.new()
 		material.shader = CHARACTER_SHADER
 		material.set_shader_parameter(&"albedo_texture", _source_texture(source))
+		material.set_shader_parameter(&"flatten", style.flatten if style and style.flatten >= 0.0 else flatten)
+		material.set_shader_parameter(&"flatten_radius", flatten_radius)
+		material.set_shader_parameter(&"tones", tones)
+		material.set_shader_parameter(&"saturation", saturation)
+		material.set_shader_parameter(&"bands", light_bands)
 		if style:
 			material.set_shader_parameter(&"alpha_cut", 2.0 if style.hidden else style.alpha_cut)
 			material.set_shader_parameter(&"skin_split", style.skin_split)
