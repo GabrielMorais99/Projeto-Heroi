@@ -17,7 +17,8 @@ const GHOST_TRANSPARENCY: float = 0.55
 const GAP_WALL_REACH: float = 1.6
 const GAP_THICKNESS: float = 0.06
 const GAP_FLOOR_BACK: float = 0.9
-const GAP_FLOOR_LIFT: float = 0.03
+## Acima das capas de piso dos bairros (ladrilho a 4,5 cm, juntas e brilho até 6,5 cm).
+const GAP_FLOOR_LIFT: float = 0.08
 const GAP_WALL_INSET: float = 0.04
 
 @export var home_layer: int = 0

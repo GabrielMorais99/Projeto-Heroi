@@ -100,6 +100,7 @@ mesh = SubResource("NoseMesh")
 [node name="Hero" type="Node3D" parent="Visual/Model" node_paths=PackedStringArray("flash_source")]
 transform = Transform3D(-1.1, 0, 0, 0, 1.1, 0, 0, 0, -1.1, 0, 0, 0)
 script = ExtResource("hero_visual")
+floor_lift = 0.08
 model_scene = ExtResource("hero_model")
 animations = ExtResource("hero_anims")
 flash_source = NodePath("../Body")
