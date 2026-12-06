@@ -1,8 +1,14 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://shaders/toon.gdshader" id="toon"]
+[ext_resource type="Shader" path="res://shaders/painted_surface.gdshader" id="painted"]
 
 [resource]
-shader = ExtResource("toon")
+shader = ExtResource("painted")
+shader_parameter/surface = 1
 shader_parameter/albedo = Color(0.2, 0.22, 0.3, 1)
-shader_parameter/scenery = true
+shader_parameter/tile_size = Vector2(4, 4)
+shader_parameter/tile_offset = Vector2(2, 2)
+shader_parameter/tile_variation = 0.04
+shader_parameter/joint_width = 0.0
+shader_parameter/spot_amount = 0.08
+shader_parameter/spot_color = Color(0.15, 0.165, 0.23, 1)

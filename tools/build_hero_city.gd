@@ -11,9 +11,15 @@ const CITY: float = 70.0
 const SLOT: float = 6.0
 
 const PLAZA_LINE := Color(0.16, 0.18, 0.25)
-const ASPHALT := Color(0.09, 0.10, 0.14)
+# Um pouco mais claro que o preto da noite, para as manchas pintadas aparecerem.
+const ASPHALT := Color(0.13, 0.14, 0.19)
 const SIDEWALK := Color(0.34, 0.36, 0.44)
 const CURB := Color(0.20, 0.21, 0.27)
+# Tipos do painted_surface.gdshader (uniform `surface`).
+const SURFACE_ASPHALT: int = 0
+const SURFACE_PAVING: int = 1
+const SURFACE_PAINT: int = 2
+const SURFACE_CONCRETE: int = 3
 const PAINT_WHITE := Color(0.92, 0.93, 0.95)
 const PAINT_YELLOW := Color(0.98, 0.78, 0.12)
 const METAL := Color(0.13, 0.14, 0.19)
@@ -106,6 +112,7 @@ var _pickup_script: Script = load("res://scripts/world/pickup_prop.gd")
 var _pickups: int = 0
 var _toon: Shader = load("res://shaders/toon.gdshader")
 var _building_shader: Shader = load("res://shaders/building.gdshader")
+var _painted_shader: Shader = load("res://shaders/painted_surface.gdshader")
 var _screen_shader: Shader = load("res://shaders/screen.gdshader")
 var _font: Font = ThemeDB.fallback_font
 var _box := BoxMesh.new()
@@ -207,6 +214,20 @@ func _paint(color: Color, unlit: bool = false) -> ShaderMaterial:
 	return _materials[key]
 
 
+# Superfície pintada no shader (asfalto, piso, pintura gasta, concreto): ver painted_surface.gdshader.
+func _surface(kind: int, color: Color, params: Dictionary = {}) -> ShaderMaterial:
+	var key := "surface:%d:%s:%s" % [kind, color.to_html(), var_to_str(params)]
+	if not _materials.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = _painted_shader
+		material.set_shader_parameter(&"albedo", color)
+		material.set_shader_parameter(&"surface", kind)
+		for param: StringName in params:
+			material.set_shader_parameter(param, params[param])
+		_materials[key] = material
+	return _materials[key]
+
+
 func _screen_material(top: Color, bottom: Color) -> ShaderMaterial:
 	var key := "screen:%s:%s" % [top.to_html(), bottom.to_html()]
 	if not _materials.has(key):
@@ -259,8 +280,9 @@ func _solid(parent: Node, node_name: String, at: Vector3, size: Vector3, rot := 
 
 
 func _block(parent: Node, node_name: String, at: Vector3, size: Vector3, color: Color,
-		solid: bool = false, rot := Vector3.ZERO, unlit: bool = false) -> MeshInstance3D:
-	var node := _mesh(parent, _box, node_name, at, size, _paint(color, unlit), rot)
+		solid: bool = false, rot := Vector3.ZERO, unlit: bool = false,
+		material: Material = null) -> MeshInstance3D:
+	var node := _mesh(parent, _box, node_name, at, size, material if material else _paint(color, unlit), rot)
 	if solid:
 		_solid(parent, node_name, at, size, rot)
 	return node
@@ -338,17 +360,28 @@ func _in_any_lot(point: Vector3) -> bool:
 func _build_ground(ground: Node3D) -> void:
 	# Chão fora da praça (a praça é o Floor de main.tscn): quatro lajes com colisão.
 	var span := CITY - PLAZA
-	_block(ground, "GroundNorth", Vector3(0, -0.5, -(PLAZA + span * 0.5)), Vector3(CITY * 2.0, 1.0, span), ASPHALT, true)
-	_block(ground, "GroundSouth", Vector3(0, -0.5, PLAZA + span * 0.5), Vector3(CITY * 2.0, 1.0, span), ASPHALT, true)
-	_block(ground, "GroundWest", Vector3(-(PLAZA + span * 0.5), -0.5, 0), Vector3(span, 1.0, PLAZA * 2.0), ASPHALT, true)
-	_block(ground, "GroundEast", Vector3(PLAZA + span * 0.5, -0.5, 0), Vector3(span, 1.0, PLAZA * 2.0), ASPHALT, true)
+	# Remendos mais claros no asfalto; as manchas largas e o granulado vêm mais fortes que o padrão.
+	var asphalt := _surface(SURFACE_ASPHALT, ASPHALT, {&"spot_color": ASPHALT.lightened(0.12),
+			&"spot_amount": 0.3, &"spot_scale": 5.0, &"stain_strength": 0.35, &"mottle_strength": 0.18,
+			&"grain_strength": 0.14})
+	var paint_white := _surface(SURFACE_PAINT, PAINT_WHITE, {&"under_color": ASPHALT, &"spot_amount": 0.0,
+			&"wear_amount": 0.22, &"wear_scale": 1.4})
+	var paint_yellow := _surface(SURFACE_PAINT, PAINT_YELLOW, {&"under_color": ASPHALT, &"spot_amount": 0.0,
+			&"wear_amount": 0.22, &"wear_scale": 1.4})
+	var sidewalk := _surface(SURFACE_PAVING, SIDEWALK,
+			{&"tile_size": Vector2(0.8, 0.8), &"curb_width": 0.22, &"curb_color": CURB})
+	_block(ground, "GroundNorth", Vector3(0, -0.5, -(PLAZA + span * 0.5)), Vector3(CITY * 2.0, 1.0, span), ASPHALT, true, Vector3.ZERO, false, asphalt)
+	_block(ground, "GroundSouth", Vector3(0, -0.5, PLAZA + span * 0.5), Vector3(CITY * 2.0, 1.0, span), ASPHALT, true, Vector3.ZERO, false, asphalt)
+	_block(ground, "GroundWest", Vector3(-(PLAZA + span * 0.5), -0.5, 0), Vector3(span, 1.0, PLAZA * 2.0), ASPHALT, true, Vector3.ZERO, false, asphalt)
+	_block(ground, "GroundEast", Vector3(PLAZA + span * 0.5, -0.5, 0), Vector3(span, 1.0, PLAZA * 2.0), ASPHALT, true, Vector3.ZERO, false, asphalt)
 
 	# Calçada da praça, interrompida nas bocas das avenidas.
 	for sign: float in [-1.0, 1.0]:
 		for part: float in [-1.0, 1.0]:
-			_block(ground, "Sidewalk", Vector3(part * 17.4, 0.012, sign * 28.4), Vector3(24.8, 0.02, 3.2), SIDEWALK)
-		_block(ground, "Sidewalk", Vector3(sign * 28.4, 0.012, -8.65), Vector3(3.2, 0.02, 42.7), SIDEWALK)
-		_block(ground, "Sidewalk", Vector3(sign * 28.4, 0.012, 28.25), Vector3(3.2, 0.02, 3.5), SIDEWALK)
+			# Termina em |x| = 26,8: as quinas ficam só com as calçadas em z, sem duas peças no mesmo plano.
+			_block(ground, "Sidewalk", Vector3(part * 15.9, 0.012, sign * 28.4), Vector3(21.8, 0.02, 3.2), SIDEWALK, false, Vector3.ZERO, false, sidewalk)
+		_block(ground, "Sidewalk", Vector3(sign * 28.4, 0.012, -8.65), Vector3(3.2, 0.02, 42.7), SIDEWALK, false, Vector3.ZERO, false, sidewalk)
+		_block(ground, "Sidewalk", Vector3(sign * 28.4, 0.012, 28.25), Vector3(3.2, 0.02, 3.5), SIDEWALK, false, Vector3.ZERO, false, sidewalk)
 	# Juntas do piso da praça.
 	for index: int in 14:
 		_block(ground, "Joint", Vector3(-26.0 + index * 4.0, 0.008, -7.0), Vector3(0.07, 0.012, 38.8), PLAZA_LINE)
@@ -356,26 +389,26 @@ func _build_ground(ground: Node3D) -> void:
 		_block(ground, "Joint", Vector3(0, 0.008, -26.0 + index * 4.0), Vector3(52.8, 0.012, 0.07), PLAZA_LINE)
 
 	# Avenida leste-oeste: atravessa a praça (corredor em z = 20) e a cidade.
-	_block(ground, "Avenue", Vector3(0, 0.01, 19.5), Vector3(PLAZA * 2.0, 0.016, 13.0), ASPHALT)
+	_block(ground, "Avenue", Vector3(0, 0.01, 19.5), Vector3(PLAZA * 2.0, 0.016, 13.0), ASPHALT, false, Vector3.ZERO, false, asphalt)
 	for z: float in [13.2, 25.8]:
-		_block(ground, "AvenueEdge", Vector3(0, 0.022, z), Vector3(CITY * 2.0, 0.01, 0.16), PAINT_WHITE)
+		_block(ground, "AvenueEdge", Vector3(0, 0.022, z), Vector3(CITY * 2.0, 0.01, 0.16), PAINT_WHITE, false, Vector3.ZERO, false, paint_white)
 	for index: int in 34:
 		var x := -66.0 + index * 4.0
-		_block(ground, "LaneDash", Vector3(x, 0.022, 17.6), Vector3(2.4, 0.01, 0.18), PAINT_YELLOW)
-		_block(ground, "LaneDash", Vector3(x, 0.022, 22.4), Vector3(2.4, 0.01, 0.18), PAINT_YELLOW)
+		_block(ground, "LaneDash", Vector3(x, 0.022, 17.6), Vector3(2.4, 0.01, 0.18), PAINT_YELLOW, false, Vector3.ZERO, false, paint_yellow)
+		_block(ground, "LaneDash", Vector3(x, 0.022, 22.4), Vector3(2.4, 0.01, 0.18), PAINT_YELLOW, false, Vector3.ZERO, false, paint_yellow)
 	for side: float in [-1.0, 1.0]:
 		for index: int in 12:
-			_block(ground, "Crosswalk", Vector3(side * 27.6, 0.022, 14.0 + index), Vector3(3.2, 0.01, 0.5), PAINT_WHITE)
+			_block(ground, "Crosswalk", Vector3(side * 27.6, 0.022, 14.0 + index), Vector3(3.2, 0.01, 0.5), PAINT_WHITE, false, Vector3.ZERO, false, paint_white)
 		# Avenidas norte e sul.
 		for index: int in 8:
-			_block(ground, "LaneDash", Vector3(0, 0.022, side * (33.0 + index * 4.0)), Vector3(0.18, 0.01, 2.4), PAINT_YELLOW)
+			_block(ground, "LaneDash", Vector3(0, 0.022, side * (33.0 + index * 4.0)), Vector3(0.18, 0.01, 2.4), PAINT_YELLOW, false, Vector3.ZERO, false, paint_yellow)
 		for index: int in 9:
-			_block(ground, "Crosswalk", Vector3(-4.0 + index, 0.022, side * 32.0), Vector3(0.5, 0.01, 3.0), PAINT_WHITE)
+			_block(ground, "Crosswalk", Vector3(-4.0 + index, 0.022, side * 32.0), Vector3(0.5, 0.01, 3.0), PAINT_WHITE, false, Vector3.ZERO, false, paint_white)
 		# Anel externo.
 		for index: int in 17:
 			var along := -64.0 + index * 8.0
-			_block(ground, "RingDash", Vector3(along, 0.022, side * 66.0), Vector3(3.0, 0.01, 0.18), PAINT_YELLOW)
-			_block(ground, "RingDash", Vector3(side * 66.0, 0.022, along), Vector3(0.18, 0.01, 3.0), PAINT_YELLOW)
+			_block(ground, "RingDash", Vector3(along, 0.022, side * 66.0), Vector3(3.0, 0.01, 0.18), PAINT_YELLOW, false, Vector3.ZERO, false, paint_yellow)
+			_block(ground, "RingDash", Vector3(side * 66.0, 0.022, along), Vector3(0.18, 0.01, 3.0), PAINT_YELLOW, false, Vector3.ZERO, false, paint_yellow)
 	_text(ground, "ZONA DE HERÓIS", Vector3(-9.0, 0.03, 15.3), Vector2(9.0, 1.3), PAINT_YELLOW, Vector3(-PI * 0.5, 0, 0))
 	_text(ground, "DEVAGAR • FÃS NA PISTA", Vector3(9.0, 0.03, 24.4), Vector2(11.0, 1.1), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
 	_text(ground, "PARE", Vector3(0.0, 0.03, -36.5), Vector2(4.0, 1.6), PAINT_WHITE, Vector3(-PI * 0.5, 0, 0))
@@ -525,7 +558,11 @@ func _build_district_gate(parent: Node3D, at: Vector3, turn: float, title: Strin
 func _build_news_floor(street: Node3D) -> void:
 	var floor_group := _group(street, "CreamStoneFloor")
 	# Revestimentos visuais sobre o chão original, sem novas colisões.
-	_block(floor_group, "Stone", Vector3(0, 0.035, 0), Vector3(32, 0.02, 60), PAPER)
+	# Placas alinhadas às juntas de geometria (x = -62 + 4i e z = -28 + 3,7i, em coordenadas de mundo).
+	var stone := _surface(SURFACE_PAVING, PAPER, {&"tile_size": Vector2(4.0, 3.7),
+			&"tile_offset": Vector2(-62.0, -28.0), &"joint_width": 0.0, &"spot_color": PAPER.darkened(0.2),
+			&"spot_amount": 0.15})
+	_block(floor_group, "Stone", Vector3(0, 0.035, 0), Vector3(32, 0.02, 60), PAPER, false, Vector3.ZERO, false, stone)
 	for index: int in 16:
 		var z := -28.0 + index * 3.7
 		_block(floor_group, "PavingJoint", Vector3(0, 0.049, z), Vector3(32, 0.008, 0.045), PAPER.darkened(0.29))
@@ -592,7 +629,8 @@ func _build_backlot_floor(backlot: Node3D) -> void:
 
 func _build_signal_floor(district: Node3D) -> void:
 	var floor_group := _group(district, "SignalConcreteFloor", Vector3(0, 0, -46))
-	_block(floor_group, "Concrete", Vector3(0, 0.035, 0), Vector3(60, 0.02, 32), CONCRETE)
+	_block(floor_group, "Concrete", Vector3(0, 0.035, 0), Vector3(60, 0.02, 32), CONCRETE,
+			false, Vector3.ZERO, false, _surface(SURFACE_CONCRETE, CONCRETE, {&"spot_color": CONCRETE.darkened(0.25), &"spot_amount": 0.15}))
 	for index: int in 13:
 		_block(floor_group, "ExpansionJoint", Vector3(-30 + index * 5.0, 0.05, 0),
 				Vector3(0.05, 0.008, 32), CONCRETE.darkened(0.25))
@@ -998,7 +1036,8 @@ func _build_signal_district(district: Node3D) -> void:
 	_light(district, Vector3(12.3, 6.0, -58.0), SIGNAL_RED, 13.0, 1.8)
 	# O piso existente fornece a colisão contínua entre a praça e a laje.
 	var slab := _group(district, "SignalSlab", Vector3(0, 0, -43.9))
-	_block(slab, "ConcretePad", Vector3(0, 0.018, 0), Vector3(34.0, 0.034, 22.2), CONCRETE)
+	_block(slab, "ConcretePad", Vector3(0, 0.018, 0), Vector3(34.0, 0.034, 22.2), CONCRETE,
+			false, Vector3.ZERO, false, _surface(SURFACE_CONCRETE, CONCRETE, {&"spot_color": CONCRETE.darkened(0.25), &"spot_amount": 0.15}))
 	for x: float in [-11.3, 0.0, 11.3]:
 		_block(slab, "Joint", Vector3(x, 0.037, 0), Vector3(0.035, 0.008, 22.14), CONCRETE.darkened(0.28))
 	for z: float in [-10.0, -5.0, 0.0, 5.0, 10.0]:
