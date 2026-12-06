@@ -65,6 +65,27 @@ func _initialize() -> void:
 	await process_frame
 	_check(screens[0].call("headline_text") == director.headline(), "o telão troca para a manchete nova")
 
+	# 3b. Duas ofertas (tarefa 044): outro caso noutro lugar, e o heroi escolhe indo ate la.
+	var offered: Resource = director.alternative_district
+	var offered_case: Resource = director.alternative_occurrence
+	_check(offered != null and offered_case != null, "o round 2 oferece um segundo caso")
+	_check(offered != director.district and offered != data.districts[0] and not offered.boss_arena,
+			"a segunda oferta fica noutro lugar, fora da praca de onde ele vem e da arena da chefe")
+	_check(offered_case != director.occurrence and offered_case.fits(2, false, offered.title), "o segundo caso e outro e serve ao lugar dele")
+	_check(screens[0].call("second_text") == offered_case.title_for(offered.title), "o telao mostra as duas ofertas: %s" % screens[0].call("second_text"))
+	var player: Node3D = get_first_node_in_group(&"player")
+	player.global_position = offered.anchor + Vector3.UP * 0.2
+	player.reset_physics_interpolation()
+	_check(await _wait_until(func() -> bool: return director.phase == 2, 5.0), "chegar ao segundo lugar comeca o round")
+	_check(director.district == offered and director.occurrence == offered_case, "o round e o caso escolhido")
+	_check(director.alternative_district == null, "a oferta recusada some")
+	await process_frame
+	_check(screens[0].call("headline_text") == director.headline() and screens[0].call("second_text") == "",
+			"o telao fica so com o caso escolhido")
+	director.round_number = 4
+	director.call("_prepare", 0.3)
+	_check(director.alternative_district == null, "round de chefe tem uma oferta so")
+
 	# 4. Regras do sorteio: chefe só em round de chefe, lugar e round mínimo respeitados.
 	var legal := true
 	var boss_ok := true

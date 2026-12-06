@@ -41,6 +41,9 @@ func _ready() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if director:
 		director.occurrence_announced.connect(_on_announced)
+		# A escolha foi feita: o telão fica só com o caso que virou round.
+		director.round_started.connect(func(_number: int, district: SurvivalDistrict) -> void:
+			_show(director.occurrence, district))
 		_show(director.occurrence, director.district)
 	else:
 		_show(null, null)
@@ -68,10 +71,28 @@ func _show(occurrence: SurvivalOccurrence, district: SurvivalDistrict) -> void:
 	_headline.text = occurrence.title_for(district.title) if occurrence and district else "SEM OCORRÊNCIAS"
 	_caption.text = occurrence.caption if occurrence else ""
 	_place.text = "▶ %s" % district.title if district else ""
+	# Duas ofertas: as manchetes encolhem e a segunda toma o lugar do rodapé.
+	var other := director.alternative_district if director else null
+	var two := other != null and director.alternative_occurrence != null and district == director.district
+	if two:
+		_caption.text = "ou"
+		_place.text = director.alternative_occurrence.title_for(other.title)
+	var fit := minf(size.x / 7.0, size.y / 3.2)
+	_headline.font_size = int((54 if two else 82) * fit)
+	_caption.font_size = int((40 if two else 50) * fit)
+	_place.font_size = int((54 if two else 60) * fit)
+	_headline.position.y = pole_height + size.y * (0.17 if two else 0.08)
+	_caption.position.y = pole_height - size.y * (0.04 if two else 0.2)
+	_place.position.y = pole_height - size.y * 0.26 if two else pole_height - size.y * 0.5 + 0.3 * fit + 0.05
 
 
 func headline_text() -> String:
 	return _headline.text
+
+
+## Com duas ofertas, a manchete da segunda; senão, vazio.
+func second_text() -> String:
+	return _place.text if _caption.text == "ou" else ""
 
 
 func _board(toon: Shader, part: String, at: Vector3, extent: Vector3, color: Color, glow: bool) -> void:
