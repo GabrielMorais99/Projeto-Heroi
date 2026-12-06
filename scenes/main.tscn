@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/world/night_atmosphere.tres" id="night_atmosphere"]
 [ext_resource type="Script" path="res://scripts/world/world_outline.gd" id="world_outline"]
 [ext_resource type="Resource" path="res://data/world/world_outline.tres" id="outline_settings"]
+[ext_resource type="Script" path="res://scripts/world/drone_swarm.gd" id="drone_swarm"]
 
 [sub_resource type="GDScript" id="BossSpawner"]
 script/source = "extends EnemySpawner
@@ -112,6 +113,9 @@ material = ExtResource("box")
 
 [node name="Player" parent="." instance=ExtResource("1")]
 position = Vector3(0, 0.05, 8)
+
+[node name="DroneSwarm" type="Node3D" parent="."]
+script = ExtResource("drone_swarm")
 
 [node name="ArenaDummyA" parent="." instance=ExtResource("2")]
 position = Vector3(1.4, 0.05, 6.8)
