@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://scripts/world/world_outline.gd" id="world_outline"]
 [ext_resource type="Resource" path="res://data/world/world_outline.tres" id="outline_settings"]
 [ext_resource type="Script" path="res://scripts/world/drone_swarm.gd" id="drone_swarm"]
+[ext_resource type="Script" path="res://scripts/world/crowd_stand.gd" id="crowd_stand"]
 
 [sub_resource type="GDScript" id="BossSpawner"]
 script/source = "extends EnemySpawner
@@ -116,6 +117,28 @@ position = Vector3(0, 0.05, 8)
 
 [node name="DroneSwarm" type="Node3D" parent="."]
 script = ExtResource("drone_swarm")
+
+[node name="Crowd" type="Node3D" parent="."]
+
+[node name="North" type="Node3D" parent="Crowd"]
+position = Vector3(0, 0, -23.5)
+script = ExtResource("crowd_stand")
+length = 40.0
+random_seed = 1
+
+[node name="West" type="Node3D" parent="Crowd"]
+position = Vector3(-23.5, 0, -6)
+rotation = Vector3(0, 1.5707964, 0)
+script = ExtResource("crowd_stand")
+length = 28.0
+random_seed = 2
+
+[node name="East" type="Node3D" parent="Crowd"]
+position = Vector3(23.5, 0, -6)
+rotation = Vector3(0, -1.5707964, 0)
+script = ExtResource("crowd_stand")
+length = 28.0
+random_seed = 3
 
 [node name="ArenaDummyA" parent="." instance=ExtResource("2")]
 position = Vector3(1.4, 0.05, 6.8)
