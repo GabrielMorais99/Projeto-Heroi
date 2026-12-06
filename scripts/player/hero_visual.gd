@@ -90,8 +90,9 @@ const LIBRARY: StringName = &"p"
 ## e a que distância do herói o atacante vai parar, já do outro lado.
 @export var matador_every: int = 5
 @export var matador_distance: float = 2.0
-## Descanso: depois deste tempo parado (s), ele se agacha à vontade.
-@export var rest_after: float = 14.0
+## Descanso: depois deste tempo parado (s), ele se agacha à vontade. 0 desliga (desligado:
+## o agachamento parado ficava estranho).
+@export var rest_after: float = 0.0
 @export var rest_animation: StringName = &"p/Crouch_Idle"
 ## Depois de um combo deste tamanho, ajeita o colarinho.
 @export var collar_after_combo: int = 4
@@ -847,7 +848,7 @@ func _update_token(delta: float) -> void:
 		_cancel_token()
 		return
 	_idle_time += delta
-	if _idle_time >= _token_wait and _idle_time < rest_after and not _token.visible:
+	if _idle_time >= _token_wait and (rest_after <= 0.0 or _idle_time < rest_after) and not _token.visible:
 		_token_wait = _idle_time + randf_range(token_wait_min, token_wait_max)
 		_play_token()
 	if _token.visible:
