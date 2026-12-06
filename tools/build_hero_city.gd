@@ -1390,8 +1390,7 @@ func _build_screens(screens: Node3D, side_index: int) -> void:
 			_build_portrait(screens, Vector3(-24.0, 13.0, 0.2))
 			_build_portrait(screens, Vector3(24.5, 13.0, 0.2))
 		2:
-			_build_ad(screens, Vector3(-2.0, 11.6, 0.2), Vector2(12.0, 5.0), "AO VIVO\nPRAÇA DO ÍNDICE",
-					Color(0.95, 0.25, 0.30), Color(0.38, 0.04, 0.12))
+			_build_live_screen(screens, Vector3(-2.0, 11.6, 0.2), Vector2(12.0, 5.0))
 			_build_portrait(screens, Vector3(17.5, 13.0, 0.2))
 			_build_ad(screens, Vector3(25.0, 9.6, 0.2), Vector2(7.0, 3.0), "CAFÉ PEDESTAL\no sabor do 1º lugar",
 					Color(0.45, 0.28, 0.18), Color(0.18, 0.09, 0.05))
@@ -1421,6 +1420,18 @@ func _build_ad(parent: Node, at: Vector3, size: Vector2, text: String, top: Colo
 	_frame(ad, size, gantry)
 	_panel(ad, "Screen", Vector3(0, 0, 0.02), size, top, bottom)
 	_text(ad, text, Vector3(0, 0, 0.06), size * Vector2(0.86, 0.66), PAINT_WHITE)
+
+
+# Telão ao vivo (tarefa 048): a moldura do anúncio, e a imagem vem da câmera de um
+# drone, montada pelo LiveScreen em tempo de jogo.
+func _build_live_screen(parent: Node, at: Vector3, size: Vector2) -> void:
+	var screen := _group(parent, "LiveScreen", at)
+	_frame(screen, size)
+	var feed := Node3D.new()
+	feed.name = "Feed"
+	feed.set_script(load("res://scripts/world/live_screen.gd"))
+	feed.set(&"size", size)
+	screen.add_child(feed, true)
 
 
 func _build_ranking_board(parent: Node, at: Vector3) -> void:

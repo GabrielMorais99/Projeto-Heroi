@@ -7,8 +7,9 @@ const CITY_SCENE := "res://scenes/world/hero_city.tscn"
 const TORN_SHADER := "res://shaders/torn_poster.gdshader"
 const GRAFFITI_SHADER := "res://shaders/graffiti.gdshader"
 # Nós da cidade sem contar Tear e Graffiti: 6175 antes da tarefa (depois da 039),
-# mais 64 do corpo sólido das 32 peças de mureta.
-const NODES_BEFORE: int = 6239
+# mais 64 do corpo sólido das 32 peças de mureta, menos 1 da tarefa 048 (o anúncio
+# "AO VIVO" da praça oeste, com Screen e Text, virou o LiveScreen, com Feed).
+const NODES_BEFORE: int = 6238
 
 var _failed: bool = false
 

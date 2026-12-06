@@ -81,6 +81,9 @@ func _physics_process(delta: float) -> void:
 	var arc := deg_to_rad(far_arc)
 	var space := get_world_3d().direct_space_state
 	var origin := _focus + Vector3.UP * 1.5
+	# A lente mira o herói, puxada um pouco para os inimigos e abaixo do peito: na
+	# transmissão do telão (tarefa 048) ele fica acima do meio do quadro, longe da tarja.
+	var aim := hero.lerp(_focus, 0.4) + Vector3.UP * 0.6
 	var ray := PhysicsRayQueryParameters3D.create(origin, origin, collision_mask, excluded)
 	for i: int in range(_drones.size()):
 		var fraction := (i + 0.5) / _drones.size()
@@ -128,7 +131,7 @@ func _physics_process(delta: float) -> void:
 					_stuck[drone] = 0.0
 				else:
 					target = drone.global_position + Vector3.UP * 4.0
-		drone.fly_to(target, origin, delta)
+		drone.fly_to(target, aim, delta)
 		var far_side_origin := hero if camera.projection == Camera3D.PROJECTION_ORTHOGONAL else _focus
 		# Vale a posição de agora, não o destino: voltando de perto do herói, ele só
 		# reaparece depois de se afastar.

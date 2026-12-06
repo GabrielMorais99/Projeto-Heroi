@@ -9,6 +9,9 @@ const MAX_BANK: float = deg_to_rad(15.0)
 const FLASH_DURATION_USEC: int = 150_000
 const FLASH_COOLDOWN_USEC: int = 250_000
 
+## Disparou um flash (o telão ao vivo corta para quem fotografou).
+signal flashed
+
 ## Escala do drone inteiro: maior que um drone de verdade, para ler ao fundo da luta.
 @export var size: float = 1.35
 
@@ -109,6 +112,16 @@ func flash() -> void:
 	_flash_light.show()
 	_flash_quad.show()
 	_update_flash(now)
+	flashed.emit()
+
+
+## Ponto de vista da lente, para o telão ao vivo: −Z para onde o casulo aponta, sem
+## escala. Fica meio metro à frente da lente, fora do próprio drone e da estrela do flash.
+func lens_transform() -> Transform3D:
+	# Interpolada: o mundo da transmissão é desenhado interpolado (física a 120 Hz), e a
+	# câmera fora de fase com ele tremeria no dash.
+	var lens := _gimbal.get_global_transform_interpolated().orthonormalized()
+	return Transform3D(lens.basis, lens * Vector3(0.0, 0.0, -0.7))
 
 
 func _process(delta: float) -> void:
