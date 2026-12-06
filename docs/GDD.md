@@ -134,7 +134,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 - **Paleta dos efeitos de realidade:** roxos e azuis (lavanda, violeta, ciano). Amarelo e creme ficam fora dos efeitos de estalo, do fundo do Parar o Tempo e do traço do Rabisco (decisão do Gabriel em 28/11/2026).
 - **Menu de pausa (Esc):** para o jogo; opções Continuar, Modo treino (inimigos parados, não atacam), Reiniciar e Sair.
 - Dimensões 2D como filtros de tela definidos em dados. Onomatopeias, letreiros e símbolos são nossos.
-- Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto.
+- Som por síntese própria: estalo, chutes, impactos, troca de dimensão e formas do objeto. Por baixo deles, o som ambiente da praça: rumor de trânsito distante com carros passando e buzinas abafadas nas avenidas; o murmúrio de cada trecho do público, que cresce com a luta perto e com a nota de estilo, aplauso nos golpes fortes, cliques de celular junto das fotos e o grito da torcida na nota S; e o locutor do telão ao vivo, que fala em sílabas inventadas (nenhuma língua de verdade) por um alto-falante de praça, de tempos em tempos, e se empolga no grito.
 
 ### 4.6 Formato — rounds de sobrevivência
 O jogo é sobreviver o maior número de rounds, com a cidade inteira aberta.

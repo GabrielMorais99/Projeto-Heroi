@@ -60,7 +60,7 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 - **Complexidade:** média.
 
 ### Fase 3 — Cidade ao vivo (a "Vitrine" de verdade)
-**Status:** em andamento, drones (tarefa 047), telão ao vivo (tarefa 048), público (tarefa 050) e detalhes da rua (tarefa 051) feitos.
+**Status:** feita. Drones (tarefa 047), telão ao vivo (tarefa 048), público (tarefa 050), detalhes da rua (tarefa 051) e som ambiente (tarefa 052).
 
 - **Telão da praça:** mostra a luta **ao vivo** por uma câmera de drone (SubViewport), com o placar do Índice e o herói em nº 1.
 - **Drones-câmera:** voam em volta da luta. Os flashes de foto disparam nos golpes fortes.

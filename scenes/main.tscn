@@ -25,6 +25,7 @@
 [ext_resource type="Script" path="res://scripts/world/drone_swarm.gd" id="drone_swarm"]
 [ext_resource type="Script" path="res://scripts/world/crowd_stand.gd" id="crowd_stand"]
 [ext_resource type="Script" path="res://scripts/world/street_life.gd" id="street_life"]
+[ext_resource type="Script" path="res://scripts/world/plaza_ambience.gd" id="plaza_ambience"]
 
 [sub_resource type="GDScript" id="BossSpawner"]
 script/source = "extends EnemySpawner
@@ -143,6 +144,9 @@ random_seed = 3
 
 [node name="StreetLife" type="Node3D" parent="."]
 script = ExtResource("street_life")
+
+[node name="PlazaAmbience" type="Node3D" parent="."]
+script = ExtResource("plaza_ambience")
 
 [node name="ArenaDummyA" parent="." instance=ExtResource("2")]
 position = Vector3(1.4, 0.05, 6.8)
