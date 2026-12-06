@@ -2,7 +2,7 @@
 # Testes de regressão: os scripts usam a cena principal ou uma arena de teste e imprimem medições.
 # Uso (na raiz do projeto): sh tests/run_all.sh
 set -eu
-for t in combo_test enemy_test layer_test tier0_test boss_test teleport_test point_snap_test ready_combo_test comic_page_test survival_test glitch_layer_test blocks_layer_test wall_poster_test atmosphere_test world_outline_test manga_layer_test painted_ground_test; do
+for t in combo_test enemy_test layer_test tier0_test boss_test teleport_test point_snap_test ready_combo_test comic_page_test survival_test glitch_layer_test blocks_layer_test wall_poster_test atmosphere_test world_outline_test manga_layer_test painted_ground_test painted_buildings_test enemy_pattern_test; do
 	echo "== $t"
 	output=$(godot --headless --path . -s "tests/$t.gd" -- --classic-snap 2>&1) || {
 		printf '%s\n' "$output"

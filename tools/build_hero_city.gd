@@ -28,6 +28,14 @@ const GLASS := Color(0.62, 0.88, 0.98)
 const WARM_LIGHT := Color(1.0, 0.90, 0.58)
 const DISPLAY_LIGHT := Color(0.93, 0.98, 1.0)
 const INDEX_BLUE := Color(0.10, 0.52, 0.95)
+const AC_COLOR := Color(0.52, 0.55, 0.60)
+# Grade de janelas dos prédios: a mesma conta do building.gdshader (ver _window_grid).
+const WINDOW_FILL := Vector2(0.62, 0.55)
+const WINDOW_EDGE_MARGIN: float = 0.6
+const WINDOW_TOP_MARGIN: float = 0.8
+const BLOCK_WINDOW_CELL := Vector2(2.4, 3.2)
+const AC_CHANCE: float = 0.12
+const BALCONY_CHANCE: float = 0.35
 
 const ACCENTS: Array[Color] = [
 	Color(0.95, 0.20, 0.30), Color(0.10, 0.78, 0.92), Color(0.99, 0.70, 0.12),
@@ -108,6 +116,8 @@ const DISH_RINGS: int = 5
 
 
 var _rng := RandomNumberGenerator.new()
+# Sorteio próprio do relevo das fachadas, para não mudar o resto da cidade.
+var _relief_rng := RandomNumberGenerator.new()
 var _pickup_script: Script = load("res://scripts/world/pickup_prop.gd")
 var _pickups: int = 0
 var _toon: Shader = load("res://shaders/toon.gdshader")
@@ -131,6 +141,7 @@ var _lights: int = 0
 
 func _initialize() -> void:
 	_rng.seed = 20261127
+	_relief_rng.seed = 20261206
 	_cylinder.radial_segments = 24
 	_cylinder.rings = 1
 	_sphere.radial_segments = 24
@@ -248,9 +259,101 @@ func _building_material(color: Color, lit_ratio: float, cell: Vector2, base: flo
 		material.set_shader_parameter(&"glass_color", color.darkened(0.6).lerp(Color(0.05, 0.08, 0.2), 0.4))
 		material.set_shader_parameter(&"lit_ratio", lit_ratio)
 		material.set_shader_parameter(&"window_cell", cell)
+		material.set_shader_parameter(&"window_fill", WINDOW_FILL)
+		material.set_shader_parameter(&"edge_margin", WINDOW_EDGE_MARGIN)
+		material.set_shader_parameter(&"top_margin", WINDOW_TOP_MARGIN)
 		material.set_shader_parameter(&"base_height", base)
 		_materials[key] = material
 	return _materials[key]
+
+
+# Colunas (x) e linhas (y) da grade de janelas numa face, como no building.gdshader:
+# colunas inteiras centradas na face e linhas de `base` até `top − WINDOW_TOP_MARGIN`.
+# A folga de 0,001 evita que o shader (float32) e o gerador discordem numa divisão exata.
+func _window_grid(length: float, top: float, base: float, cell: Vector2) -> Vector2i:
+	var columns := maxi(0, floori((length - 2.0 * WINDOW_EDGE_MARGIN) / cell.x + 0.001))
+	var rows := maxi(0, floori((top - WINDOW_TOP_MARGIN - base) / cell.y + 0.001))
+	return Vector2i(columns, rows)
+
+
+# Ar-condicionado e varandas em relevo, alinhados à grade de janelas. `center` e `size`:
+# caixa do prédio nas coordenadas de `parent`; `normals`: faces que recebem relevo.
+# Começa na segunda linha da grade, acima dos letreiros e canos das lojas.
+# `keep_center_clear`: deixa livres as colunas a menos de uma célula do meio (letreiro
+# vertical na frente): a do meio, se forem ímpares; as duas centrais, se forem pares.
+# `max_x`: nada além de |x| = max_x no espaço de `parent` (atrás da fileira vizinha).
+func _facade_relief(parent: Node3D, units: Array[Transform3D], center: Vector3, size: Vector3,
+		normals: Array[Vector3], base: float, cell: Vector2, color: Color,
+		keep_center_clear := false, max_x := INF) -> void:
+	var top := center.y + size.y * 0.5
+	var half_window := WINDOW_FILL.x * cell.x * 0.5
+	var balcony_column := _relief_rng.randi() % 2 if _relief_rng.randf() < BALCONY_CHANCE else -1
+	var balconies: Array[Transform3D] = []
+	for normal: Vector3 in normals:
+		var tangent := Vector3.UP.cross(normal)
+		var x_face := absf(normal.x) > 0.5
+		var length := size.z if x_face else size.x
+		var wall := center + normal * (size.x if x_face else size.z) * 0.5
+		var grid := _window_grid(length, top, base, cell)
+		for row: int in range(1, grid.y):
+			var floor_at := Vector3(wall.x, base + row * cell.y, wall.z)
+			for column: int in grid.x:
+				var along := (column + 0.5 - grid.x * 0.5) * cell.x
+				if keep_center_clear and absf(along) < cell.x - 0.01:
+					continue
+				var at := floor_at + tangent * along
+				if absf(at.x) + cell.x * 0.5 > max_x:
+					continue
+				if balcony_column >= 0 and column % 2 == balcony_column:
+					_add_balcony(balconies, at, tangent, normal, cell.x * 0.85)
+				elif _relief_rng.randf() < AC_CHANCE:
+					var side := 1.0 if _relief_rng.randf() < 0.5 else -1.0
+					var spot := at + tangent * side * (half_window - 0.3) + Vector3.UP * 0.335 + normal * 0.25
+					units.append(Transform3D(Basis(tangent * 0.9, Vector3.UP * 0.55, normal * 0.5), spot))
+	_multimesh(parent, "Balconies", balconies, _surface(SURFACE_CONCRETE, color.lightened(0.12)))
+
+
+# Varanda: laje no nível do andar e peitoril maciço na frente e nos lados.
+# A base (tangente, cima, normal) é destra, para a caixa não sair do avesso.
+func _add_balcony(parts: Array[Transform3D], at: Vector3, tangent: Vector3, normal: Vector3, width: float) -> void:
+	const DEPTH := 0.9
+	const RAIL := 0.95
+	const THICK := 0.08
+	parts.append(Transform3D(Basis(tangent * width, Vector3.UP * 0.14, normal * DEPTH),
+			at + normal * DEPTH * 0.5 + Vector3.DOWN * 0.07))
+	var rail_up := Vector3.UP * RAIL * 0.5
+	parts.append(Transform3D(Basis(tangent * width, Vector3.UP * RAIL, normal * THICK),
+			at + normal * (DEPTH - THICK * 0.5) + rail_up))
+	for side: float in [-1.0, 1.0]:
+		parts.append(Transform3D(Basis(tangent * THICK, Vector3.UP * RAIL, normal * (DEPTH - THICK)),
+				at + tangent * side * (width - THICK) * 0.5 + normal * (DEPTH - THICK) * 0.5 + rail_up))
+
+
+# Muitas caixas iguais num nó só (uma chamada de desenho), nas coordenadas de `parent`.
+# O buffer é montado à mão: no modo headless, `set_instance_transform` não guarda nada
+# (o servidor de render é de mentira) e a cena sairia sem as instâncias.
+# Formato: por instância, as 3 linhas da base com a origem no fim de cada uma.
+func _multimesh(parent: Node, node_name: String, transforms: Array[Transform3D], material: Material) -> void:
+	if transforms.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = _box
+	multimesh.instance_count = transforms.size()
+	var buffer := PackedFloat32Array()
+	for transform: Transform3D in transforms:
+		var basis := transform.basis
+		buffer.append_array([
+			basis.x.x, basis.y.x, basis.z.x, transform.origin.x,
+			basis.x.y, basis.y.y, basis.z.y, transform.origin.y,
+			basis.x.z, basis.y.z, basis.z.z, transform.origin.z,
+		])
+	multimesh.buffer = buffer
+	var node := MultiMeshInstance3D.new()
+	node.name = node_name
+	node.multimesh = multimesh
+	node.material_override = material
+	parent.add_child(node, true)
 
 
 func _mesh(parent: Node, mesh: Mesh, node_name: String, at: Vector3, size: Vector3,
@@ -429,6 +532,7 @@ func _build_ground(ground: Node3D) -> void:
 # --- quarteirões --------------------------------------------------------------------
 
 func _build_blocks(blocks: Node3D) -> void:
+	var units: Array[Transform3D] = []
 	for lot: Array in CORNER_LOTS:
 		var x0: float = lot[0]
 		var x1: float = lot[1]
@@ -439,8 +543,9 @@ func _build_blocks(blocks: Node3D) -> void:
 		var size := Vector3(x1 - x0, height, z1 - z0)
 		var color := BUILDING_COLORS[_rng.randi() % BUILDING_COLORS.size()]
 		var building := _group(blocks, "Lot")
+		var base := minf(6.8, height)
 		_mesh(building, _box, "Building", center, size,
-				_building_material(color, 0.26 + 0.08 * (_rng.randi() % 4), Vector2(2.4, 3.2), minf(6.8, height)))
+				_building_material(color, 0.26 + 0.08 * (_rng.randi() % 4), BLOCK_WINDOW_CELL, base))
 		_solid(building, "Building", center, size)
 		_build_roof(building, lot, color)
 		var faces: Array[Array] = [
@@ -449,8 +554,15 @@ func _build_blocks(blocks: Node3D) -> void:
 			[Vector3(x1, 0, center.z), PI * 0.5, size.z],
 			[Vector3(x0, 0, center.z), -PI * 0.5, size.z],
 		]
+		var street_faces: Array[Vector3] = []
 		for face: Array in faces:
 			_build_face(building, face[0], face[1], face[2])
+			var outward := Vector3.BACK.rotated(Vector3.UP, face[1]).round()
+			if not _in_any_lot(face[0] + outward):
+				street_faces.append(outward)
+		_facade_relief(building, units, center, size, street_faces, base, BLOCK_WINDOW_CELL, color)
+	# Os lotes ficam na origem de Blocks: o relevo, calculado no espaço do lote, vale aqui.
+	_multimesh(blocks, "AirConditioners", units, _paint(AC_COLOR))
 
 
 func _build_roof(building: Node3D, lot: Array, color: Color) -> void:
@@ -1379,17 +1491,24 @@ func _build_outskirts(outskirts: Node3D) -> void:
 	for frame: Node3D in frames:
 		# Parede invisível no limite e fileira de prédios (eixos: +Z para dentro).
 		_solid(frame, "Limit", Vector3(0, 15, -1.0), Vector3(CITY * 2.0 + 28.0, 30.0, 2.0))
+		var units: Array[Transform3D] = []
 		var x := -84.0
 		while x < 84.0:
 			var width := _rng.randf_range(10.0, 18.0)
 			var height := _rng.randf_range(26.0, 62.0)
 			var color := BUILDING_COLORS[_rng.randi() % BUILDING_COLORS.size()]
-			_mesh(frame, _box, "Building", Vector3(x + width * 0.5, height * 0.5, -7.2), Vector3(width - 0.3, height, 14.0),
-					_building_material(color, 0.3 + 0.1 * (_rng.randi() % 3), Vector2(2.4, 3.2), 5.0))
+			var center := Vector3(x + width * 0.5, height * 0.5, -7.2)
+			var size := Vector3(width - 0.3, height, 14.0)
+			_mesh(frame, _box, "Building", center, size,
+					_building_material(color, 0.3 + 0.1 * (_rng.randi() % 3), BLOCK_WINDOW_CELL, 5.0))
 			_block(frame, "ShopBand", Vector3(x + width * 0.5, 3.6, 0.05), Vector3(width - 1.0, 0.9, 0.12),
 					ACCENTS[_rng.randi() % ACCENTS.size()], false, Vector3.ZERO, true)
 			_block(frame, "ShopGlass", Vector3(x + width * 0.5, 1.6, 0.04), Vector3(width - 2.0, 2.4, 0.08), GLASS.darkened(0.35), false, Vector3.ZERO, true)
-			if _rng.randf() < 0.6:
+			var blade_sign := _rng.randf() < 0.6
+			# As pontas da fileira ficam atrás da fileira das bordas vizinhas (|x| > CITY);
+			# o metro a menos deixa espaço para a varanda da fileira vizinha, que sai 0,9 m.
+			_facade_relief(frame, units, center, size, [Vector3.BACK], 5.0, BLOCK_WINDOW_CELL, color, blade_sign, CITY - 1.0)
+			if blade_sign:
 				var accent := ACCENTS[_rng.randi() % ACCENTS.size()]
 				var tall := _rng.randf_range(5.0, 9.0)
 				var sign := _group(frame, "BladeSign", Vector3(x + width * 0.5, 9.0 + tall * 0.5, 0.75))
@@ -1399,6 +1518,7 @@ func _build_outskirts(outskirts: Node3D) -> void:
 					_block(sign, "Glow", Vector3(face * 0.115, 0, 0), Vector3(0.02, tall - 0.2, 0.92), accent, false, Vector3.ZERO, true)
 					_text(sign, word, Vector3(face * 0.13, 0, 0), Vector2(0.72, tall - 0.6), PAINT_WHITE, Vector3(0, face * PI * 0.5, 0))
 			x += width
+		_multimesh(frame, "AirConditioners", units, _paint(AC_COLOR))
 		# Horizonte: torres altas e pálidas.
 		x = -120.0
 		while x < 120.0:
