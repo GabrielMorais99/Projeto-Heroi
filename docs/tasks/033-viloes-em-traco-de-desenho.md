@@ -26,4 +26,9 @@ Mudar os valores em `_new_look` e rodar `godot_console --headless --path . -s to
 ## Limites
 - A pintura não muda proporção nem feição: os rostos continuam de gente real (o herói tem olhos grandes e rosto liso). Para igualar de verdade, só trocando os modelos.
 - De muito perto, o rosto mostra manchas onde a luz pintada na textura muda de degrau.
-- Não foi jogado; nas camadas 2D o filtro de cada camada continua por cima, sem conferência específica.
+- Não foi jogado.
+
+## Camadas 2D (conferido depois, 2026-12-06)
+Os quatro vilões foram capturados nas oito camadas (`docs/capturas/033-camada-*.png`): nenhum defeito da pintura nova (sem mancha, sem cor errada, contorno e silhueta inteiros). Comparado com a pintura antiga em Pop, Glitch e Blocos: igual ou um pouco mais legível.
+
+Problema que já existia e continua: Vaia e Paparazzo, de roupa escura, quase somem no fundo escuro de Glitch e Blocos e ficam apagados no Pop. É do filtro dessas camadas com roupa escura, não da pintura.

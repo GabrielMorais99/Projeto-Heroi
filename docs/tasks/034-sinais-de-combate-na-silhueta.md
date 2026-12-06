@@ -12,7 +12,7 @@ Na camada Silhueta, inimigo comum ficava todo preto ao preparar golpe ou apanhar
 Vale para tudo que usa esses dois materiais: capangas, Paparazzo, Montadora, Puxador e o boneco de treino. O resto da Silhueta não muda: fora desses instantes, o inimigo comum continua preto.
 
 ## Verificado
-- Capturas `docs/capturas/034-silhueta-normal.png` e `034-silhueta-aviso-e-dano.png` (um capanga com o aviso, outro com o piscar de dano).
+- Capturas `docs/capturas/034-silhueta-normal.png` e `034-silhueta-aviso-e-dano.png`: o Vaia com o aviso (laranja vivo) e a Montadora com o piscar de dano (branco), os dois sólidos na camada do herói. A primeira versão destas capturas mostrava inimigos em estado fantasma, com a cor lavada pela transparência; foi refeita.
 - Import sem erro e `sh tests/run_all.sh`.
 
 ## Não verificado
