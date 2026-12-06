@@ -3,6 +3,9 @@ extends EnemyIntruder
 
 enum Action { NONE, COMBO_CORTE, INVESTIDA, RECORTE, CORTE_SECO }
 
+## Disparo sem golpe corpo a corpo (o Recorte): o visual toca o arremesso por este sinal.
+signal shot_fired(attack: AttackData)
+
 const PHASE_TRANSITION: float = 0.8
 const FLINCH_TIME: float = 0.4
 
@@ -136,6 +139,7 @@ func _begin_attack() -> void:
 				add_child(shot)
 				shot.attack_hit.connect(_attacks.attack_hit.emit)
 				shot.launch(origin, direction, _plane.layer, config.projectile, hit_targets, 0.9)
+			shot_fired.emit(config.projectile.attack)
 			_recover()
 
 

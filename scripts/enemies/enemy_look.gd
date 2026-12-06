@@ -43,6 +43,8 @@ var _animation_speed: float = 1.0
 var _backing: bool = false
 ## Golpe em curso: tempo até o impacto; depois dele a animação segue em velocidade natural.
 var _impact_left: float = 0.0
+## Arremesso em curso: tempo em que a recuperação não troca a animação pela de parado.
+var _follow_left: float = 0.0
 
 
 func _ready() -> void:
@@ -84,6 +86,8 @@ func _ready() -> void:
 	var runner := _enemy.get_node_or_null(^"AttackRunner") as AttackRunner
 	if runner:
 		runner.attack_started.connect(_on_attack_started)
+	if _enemy.has_signal(&"shot_fired"):
+		_enemy.connect(&"shot_fired", _on_shot_fired)
 	var hurtbox := _enemy.get_node_or_null(^"Hurtbox") as Hurtbox
 	if hurtbox:
 		hurtbox.hit_received.connect(_on_hit_received)
@@ -117,6 +121,7 @@ func _process(delta: float) -> void:
 			if _impact_left <= 0.0:
 				_animation_speed = 1.0
 				_anim.speed_scale = 1.0
+		_follow_left = maxf(0.0, _follow_left - delta)
 		_model.rotation.y = lerp_angle(_model.rotation.y, _turn, 1.0 - exp(-10.0 * delta))
 		_anim.advance(delta)
 
@@ -155,6 +160,9 @@ func _choose_animation() -> void:
 			if changed and _current != _model.down_animation:
 				_play(_model.down_animation, 2.5, true, true)
 		_:
+			# O disparo sai quando o inimigo já se recupera: o arremesso vai até o fim.
+			if _follow_left > 0.0 and _state == EnemyGrunt.State.RECOVER:
+				return
 			var flat := Vector3(_enemy.velocity.x, 0.0, _enemy.velocity.z)
 			var speed := flat.length()
 			if speed < 0.25:
@@ -190,6 +198,7 @@ func _play(animation: StringName, speed: float = 1.0, restart: bool = false, hol
 		return
 	_held = hold
 	_impact_left = 0.0
+	_follow_left = 0.0
 	_animation_speed = speed
 	_anim.speed_scale = 0.0 if _enemy.hiccup_active or _enemy.wall_pinned else speed
 	if animation == _current and not restart and _anim.is_playing():
@@ -218,6 +227,20 @@ func _on_attack_started(attack: AttackData) -> void:
 		return
 	var total := (attack.startup_frames + attack.active_frames + attack.recovery_frames) / 60.0
 	_play(animation, _anim.get_animation(animation).length / maxf(total, 0.05), true, true)
+
+
+# Disparo (o Recorte da chefe): o projétil já saiu, então o arremesso começa no ponto
+# da soltura e segue até o fim, mesmo com o inimigo já em recuperação.
+func _on_shot_fired(attack: AttackData) -> void:
+	if not _anim or not attack or (_edit and _edit.frozen):
+		return
+	var animation: StringName = _model.attack_animations.get(attack.id, _model.default_attack)
+	if not _anim.has_animation(animation):
+		return
+	var release: float = _model.attack_impacts.get(animation, 0.0)
+	_play(animation, 1.0, true, true, release, 0.06)
+	_follow_left = _anim.get_animation(animation).length - release
+	_state = _enemy.state
 
 
 # A pancada chega antes de o inimigo decidir como reage; a animação espera essa decisão.

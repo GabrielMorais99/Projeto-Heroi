@@ -145,7 +145,11 @@ func _check_volley() -> void:
 	offsets.sort()
 	_check(offsets.size() == 2 and is_equal_approx(offsets[0], -0.9) and is_equal_approx(offsets[1], 0.9),
 			"origens dos recortes no plano %s" % str(offsets))
+	var look := boss.get_node("Visual/Model/Look")
+	_check(look._current == &"p/OverhandThrow", "recorte começou o arremesso (%s)" % look._current)
 	await _wait(0.1)
+	_check(look._current == &"p/OverhandThrow" and boss.state == boss.State.RECOVER,
+			"arremesso segue na recuperação (%s)" % look._current)
 	_check(hits.size() == 1, "um disparo duplo causou %d acerto(s) no mesmo alvo" % hits.size())
 	target.free()
 

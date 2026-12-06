@@ -27,7 +27,7 @@ Codex (`gpt-6.2-sol`, high, só leitura): 12 achados. Gemini 4 Hydrogen: 14 acha
 - **Enter do teclado numérico não reiniciava; Enter no instante do último golpe fechava o quadro** (agora espera 1 s). *(Gemini)*
 
 ### Não corrigido
-- **O Recorte da Montadora dispara sem a animação de arremesso:** `enemy_boss.gd` cria os projéteis sem emitir `attack_started`. É lógica da chefe, fora dos arquivos desta revisão. *(Codex)* — pendência.
+- ~~O Recorte da Montadora dispara sem a animação de arremesso~~ — **corrigido em 2026-12-06:** `enemy_boss.gd` emite `shot_fired` ao soltar os projéteis; o `EnemyLook` toca o arremesso a partir do ponto da soltura e o deixa terminar durante a recuperação. Coberto pelo `boss_test`. *(Codex)*
 - **Na Silhueta, o aviso laranja e o piscar de dano não aparecem em inimigo comum:** é o comportamento do `toon.gdshader` desde a tarefa 007 (só quem tem `highlight` ganha cor), não veio destas tarefas. *(Codex)* — decisão de design em aberto.
 - Imprecisão de um passo de 12 qps no instante do impacto em 2D, giro das mãos continuando com a pose congelada, timer inicial do aviso e reinício sem cena configurada: desprezíveis ou fora da configuração atual.
 - `highlight` não espelhado da cápsula: não procede, o realce já é aplicado nas malhas do modelo.
