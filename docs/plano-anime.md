@@ -73,6 +73,8 @@ Cada fase vira tarefas `docs/tasks/025+` no ciclo do AGENTS.md: o Codex implemen
 - **Complexidade:** média. O telão ao vivo é alta, pelo custo de desempenho.
 
 ### Fase 4 — Cinemáticas
+**Status:** em andamento, diretor de cinemática e abertura (tarefa 053) feitos.
+
 - **Diretor de cinemática:** planos de câmera definidos em dados (`CinematicShot`: trilho, alvo, lente, duração, corte ou transição). Enter pula qualquer cinemática.
 - **Abertura:**
   1. plano geral da cidade à noite;

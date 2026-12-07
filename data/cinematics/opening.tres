@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="Cinematic" format=3]
+
+[ext_resource type="Script" path="res://scripts/cinematics/cinematic.gd" id="film"]
+[ext_resource type="Script" path="res://scripts/cinematics/cinematic_shot.gd" id="shot"]
+[ext_resource type="Script" path="res://scripts/cinematics/cinematic_card.gd" id="card"]
+
+[sub_resource type="Resource" id="City"]
+script = ExtResource("shot")
+duration = 4.5
+rail_from = Vector3(-40, 46, 62)
+rail_to = Vector3(-30, 42, 65)
+look_from = Vector3(0, 6, -10)
+look_to = Vector3(0, 5, -14)
+fov_from = 50.0
+fov_to = 46.0
+
+[sub_resource type="Resource" id="Ranking"]
+script = ExtResource("shot")
+duration = 3.5
+rail_from = Vector3(6, 1.7, -8)
+rail_to = Vector3(4, 1.9, -12)
+look_from = Vector3(0, 12, -29.8)
+look_to = Vector3(0, 12.8, -29.8)
+fov_from = 40.0
+fov_to = 38.0
+
+[sub_resource type="Resource" id="Walk"]
+script = ExtResource("shot")
+duration = 6.0
+rail_from = Vector3(0.8, 0.7, -6)
+rail_to = Vector3(0.8, 0.7, -4)
+look_space = 1
+look_from = Vector3(0, 1.25, 0)
+look_to = Vector3(0, 1.25, 0)
+fov_from = 18.0
+fov_to = 16.0
+hero_walk = true
+hero_from = Vector3(0, 0.05, 17)
+hero_to = Vector3(0, 0.05, 8)
+
+[sub_resource type="Resource" id="HeroCard"]
+script = ExtResource("card")
+title = "VOCÊ"
+subtitle = "Nº 1 DO ÍNDICE"
+phrase = "Pode vir todo mundo. Um de cada vez, se preferirem."
+
+[sub_resource type="Resource" id="Portrait"]
+script = ExtResource("shot")
+duration = 3.2
+rail_space = 1
+rail_from = Vector3(1.6, 1.25, -2.6)
+rail_to = Vector3(1.6, 1.25, -2.6)
+look_space = 1
+look_from = Vector3(0, 1.15, 0)
+look_to = Vector3(0, 1.15, 0)
+fov_from = 38.0
+fov_to = 38.0
+card = SubResource("HeroCard")
+
+[resource]
+script = ExtResource("film")
+shots = Array[ExtResource("shot")]([SubResource("City"), SubResource("Ranking"), SubResource("Walk"), SubResource("Portrait")])
+fade_in = 0.8
+letterbox = 0.1

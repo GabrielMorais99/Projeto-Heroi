@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://scripts/enemies/survival_director.gd" id="director"]
 [ext_resource type="Resource" path="res://data/survival/vitrine.tres" id="data"]
 [ext_resource type="Script" path="res://scripts/world/occurrence_screen.gd" id="plantao"]
+[ext_resource type="Script" path="res://scripts/cinematics/cinematic_director.gd" id="cinematic"]
+[ext_resource type="Resource" path="res://data/cinematics/opening.tres" id="opening"]
 
 [node name="Arena" instance=ExtResource("arena")]
 
@@ -36,3 +38,9 @@ script = ExtResource("plantao")
 director = NodePath("../SurvivalDirector")
 size = Vector2(5, 2.4)
 pole_height = 5.5
+
+[node name="CinematicDirector" type="Node" parent="."]
+script = ExtResource("cinematic")
+opening = ExtResource("opening")
+hold = Array[NodePath]([NodePath("../SurvivalDirector")])
+hide_during = Array[NodePath]([NodePath("../HUD"), NodePath("../Player/ControlsPanel"), NodePath("../SurvivalDirector/SurvivalLayer")])
