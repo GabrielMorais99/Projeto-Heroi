@@ -116,9 +116,19 @@ func _place_hero(shot: CinematicShot, point: Vector3) -> void:
 	var direction := shot.hero_to - shot.hero_from
 	if not Vector2(direction.x, direction.z).is_zero_approx():
 		_hero.get_node(^"Visual").rotation.y = atan2(-direction.x, -direction.z)
-	_hero.global_position = point
+	_hero.global_position = _on_ground(point)
 	_hero.velocity = Vector3.ZERO
 	_hero.reset_physics_interpolation()
+
+
+## O ponto apoiado no chão logo abaixo (ou acima, até meio metro). Os pontos dos dados
+## ficam um pouco no ar, como o de nascimento; sem isso o herói parava flutuando e caía
+## quando o jogo voltava.
+func _on_ground(point: Vector3) -> Vector3:
+	var ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.5, point + Vector3.DOWN * 2.0,
+			_hero.collision_mask, [_hero.get_rid()])
+	var hit := _hero.get_world_3d().direct_space_state.intersect_ray(ray)
+	return hit.position if hit else point
 
 
 func _begin_shot(index: int) -> void:
