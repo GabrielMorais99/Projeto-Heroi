@@ -79,9 +79,9 @@ const LIBRARY: StringName = &"p"
 ## Cor da ruptura na tela nos estalos de poder: roxo azulado.
 @export var snap_rift_color: Color = Color(0.58, 0.48, 1.0)
 @export var snap_spark_size: float = 0.5
-## Traços circulares que giram em volta do herói no estalo.
-@export var snap_swirl_color: Color = Color(1.0, 0.72, 0.68, 0.9)
-@export var snap_swirl_count: int = 3
+## Traços em arco que giram em volta do herói no estalo (azul-violeta, na paleta do estalo).
+@export var snap_swirl_color: Color = Color(0.62, 0.72, 1.0, 0.85)
+@export var snap_swirl_count: int = 2
 ## Braços baixos: quanto a pose de mão no bolso pesa sobre as animações capturadas (0 a 1).
 @export_range(0.0, 1.0) var pocket_weight: float = 0.8
 ## A cada quantos desvios ele apara o golpe com as costas da mão (0 desliga).
@@ -188,6 +188,7 @@ var _transform_serial: int = 0
 var _was_airborne: bool = false
 var _hand_twist: HeroBoneOffset
 var _paper_material: ShaderMaterial
+var _swirl_shader: Shader
 var _snap_kind: StringName = &""
 var _rest_basis: Basis
 var _token_tween: Tween
@@ -776,36 +777,78 @@ func _play_snap(during_attack: bool = false) -> void:
 	_snap_tween.tween_property(_snap_pose, ^"influence", 0.0, snap_lower)
 
 
-## Traços de pincel em arco em volta do corpo: aparecem, giram e somem.
+## Traços de pincel em arco em volta do corpo: abertos, afinados nas pontas, girando em
+## sentidos opostos e sumindo pela cauda.
 func _spawn_swirls() -> void:
+	var shader := _get_swirl_shader()
+	var duration := 0.3
 	for i in snap_swirl_count:
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.albedo_color = snap_swirl_color
-		var mesh := TorusMesh.new()
-		mesh.inner_radius = 0.93
-		mesh.outer_radius = 1.0
-		mesh.rings = 24
-		mesh.ring_segments = 4
-		mesh.material = material
+		var direction := 1.0 if i % 2 == 0 else -1.0
+		var arc_angle := randf_range(deg_to_rad(205.0), deg_to_rad(260.0))
+		var material := ShaderMaterial.new()
+		material.shader = shader
+		material.set_shader_parameter(&"color", snap_swirl_color)
+		material.set_shader_parameter(&"progress", 0.0)
+		var mesh := _build_swirl_arc_mesh(arc_angle, 0.032, direction, material)
+		var pivot := Node3D.new()
 		var swirl := MeshInstance3D.new()
 		swirl.mesh = mesh
 		swirl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_player.get_parent().add_child(swirl)
-		swirl.global_position = _player.global_position + Vector3.UP * (0.5 + 0.45 * i)
-		swirl.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
-		var radius := 0.55 + 0.12 * i
-		swirl.scale = Vector3(radius * 0.5, 0.25, radius * 0.5)
-		var spin := swirl.create_tween().set_ignore_time_scale(true).set_parallel()
-		spin.tween_property(swirl, ^"scale", Vector3(radius, 0.25, radius), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-		spin.tween_property(swirl, ^"rotation:y", swirl.rotation.y + TAU * 0.8, 0.45)
-		spin.tween_property(material, ^"albedo_color:a", 0.0, 0.3).set_delay(0.15)
-		spin.chain().tween_callback(swirl.queue_free)
+		pivot.add_child(swirl)
+		_player.get_parent().add_child(pivot)
+		pivot.global_position = _player.global_position + Vector3.UP * (0.65 + 0.55 * i)
+		var tilt_x := (0.38 if i % 2 == 0 else -0.45) + randf_range(-0.12, 0.12)
+		var tilt_z := (-0.28 if i % 2 == 0 else 0.32) + randf_range(-0.12, 0.12)
+		pivot.rotation = Vector3(tilt_x, randf() * TAU, tilt_z)
+		var radius := 0.58 + 0.14 * i
+		swirl.scale = Vector3(radius * 0.65, 1.0, radius * 0.65)
+		var spin := pivot.create_tween().set_ignore_time_scale(true).set_parallel()
+		spin.tween_property(swirl, ^"scale", Vector3(radius * 1.1, 1.0, radius * 1.1), duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		spin.tween_property(swirl, ^"rotation:y", direction * deg_to_rad(220.0), duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		spin.tween_property(material, ^"shader_parameter/progress", 1.0, duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		spin.chain().tween_callback(pivot.queue_free)
 
 
-## Clarão curto na ponta dos dedos, no instante do estalo.
+func _get_swirl_shader() -> Shader:
+	if _swirl_shader == null:
+		_swirl_shader = Shader.new()
+		_swirl_shader.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
+uniform vec4 color : source_color = vec4(0.62, 0.72, 1.0, 0.85);
+uniform float progress : hint_range(0.0, 1.0) = 0.0;
+void fragment() {
+	float tail_cut = smoothstep(progress * 1.15 - 0.15, progress * 1.15 + 0.35, UV.x);
+	float edge = sin(UV.y * 3.14159265);
+	float tip = smoothstep(0.0, 0.2, UV.x) * smoothstep(1.0, 0.88, UV.x);
+	float fade = 1.0 - smoothstep(0.65, 1.0, progress);
+	ALBEDO = color.rgb * (0.75 + 0.45 * edge);
+	ALPHA = color.a * tail_cut * tip * edge * fade;
+}
+"""
+	return _swirl_shader
+
+
+# Fita fina em arco aberto (UV.x: 0 = cauda, 1 = ponta; largura afinando nas duas pontas).
+func _build_swirl_arc_mesh(arc_angle: float, half_width: float, direction: float, material: Material, segments: int = 28) -> ImmediateMesh:
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+	for s in segments + 1:
+		var t := float(s) / float(segments)
+		var angle := t * arc_angle * direction
+		var taper := sin(t * PI) * pow(maxf(t, 0.001), 0.35)
+		var w := half_width * taper
+		var ca := cos(angle)
+		var sa := sin(angle)
+		mesh.surface_set_uv(Vector2(t, 0.0))
+		mesh.surface_add_vertex(Vector3(ca * (1.0 + w), 0.0, -sa * (1.0 + w)))
+		mesh.surface_set_uv(Vector2(t, 1.0))
+		mesh.surface_add_vertex(Vector3(ca * (1.0 - w), 0.0, -sa * (1.0 - w)))
+	mesh.surface_end()
+	return mesh
+
+
+## Clarão estrelado curto na ponta dos dedos, no instante do estalo.
 func _spawn_spark() -> void:
 	_spawn_swirls()
 	# Ruptura na tela, a partir dos dedos: forte e na cor da dimensão na troca; ciano nos poderes.
@@ -819,22 +862,59 @@ func _spawn_spark() -> void:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	material.billboard_keep_scale = true
+	material.vertex_color_use_as_albedo = true
 	material.albedo_color = snap_spark_color
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 12
-	mesh.rings = 6
-	mesh.material = material
 	var spark := MeshInstance3D.new()
-	spark.mesh = mesh
+	spark.mesh = _build_spark_star_mesh(material)
+	spark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_player.get_parent().add_child(spark)
 	spark.global_position = _fingertips[1 if _snap_pose.left else 0].global_position
-	spark.scale = Vector3.ONE * snap_spark_size * 0.15
+	spark.scale = Vector3.ONE * snap_spark_size * 0.2
 	var burst := spark.create_tween().set_ignore_time_scale(true).set_parallel()
-	burst.tween_property(spark, ^"scale", Vector3.ONE * snap_spark_size, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	burst.tween_property(material, ^"albedo_color:a", 0.0, 0.16)
+	burst.tween_property(spark, ^"scale", Vector3.ONE * snap_spark_size * 1.35, 0.18).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	burst.tween_property(material, ^"albedo_color:a", 0.0, 0.18).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	burst.chain().tween_callback(spark.queue_free)
+
+
+# Estrela de 4 pontas principais + 4 diagonais curtas no plano XY (billboard para a câmera).
+func _build_spark_star_mesh(material: Material) -> ImmediateMesh:
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, material)
+	var rays: Array[Array] = [
+		[Vector3.RIGHT, 1.0, 0.11],
+		[Vector3.UP, 1.0, 0.11],
+		[Vector3(0.7071, 0.7071, 0.0), 0.48, 0.06],
+		[Vector3(-0.7071, 0.7071, 0.0), 0.48, 0.06],
+	]
+	var center_color := Color(1.0, 1.0, 1.0, 1.0)
+	var mid_color := Color(1.0, 1.0, 1.0, 0.35)
+	var tip_color := Color(1.0, 1.0, 1.0, 0.0)
+	for ray: Array in rays:
+		var dir: Vector3 = ray[0]
+		var length: float = ray[1]
+		var half_w: float = ray[2]
+		var perp := Vector3(-dir.y, dir.x, 0.0) * half_w
+		var tip_a := dir * length
+		var tip_b := -dir * length
+		for tip: Vector3 in [tip_a, tip_b]:
+			mesh.surface_set_color(center_color)
+			mesh.surface_add_vertex(Vector3.ZERO)
+			mesh.surface_set_color(mid_color)
+			mesh.surface_add_vertex(perp)
+			mesh.surface_set_color(tip_color)
+			mesh.surface_add_vertex(tip)
+			mesh.surface_set_color(center_color)
+			mesh.surface_add_vertex(Vector3.ZERO)
+			mesh.surface_set_color(tip_color)
+			mesh.surface_add_vertex(tip)
+			mesh.surface_set_color(mid_color)
+			mesh.surface_add_vertex(-perp)
+	mesh.surface_end()
+	return mesh
 
 
 ## Parado e livre, o herói joga a ficha para o alto e apanha. Qualquer ação cancela.

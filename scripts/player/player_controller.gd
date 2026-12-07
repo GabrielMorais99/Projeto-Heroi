@@ -501,7 +501,9 @@ func _unhandled_input(event: InputEvent) -> void:
 # Presciência (GDD 4.1): decide se o golpe conecta. Dash recém-iniciado = desvio
 # perfeito; segurando Ctrl = desvio automático; senão, acerta.
 func _can_receive_hit(hit: HitData) -> bool:
-	if health.is_dead() or _prescience_left > 0.0 or paper_mode:
+	if health.is_dead() or _prescience_left > 0.0 or wall_mode:
+		return false
+	if paper_mode and not _is_awake_exiled(hit.attacker):
 		return false
 	var rules := Trust.rules
 	if is_invulnerable:
@@ -513,6 +515,13 @@ func _can_receive_hit(hit: HitData) -> bool:
 		_prescience_dodge(hit, false)
 		return false
 	return true
+
+
+func _is_awake_exiled(attacker: Node) -> bool:
+	if not is_instance_valid(attacker):
+		return false
+	var lock := attacker.get_node_or_null(^"PlaneLock") as PlaneLock
+	return lock != null and lock.awake and lock.is_drawn()
 
 
 func _prescience_dodge(hit: HitData, perfect: bool) -> void:

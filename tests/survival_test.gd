@@ -41,6 +41,7 @@ func _initialize() -> void:
 	data.travel_time = 30.0
 	data.squad_interval = 0.1
 	root.add_child(main)
+	current_scene = main
 	director.round_cleared.connect(func(number: int, grade: int) -> void: _cleared.append([number, grade]))
 	director.game_over.connect(func(result: Dictionary) -> void: _over.append(result))
 	await create_timer(0.1).timeout
@@ -75,6 +76,77 @@ func _initialize() -> void:
 	player.global_position = director.district.anchor + Vector3.UP * 0.5
 	player.reset_physics_interpolation()
 	_check(await _wait_until(func() -> bool: return director.phase == 2 and not director.living().is_empty(), 3.0), "round 2 começa quando o herói chega")
+
+	# Exilado esquecido longe: marcador aparece no HUD e Exílio puxa de volta de qualquer distância.
+	while director.remaining() > 1:
+		for enemy in director.living().duplicate():
+			if director.remaining() <= 1:
+				break
+			enemy.get_node("Health").damage(99999.0)
+		await process_frame
+	await _wait_until(func() -> bool: return director.living().size() == 1, 3.0)
+	var straggler = director.living()[0]
+	var straggler_lock = straggler.get_node("PlaneLock")
+	player.banish_target(straggler_lock)
+	straggler.global_position = player.global_position + Vector3(32.0, 0.0, 0.0)
+	straggler.reset_physics_interpolation()
+	await process_frame
+	await process_frame
+	var panel = director.get_node("SurvivalLayer").get_child(0)
+	_check(director.exiled_living().size() == 1, "exilado restante contabilizado no round")
+	_check(panel.is_marker_active() and panel.marker_label() == "EXILADO", "marcador EXILADO aparece quando só sobra exilado")
+	var banish: Resource = load("res://data/edits/banish.tres")
+	_check(banish.display_label(player) == "Puxar Exílio", "rótulo do Exílio indica retorno global")
+	banish.execute(player)
+	await process_frame
+	await process_frame
+	var pulled_gap: float = (straggler.global_position - player.global_position).length()
+	_check(not straggler_lock.is_drawn() and straggler_lock.is_with_hero(), "Exílio traz de volta o exilado distante")
+	_check(pulled_gap <= 10.0, "exilado distante é puxado para perto do herói (%.1f m)" % pulled_gap)
+	_check(not panel.is_marker_active(), "marcador EXILADO some após retorno")
+
+	# Duelo no Modo Desenho: inimigo 3D não acerta o herói; exilado acordado acerta (e Presciência desvia).
+	var runner = straggler.get_node("AttackRunner")
+	straggler.global_position = player.global_position + Vector3(0.0, 0.0, 1.0)
+	straggler.get_node("Visual").rotation.y = 0.0
+	straggler.reset_physics_interpolation()
+	player.call(&"_set_paper", true)
+	health.restore()
+	var hp_3d: float = health.current
+	runner.start_attack(straggler.stats.attack)
+	for _f in 25:
+		runner.process_attack(1.0 / 60.0, true)
+		await physics_frame
+	_check(health.current == hp_3d, "em Modo Desenho, golpe de inimigo 3D não acerta o herói")
+
+	player.banish_target(straggler_lock)
+	straggler_lock.wake()
+	var hp_paper: float = health.current
+	runner.start_attack(straggler.stats.attack)
+	for _f in 25:
+		runner.process_attack(1.0 / 60.0, true)
+		await physics_frame
+	_check(health.current < hp_paper, "em Modo Desenho, golpe de exilado acordado acerta o herói (%.0f -> %.0f)" % [hp_paper, health.current])
+
+	var paper_dodges: Array[int] = [0]
+	var dodge_cb := func(_perfect: bool) -> void: paper_dodges[0] += 1
+	player.prescience_dodged.connect(dodge_cb)
+	var hp_dodge: float = health.current
+	var press := InputEventAction.new()
+	press.action = &"prescience"
+	press.pressed = true
+	Input.parse_input_event(press)
+	runner.start_attack(straggler.stats.attack)
+	for _f in 25:
+		runner.process_attack(1.0 / 60.0, true)
+		await physics_frame
+	var release := InputEventAction.new()
+	release.action = &"prescience"
+	release.pressed = false
+	Input.parse_input_event(release)
+	player.prescience_dodged.disconnect(dodge_cb)
+	_check(paper_dodges[0] > 0 and health.current == hp_dodge, "Presciência (Ctrl) desvia do golpe do exilado acordado no Modo Desenho")
+	player.call(&"_set_paper", false)
 	await _win_round(director)
 
 	# Rounds 3 e 4 por tempo esgotado (a Produção vem até o herói).

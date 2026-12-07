@@ -7,6 +7,7 @@ const INK := Color(0.03, 0.04, 0.06, 0.88)
 const LIVE := Color(1.0, 0.25, 0.3)
 const DIM := Color(0.7, 0.74, 0.82)
 const GUIDE := Color(0.55, 0.78, 1.0)
+const EXILE := Color(0.76, 0.55, 1.0)
 const EDGE: float = 70.0
 const TOP: float = 180.0
 
@@ -15,6 +16,7 @@ var _hint: String = ""
 var _marker: bool = false
 var _marker_at: Vector3
 var _marker_label: String = ""
+var _marker_color: Color = GUIDE
 var _title: String = ""
 var _result: Dictionary = {}
 var _restart_hint: String = ""
@@ -39,12 +41,21 @@ func set_hint(text: String) -> void:
 		queue_redraw()
 
 
-func set_marker(active: bool, world_position: Vector3, label: String) -> void:
-	if active != _marker:
+func set_marker(active: bool, world_position: Vector3, label: String, color: Color = GUIDE) -> void:
+	if active != _marker or color != _marker_color:
 		queue_redraw()
 	_marker = active
 	_marker_at = world_position
 	_marker_label = label
+	_marker_color = color
+
+
+func is_marker_active() -> bool:
+	return _marker
+
+
+func marker_label() -> String:
+	return _marker_label
 
 
 func show_results(title: String, result: Dictionary, restart_hint: String) -> void:
@@ -113,10 +124,10 @@ func _draw_marker(font: Font) -> void:
 		var forward := direction.normalized()
 		var side := forward.orthogonal()
 		draw_colored_polygon(PackedVector2Array([point + forward * 16.0,
-				point - forward * 8.0 + side * 11.0, point - forward * 8.0 - side * 11.0]), GUIDE)
+				point - forward * 8.0 + side * 11.0, point - forward * 8.0 - side * 11.0]), _marker_color)
 	else:
 		draw_colored_polygon(PackedVector2Array([point + Vector2(0, -13), point + Vector2(10, 0),
-				point + Vector2(0, 13), point + Vector2(-10, 0)]), GUIDE)
+				point + Vector2(0, 13), point + Vector2(-10, 0)]), _marker_color)
 	var meters := camera.global_position.distance_to(_marker_at)
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	if player:

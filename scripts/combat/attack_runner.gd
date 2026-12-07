@@ -213,6 +213,8 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 	var own_layer := get_layer()
 	var hit_layer := own_layer
 	var hero := _actor as PlayerController
+	var target_hero := target.get_parent() as PlayerController
+	var attacker_lock := _actor.get_node_or_null(^"PlaneLock") as PlaneLock
 	if hero and hero.paper_mode and not Dimension.is_2d():
 		# Herói em Modo Desenho: ele é desenho, então só luta com quem também é (os exilados).
 		# O golpe acorda o exilado, que continua desenho no chão. Quem está em 3D não interage.
@@ -220,6 +222,10 @@ func _on_hitbox_entered(area: Area3D, source: Area3D) -> void:
 		if not lock or not lock.is_drawn():
 			return
 		lock.wake()
+		hit_layer = target.layer
+	elif target_hero and target_hero.paper_mode and not target_hero.wall_mode \
+			and not Dimension.is_2d() and attacker_lock and attacker_lock.awake and attacker_lock.is_drawn():
+		# Exilado acordado no Modo Desenho: seus golpes alcançam o herói desenhado no papel.
 		hit_layer = target.layer
 	elif current_attack.cuts_dimensions:
 		var lock := target.get_parent().get_node_or_null(^"PlaneLock") as PlaneLock

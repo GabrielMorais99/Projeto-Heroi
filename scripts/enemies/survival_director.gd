@@ -85,6 +85,18 @@ func living() -> Array[EnemyGrunt]:
 	return _alive
 
 
+## Inimigos vivos deste round que estão no Exílio (desenhos noutra camada).
+func exiled_living() -> Array[EnemyGrunt]:
+	var found: Array[EnemyGrunt] = []
+	for enemy: EnemyGrunt in _alive:
+		if not is_instance_valid(enemy):
+			continue
+		var lock := enemy.get_node_or_null(^"PlaneLock") as PlaneLock
+		if lock and lock.is_drawn():
+			found.append(enemy)
+	return found
+
+
 func budget_for(number: int) -> int:
 	return data.base_budget + data.budget_per_round * number
 
@@ -420,6 +432,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_timer = 0.0
 
 
+func _only_exiled_remaining() -> bool:
+	if phase != Phase.FIGHT or not _queue.is_empty() or _alive.is_empty():
+		return false
+	return exiled_living().size() == _alive.size()
+
+
+func _nearest_exiled() -> EnemyGrunt:
+	var best: EnemyGrunt = null
+	var best_distance := INF
+	for enemy: EnemyGrunt in exiled_living():
+		var distance := enemy.global_position.distance_to(_player.global_position)
+		if distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
+
+
 func _refresh_panel() -> void:
 	var where := district.title
 	# Com ocorrência, o letreiro diz o caso e o marcador continua dizendo o lugar.
@@ -428,6 +457,9 @@ func _refresh_panel() -> void:
 		what = "%s  ·  ou  %s  ·  %s" % [what, alternative_occurrence.title_for(alternative_district.title), alternative_district.title]
 	var hint := ""
 	var marker := false
+	var marker_at := guide().anchor + Vector3.UP * 2.0
+	var marker_label := guide().title
+	var marker_color := SurvivalPanel.GUIDE
 	match phase:
 		Phase.BREAK:
 			marker = not _hero_at(guide())
@@ -443,11 +475,21 @@ func _refresh_panel() -> void:
 			else:
 				_panel.set_status("%s  ·  round %d  ·  vá até %s" % [data.title, round_number, where])
 		Phase.FIGHT:
-			_panel.set_status("%s  ·  round %d  ·  %s  ·  restam %d" % [data.title, round_number, where, remaining()])
+			if _only_exiled_remaining():
+				var target := _nearest_exiled()
+				marker = target != null
+				if target:
+					marker_at = target.global_position + Vector3.UP * 1.6
+					marker_label = "EXILADO"
+					marker_color = SurvivalPanel.EXILE
+				hint = "Exílio traz de volta  ·  Modo Desenho luta no papel"
+				_panel.set_status("%s  ·  round %d  ·  %s  ·  %d no Exílio" % [data.title, round_number, where, remaining()])
+			else:
+				_panel.set_status("%s  ·  round %d  ·  %s  ·  restam %d" % [data.title, round_number, where, remaining()])
 		Phase.OVER:
 			_panel.set_status("")
 	_panel.set_hint(hint)
-	_panel.set_marker(marker, guide().anchor + Vector3.UP * 2.0, guide().title)
+	_panel.set_marker(marker, marker_at, marker_label, marker_color)
 
 
 func _alert(text: String) -> void:
