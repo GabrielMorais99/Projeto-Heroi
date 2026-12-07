@@ -80,6 +80,13 @@ var _hold_blocked: Dictionary[StringName, bool] = {}
 var mark_marker: TeleportMarker
 var mark_position: Vector3
 var mark_layer: int = -1
+## Corrida: liga saindo do dash com Shift apertado (ou segurando Shift com o direcional) e
+## desliga ao soltar um dos dois. `_dash_held` é há quanto tempo (s) Shift está apertado.
+var _running: bool = false
+var _pivoting: bool = false
+var _dash_held: float = 0.0
+## Velocidade de queda (m/s) no último pouso, gravada antes do sinal `landed`.
+var landing_speed: float = 0.0
 var _dash_left: float = 0.0
 var _cooldown_left: float = 0.0
 var _dash_direction: Vector3
@@ -824,6 +831,7 @@ func _on_hit_received(hit: HitData) -> void:
 	_attacks.cancel()
 	_buffer_left = 0.0
 	_coyote_left = 0.0
+	_pivoting = false
 	velocity = _constrain_velocity(hit.knockback_world)
 	_hitstun_left = hit.hitstun
 	_flash_left = 0.08
@@ -906,6 +914,10 @@ func _physics_process(delta: float) -> void:
 		_counter_left = maxf(0.0, _counter_left - delta)
 		if _counter_left == 0.0:
 			_apply_damage_multiplier()
+	var dash_held := Input.is_action_pressed("dash")
+	_dash_held = _dash_held + delta if dash_held else 0.0
+	if not dash_held or get_move_direction().is_zero_approx() or paper_mode:
+		_running = false
 	if paste_aim != null:
 		paste_aim.update_aim()
 		# A câmera acompanha o movimento também quando a mira está no plano 2D.
@@ -975,6 +987,7 @@ func _physics_process(delta: float) -> void:
 				_attacks.preserve_attack_for_dash(stats.dash_duration)
 			var dash_facing := facing_direction if direction.is_zero_approx() else direction
 			_dash_direction = _constrain_velocity(dash_facing).normalized()
+			_pivoting = false
 			_dash_left = stats.dash_duration
 			_dash_started_at = _clock
 			_air_dash_used = not grounded
@@ -1015,6 +1028,9 @@ func _physics_process(delta: float) -> void:
 		_dash_left = maxf(0.0, _dash_left - delta)
 		if _dash_left <= 0.0:
 			var exit_speed := Vector2(velocity.x, velocity.z).limit_length(stats.move_speed)
+			if dash_held and not paper_mode:
+				_running = not direction.is_zero_approx()
+				exit_speed = Vector2(_dash_direction.x, _dash_direction.z) * stats.move_speed
 			velocity.x = exit_speed.x
 			velocity.z = exit_speed.y
 			_cooldown_left = stats.dash_cooldown
@@ -1026,6 +1042,7 @@ func _physics_process(delta: float) -> void:
 
 func _slide(grounded: bool) -> void:
 	velocity = _constrain_velocity(velocity)
+	var fall_speed := maxf(0.0, -velocity.y)
 	move_and_slide()
 	if Dimension.is_2d():
 		global_position = Dimension.project_to_plane(global_position)
@@ -1033,16 +1050,40 @@ func _slide(grounded: bool) -> void:
 		_attacks.reset_air_route()
 		_air_jumps_left = stats.air_jumps
 		_air_dash_used = false
+		landing_speed = fall_speed
 		landed.emit()
 
 
 func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	if _attacks.is_attacking():
+		_pivoting = false
 		var motion := direction * stats.move_speed * _attacks.get_move_multiplier()
 		motion += facing_direction * _attacks.get_lunge_speed()
 		velocity.x = motion.x
 		velocity.z = motion.z
 		return
+	if not paper_mode and not wall_mode:
+		if direction.is_zero_approx():
+			_running = false
+		elif _dash_held > stats.run_hold_time:
+			_running = true
+		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+		if grounded:
+			horizontal = _ground_motion(horizontal, direction, delta)
+		else:
+			_pivoting = false
+			horizontal = _air_motion(horizontal, direction, delta)
+		# O corpo segue a velocidade só com o direcional: sem ele (fim do empurrão de um golpe
+		# recebido, freada), continua olhando para onde estava.
+		var look := direction
+		if not _pivoting and not direction.is_zero_approx() and horizontal.length() > stats.face_velocity_speed:
+			look = horizontal
+		if not look.is_zero_approx():
+			_face(look, delta, stats.pivot_face_rate if _pivoting else stats.standing_face_rate)
+		velocity.x = horizontal.x
+		velocity.z = horizontal.z
+		return
+	_pivoting = false
 	var rate := stats.ground_acceleration if grounded else stats.air_acceleration
 	if direction.is_zero_approx():
 		rate = stats.ground_deceleration if grounded else stats.air_deceleration
@@ -1052,6 +1093,63 @@ func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	horizontal = horizontal.move_toward(direction * stats.move_speed, rate * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+
+func is_running() -> bool:
+	return _running
+
+
+func is_pivoting() -> bool:
+	return _pivoting
+
+
+func _ground_motion(horizontal: Vector3, direction: Vector3, delta: float) -> Vector3:
+	var speed := horizontal.length()
+	var heading := horizontal.normalized()
+	var brake := stats.run_brake if speed > stats.walk_speed else stats.walk_brake
+	if direction.is_zero_approx():
+		_pivoting = false
+		return heading * move_toward(speed, 0.0, brake * delta)
+	var desired := direction.normalized()
+	var angle := heading.signed_angle_to(desired, Vector3.UP)
+	if speed > stats.pivot_min_speed and absf(angle) > deg_to_rad(stats.pivot_angle):
+		_pivoting = true
+	elif _pivoting and absf(angle) < deg_to_rad(stats.pivot_cancel_angle):
+		# Desistiu da reversão (direcional de volta para a frente): segue sem frear.
+		_pivoting = false
+	if _pivoting:
+		speed = move_toward(speed, 0.0, stats.pivot_brake * delta)
+		if speed <= stats.pivot_exit_speed:
+			_pivoting = false
+			return desired * speed
+		return heading * speed
+	var target := stats.move_speed if _running else stats.walk_speed * direction.length()
+	var run_fraction := clampf(inverse_lerp(stats.walk_speed, stats.move_speed, speed), 0.0, 1.0)
+	var accel := stats.walk_acceleration if speed < stats.walk_speed else lerpf(
+			stats.run_acceleration, stats.run_top_acceleration, run_fraction)
+	if speed < stats.steer_start_speed:
+		heading = desired
+	elif Dimension.is_2d():
+		if heading.dot(desired) < 0.0:
+			return heading * move_toward(speed, 0.0, brake * delta)
+	else:
+		var turn := lerpf(stats.walk_turn_rate, stats.run_turn_rate, run_fraction) * delta
+		heading = heading.rotated(Vector3.UP, clampf(angle, -turn, turn))
+		if absf(angle) > deg_to_rad(stats.curve_angle) and speed > stats.walk_speed:
+			return heading * move_toward(speed, minf(target, stats.walk_speed), stats.curve_brake * delta)
+	return heading * move_toward(speed, target, (brake if speed > target else accel) * delta)
+
+
+## No ar: o direcional guia a velocidade, mas o embalo de um pulo correndo ou de um dash só
+## se perde no ritmo do ar (`air_deceleration`), não no da aceleração.
+func _air_motion(horizontal: Vector3, direction: Vector3, delta: float) -> Vector3:
+	if direction.is_zero_approx():
+		return horizontal.move_toward(Vector3.ZERO, stats.air_deceleration * delta)
+	var target_speed := stats.move_speed if _running else stats.walk_speed
+	var speed := horizontal.length()
+	if speed > target_speed:
+		target_speed = move_toward(speed, target_speed, stats.air_deceleration * delta)
+	return horizontal.move_toward(direction * target_speed, stats.air_acceleration * delta)
 
 
 func equip_sword(data: SwordData) -> void:
@@ -1137,7 +1235,7 @@ func is_floor_drawing() -> bool:
 	return paper_mode and not wall_mode and not Dimension.is_2d()
 
 
-func _face(direction: Vector3, delta: float) -> void:
+func _face(direction: Vector3, delta: float, max_rate: float = 0.0) -> void:
 	if is_floor_drawing():
 		var side := direction.dot(paper_side)
 		if absf(side) < 0.2:
@@ -1150,5 +1248,8 @@ func _face(direction: Vector3, delta: float) -> void:
 		_facing.rotation.y = yaw
 		if not is_equal_approx(previous_yaw, yaw):
 			_facing.reset_physics_interpolation()
+		return
+	if max_rate > 0.0:
+		_facing.rotation.y = rotate_toward(_facing.rotation.y, yaw, max_rate * delta)
 		return
 	_facing.rotation.y = lerp_angle(_facing.rotation.y, yaw, 1.0 - exp(-stats.turn_speed * delta))

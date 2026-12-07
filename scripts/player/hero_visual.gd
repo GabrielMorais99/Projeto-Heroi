@@ -133,12 +133,50 @@ const LIBRARY: StringName = &"p"
 @export var dash_ghost_interval: float = 0.03
 @export var dash_ghost_duration: float = 0.3
 @export var dash_ghost_color: Color = Color(0.45, 0.92, 1.0, 0.7)
-## Velocidade (m/s) em que cada ciclo foi animado; usada para os pés não patinarem.
-@export var walk_reference_speed: float = 1.5
-## Abaixo desta velocidade (m/s) ele anda em vez de correr.
+## Velocidade natural (m/s) de cada ciclo: a do pé apoiado no clipe "no lugar", já na escala
+## do modelo. São os pontos da mistura da locomoção; a passada só muda de ritmo fora deles.
+@export var walk_reference_speed: float = 1.07
+@export var jog_reference_speed: float = 5.9
+@export var sprint_reference_speed: float = 8.3
+## Abaixo desta velocidade (m/s), e sem segurar a corrida, ele anda de mãos nos bolsos.
 @export var walk_max_speed: float = 3.0
-@export var jog_reference_speed: float = 3.6
-@export var sprint_reference_speed: float = 7.0
+## Limites da escala da passada (velocidade / velocidade natural da mistura).
+@export var stride_scale_min: float = 0.45
+@export var stride_scale_max: float = 1.4
+## Quanto o clipe que domina a mistura manda na passada entre dois pontos, por trecho
+## (caminhada-trote, trote-corrida); 1 = média simples pelos pesos. Ver _natural_speed.
+@export var stride_blend_power: PackedFloat32Array = [2.0, 1.0]
+## Abaixo desta velocidade (m/s) ele fica parado (idle, fora da mistura); troca em `idle_blend_time` s.
+@export var idle_speed: float = 0.15
+@export var idle_blend_time: float = 0.15
+## Filtro da velocidade que vai para a mistura (s): só tira o tremor da física.
+@export var loco_filter_time: float = 0.03
+## Tempo (s) para as mãos entrarem ou saírem dos bolsos.
+@export var pocket_blend_time: float = 0.15
+## Pouso: abaixo desta velocidade (m/s) é parado (clipe de pouso); acima, só o quadril afunda.
+@export var land_still_speed: float = 0.5
+## Queda mais lenta que isto (m/s) é o chão piscando (meio-fio, crista de rampa): sem pouso.
+@export var land_min_speed: float = 2.0
+## Velocidade de queda (m/s) do pouso leve e do pesado: o pouso cresce entre as duas.
+@export var land_soft_speed: float = 4.0
+@export var land_hard_speed: float = 14.0
+## Pouso parado: início no clipe (s), duração (s, do leve ao pesado) e ritmo.
+@export var land_start: float = 0.08
+@export var land_duration_min: float = 0.18
+@export var land_duration_max: float = 0.35
+@export var land_play_speed: float = 1.2
+## Pouso andando ou correndo: quanto o quadril afunda (m, do leve ao pesado).
+@export var land_dip_min: float = 0.06
+@export var land_dip_max: float = 0.10
+## Molas do VRM em tempo de execução (o asset importado fica como está). As cadeias são
+## separadas pelo nome das juntas: aba do paletó e cabelo.
+@export var coat_joint_tag: String = "CoatSkirt"
+@export var coat_gravity: float = 0.3
+@export var coat_drag: float = 0.35
+@export var coat_stiffness: float = 0.5
+@export var hair_joint_tag: String = "HairJoint"
+@export var hair_gravity: float = 0.1
+@export var hair_stiffness: float = 0.55
 ## Acima desta fração da velocidade máxima o herói usa a corrida.
 @export_range(0.0, 1.0) var sprint_threshold: float = 0.6
 ## Malha da cápsula antiga: o controlador pisca o dano nela; copiamos para o modelo.
@@ -152,7 +190,10 @@ var _tree: AnimationTree
 var _shot: AnimationNodeOneShot
 var _action_node: AnimationNodeAnimation
 var _base_state: StringName = &"loco"
+## No chão: parado (idle) ou andando (mistura da locomoção).
+var _ground_state: StringName = &"idle"
 var _loco_speed: float = 0.0
+var _lean: HeroLean
 var _meshes: Array[GeometryInstance3D] = []
 var _action_left: float = 0.0
 ## Golpe em curso: nome da animação, tempo decorrido e os dois trechos (até o impacto e depois).
@@ -285,6 +326,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	_model = model_scene.instantiate() as Node3D
+	_tune_springs(_model)
 	add_child(_model)
 	var model := _model
 	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -298,6 +340,10 @@ func _ready() -> void:
 	var root_lock := HeroRootLock.new()
 	root_lock.name = &"RootLock"
 	skeleton.add_child(root_lock)
+	# Peso no corpo: depois do RootLock (pés já fora do chão) e antes das poses de mão.
+	_lean = HeroLean.new()
+	_lean.name = &"HeroLean"
+	skeleton.add_child(_lean)
 	_dodge_pose = _add_hand_pose(skeleton, &"DodgePose", DODGE_SIDE, {})
 	_player.prescience_dodged.connect(_on_prescience_dodged)
 	_last_position = _player.global_position
@@ -558,15 +604,21 @@ func _camera_side_left() -> bool:
 
 ## Monta a árvore de animação em código (não há cena própria do modelo para guardá-la).
 func _build_tree(model: Node3D) -> void:
+	# Locomoção: caminhada, trote e corrida nas velocidades naturais, com os ciclos
+	# sincronizados (todos fecham o passo juntos). O idle (ciclo de 6 s) fica de fora.
 	var loco := AnimationNodeBlendSpace1D.new()
 	loco.min_space = 0.0
 	loco.max_space = sprint_reference_speed
-	loco.sync = true
-	for point: Array in [[idle_animation, 0.0], [walk_animation, walk_reference_speed],
-			[jog_animation, jog_reference_speed], [sprint_animation, sprint_reference_speed]]:
+	loco.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_CYCLIC_MUTABLE
+	for point: Array in [[walk_animation, walk_reference_speed], [jog_animation, jog_reference_speed],
+			[sprint_animation, sprint_reference_speed]]:
 		var clip := AnimationNodeAnimation.new()
 		clip.animation = point[0]
 		loco.add_blend_point(clip, point[1], -1, String(point[0]).get_slice("/", 1))
+	var idle := AnimationNodeAnimation.new()
+	idle.animation = idle_animation
+	var ground := AnimationNodeTransition.new()
+	ground.xfade_time = idle_blend_time
 	var base := AnimationNodeTransition.new()
 	base.xfade_time = blend_time + 0.05
 	var air := AnimationNodeAnimation.new()
@@ -581,6 +633,8 @@ func _build_tree(model: Node3D) -> void:
 	var root := AnimationNodeBlendTree.new()
 	root.add_node(&"loco", loco)
 	root.add_node(&"loco_scale", AnimationNodeTimeScale.new())
+	root.add_node(&"idle", idle)
+	root.add_node(&"ground", ground)
 	root.add_node(&"air", air)
 	root.add_node(&"rest", rest)
 	root.add_node(&"base", base)
@@ -588,11 +642,15 @@ func _build_tree(model: Node3D) -> void:
 	root.add_node(&"action_seek", AnimationNodeTimeSeek.new())
 	root.add_node(&"action_scale", AnimationNodeTimeScale.new())
 	root.add_node(&"shot", _shot)
+	ground.add_input("idle")
+	ground.add_input("loco")
 	base.add_input("loco")
 	base.add_input("air")
 	base.add_input("rest")
 	root.connect_node(&"loco_scale", 0, &"loco")
-	root.connect_node(&"base", 0, &"loco_scale")
+	root.connect_node(&"ground", 0, &"idle")
+	root.connect_node(&"ground", 1, &"loco_scale")
+	root.connect_node(&"base", 0, &"ground")
 	root.connect_node(&"base", 1, &"air")
 	root.connect_node(&"base", 2, &"rest")
 	root.connect_node(&"action_seek", 0, &"action")
@@ -607,6 +665,7 @@ func _build_tree(model: Node3D) -> void:
 	_tree.anim_player = _tree.get_path_to(_player_animations)
 	_tree.active = true
 	_tree.set(&"parameters/base/transition_request", "loco")
+	_tree.set(&"parameters/ground/transition_request", String(_ground_state))
 
 
 # Solta a árvore ao sair, para não ficar recurso preso no encerramento.
@@ -628,6 +687,83 @@ func _set_base(state: StringName) -> void:
 		_tree.set(&"parameters/base/transition_request", String(state))
 
 
+## O HeroLean só vale no 3D e fora do Modo Desenho.
+func _lean_allowed() -> bool:
+	return not Dimension.is_2d() and not _player.paper_mode and not _player.wall_mode
+
+
+func _set_ground(state: StringName) -> void:
+	if state != _ground_state:
+		_ground_state = state
+		_tree.set(&"parameters/ground/transition_request", String(state))
+
+
+## Velocidade em que o pé da mistura anda sem patinar, numa posição da mistura. Entre dois
+## pontos, o pé apoiado segue o clipe que domina: medido com escala 1, a mistura caminhada-
+## trote continua com a passada da caminhada (cerca de 1,04 m/s) até perto de 2 m/s (o apoio
+## da caminhada dura 60% do ciclo, o do trote 20%); trote e corrida casam pela média. Por
+## isso a velocidade natural sobe com o peso do clipe de cima elevado à potência do trecho.
+func _natural_speed(blend: float) -> float:
+	var points: Array[float] = [walk_reference_speed, jog_reference_speed, sprint_reference_speed]
+	if blend <= points[0]:
+		return points[0]
+	for i in range(1, points.size()):
+		if blend <= points[i]:
+			var weight := (blend - points[i - 1]) / maxf(points[i] - points[i - 1], 0.001)
+			var power := stride_blend_power[i - 1] if i - 1 < stride_blend_power.size() else 1.0
+			return lerpf(points[i - 1], points[i], pow(weight, power))
+	return points[-1]
+
+
+## Escala da passada: a velocidade sobre a velocidade natural da mistura. Abaixo da
+## caminhada e acima da corrida o ritmo segue a velocidade; nos pontos fica em 1.
+func _stride_scale(speed: float) -> float:
+	return clampf(speed / _natural_speed(speed), stride_scale_min, stride_scale_max)
+
+
+## Molas do VRM: troca as cadeias do paletó e do cabelo por cópias ajustadas antes de o
+## modelo entrar na árvore. O VRMSecondary monta a simulação no _ready com elas, e a cada
+## quadro lê gravidade, rigidez e resistência direto do recurso (só reinicia se mudarem as
+## juntas, o centro, os colisores ou a lista de cadeias).
+func _tune_springs(model: Node) -> void:
+	for node: Node in model.find_children("*", "", true, false):
+		var secondary := node as VRMSecondary
+		if not secondary:
+			continue
+		var tuned: Array[VRMSpringBone] = []
+		for spring: VRMSpringBone in secondary.spring_bones:
+			tuned.append(_tuned_spring(spring))
+		secondary.spring_bones = tuned
+
+
+func _tuned_spring(spring: VRMSpringBone) -> VRMSpringBone:
+	if not spring:
+		return spring
+	var joints := ",".join(spring.joint_nodes)
+	var coat := not coat_joint_tag.is_empty() and joints.contains(coat_joint_tag)
+	var hair := not hair_joint_tag.is_empty() and joints.contains(hair_joint_tag)
+	if not coat and not hair:
+		return spring
+	var copy := spring.duplicate() as VRMSpringBone
+	var count := copy.joint_nodes.size()
+	# O valor efetivo é o da junta vezes a escala: escala 1 e o valor em todas as juntas.
+	copy.gravity_power = _filled(count, coat_gravity if coat else hair_gravity)
+	copy.gravity_scale = 1.0
+	copy.stiffness_force = _filled(count, coat_stiffness if coat else hair_stiffness)
+	copy.stiffness_scale = 1.0
+	if coat:
+		copy.drag_force = _filled(count, coat_drag)
+		copy.drag_force_scale = 1.0
+	return copy
+
+
+func _filled(count: int, value: float) -> PackedFloat64Array:
+	var values := PackedFloat64Array()
+	values.resize(count)
+	values.fill(value)
+	return values
+
+
 func _process(delta: float) -> void:
 	_sync_flash()
 	_update_paper()
@@ -642,20 +778,36 @@ func _process(delta: float) -> void:
 		var swinging := acting and action.begins_with("p/Sword")
 		var tilt := Vector3.ZERO if swinging else sword_rest_tilt * (PI / 180.0)
 		_sword.rotation = _sword.rotation.lerp(tilt, minf(1.0, delta * 16.0))
+	# A mistura recebe a velocidade real do corpo, só com um filtro curto contra o tremor da
+	# física; parado (abaixo de idle_speed) sai da mistura para o idle.
+	_loco_speed = lerpf(_loco_speed, speed, 1.0 - exp(-delta / maxf(loco_filter_time, 0.001)))
+	# Volta a andar com uma folga (1,5×) para não piscar no limite.
+	if _loco_speed < idle_speed:
+		_set_ground(&"idle")
+	elif _loco_speed > idle_speed * 1.5:
+		_set_ground(&"loco")
 	# As animações capturadas ("m/") já vêm com as mãos certas; o giro corretivo é das outras.
-	# Na locomoção, a postura parada é capturada e a caminhada não: o peso acompanha a mistura.
-	var twist := clampf(_loco_speed / walk_reference_speed, 0.0, 1.0) if _base_state == &"loco" else 1.0
+	# Na locomoção, a postura parada é capturada e a caminhada não: o peso acompanha a troca.
+	var twist := (1.0 if _ground_state == &"loco" else 0.0) if _base_state == &"loco" else 1.0
 	if acting:
 		twist = 0.0 if action.begins_with("m/") else 1.0
 	_hand_twist.influence = move_toward(_hand_twist.influence, twist, delta * 8.0)
 	# Mãos nos bolsos parado, andando e nos golpes capturados; livres na corrida e no ar.
-	var calm := action.begins_with("m/") if acting else (_base_state == &"loco" and _loco_speed < walk_max_speed)
+	var calm := action.begins_with("m/") if acting else (_base_state == &"loco"
+			and not _player.is_running() and _loco_speed < walk_max_speed)
 	var pocket_target := pocket_weight if calm and grounded else 0.0
+	var pocket_rate := pocket_weight / maxf(pocket_blend_time, 0.01)
 	for pocket in _pockets:
 		if _sword_drawn and pocket == _pockets[0]:
 			pocket.influence = 0.0
 			continue
-		pocket.influence = move_toward(pocket.influence, pocket_target, delta * 5.0)
+		pocket.influence = move_toward(pocket.influence, pocket_target, delta * pocket_rate)
+	# Peso no corpo só de pé no chão, no 3D, fora do Modo Desenho e sem golpe nem gesto. Uma
+	# ação que já soltou o controle e se desfaz na locomoção (o pulo, ao pousar andando) não
+	# conta como golpe: senão um pulinho pousaria sem afundo.
+	var busy := _action_left > 0.0 or (acting and speed < 0.4)
+	_lean.engaged = grounded and not busy and _lean_allowed() and _snap_pose.influence <= 0.0 \
+			and _gesture_pose.influence <= 0.0
 	_update_token(delta)
 	_last_position = _player.global_position
 	_was_airborne = not grounded
@@ -671,11 +823,8 @@ func _process(delta: float) -> void:
 		_set_base(&"rest")
 	else:
 		_set_base(&"loco")
-	# A velocidade da mistura segue a do corpo com um pequeno atraso, para a passada trocar
-	# aos poucos em vez de saltar de parado para corrida.
-	_loco_speed = lerpf(_loco_speed, speed, 1.0 - exp(-9.0 * delta))
 	_tree.set(&"parameters/loco/blend_position", minf(_loco_speed, sprint_reference_speed))
-	_tree.set(&"parameters/loco_scale/scale", clampf(speed / sprint_reference_speed, 1.0, 1.8))
+	_tree.set(&"parameters/loco_scale/scale", _stride_scale(_loco_speed))
 	if _action_left > 0.0:
 		_action_left = maxf(0.0, _action_left - delta)
 		_action_time += delta
@@ -684,8 +833,8 @@ func _process(delta: float) -> void:
 			_tree.set(&"parameters/action_scale/scale", _action_follow_speed)
 		return
 	# Golpe já liberou o controle: parado, o movimento termina inteiro; andando ou no ar,
-	# ele se desfaz na locomoção.
-	if acting and (speed >= 0.4 or not grounded):
+	# ele se desfaz na locomoção. O pouso acaba no tempo dele e volta ao idle.
+	if acting and (speed >= 0.4 or not grounded or _action_name == land_animation):
 		_tree.set(&"parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	elif acting:
 		_tree.set(&"parameters/action_scale/scale", 1.0)
@@ -727,12 +876,21 @@ func _on_jumped() -> void:
 		_play_action(jump_animation, 0.18)
 
 
-## Pouso: amortece com os joelhos em vez de voltar direto à postura.
+## Pouso: amortece com os joelhos em vez de voltar direto à postura. Parado, toca o
+## clipe de pouso, mais longo quanto mais forte a queda; andando ou correndo, sem clipe,
+## o quadril afunda e volta numa mola (HeroLean).
 func _on_landed() -> void:
-	if _action_left > 0.0 or not _player_animations.has_animation(land_animation):
+	if _action_left > 0.0 or _player.landing_speed < land_min_speed:
 		return
-	_play_action(land_animation, 0.22, 0.0, 0.0, 0.25)
-	_tree.set(&"parameters/action_scale/scale", 1.6)
+	var fall := clampf(inverse_lerp(land_soft_speed, land_hard_speed, _player.landing_speed), 0.0, 1.0)
+	# No 2D e no Modo Desenho o HeroLean fica desligado: lá o pouso é sempre o clipe.
+	if Vector2(_player.velocity.x, _player.velocity.z).length() >= land_still_speed and _lean_allowed():
+		_lean.land(lerpf(land_dip_min, land_dip_max, fall))
+		return
+	if not _player_animations.has_animation(land_animation):
+		return
+	_play_action(land_animation, lerpf(land_duration_min, land_duration_max, fall), 0.0, 0.0, land_start)
+	_tree.set(&"parameters/action_scale/scale", land_play_speed)
 
 
 func _on_attack_started(attack: AttackData) -> void:

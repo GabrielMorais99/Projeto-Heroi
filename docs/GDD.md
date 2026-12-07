@@ -108,6 +108,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 - **Nota de estilo (D a SSS):** é o que o jogador persegue. Sobe com chutes variados, estalos e esquivas; repetir o mesmo golpe rende cada vez menos; cai com o tempo sem agir. Não libera nem bloqueia poder nenhum.
 
 ### 4.5 Combate — base
+- Com o direcional, o herói anda de mãos nos bolsos, sem pressa. Shift dá o dash e, mantendo Shift e o direcional apertados, ele sai do dash correndo; soltar Shift volta à caminhada.
 - Chute leve, chute pesado, lançador, dash, pulo com cambalhota no segundo pulo, Estalo de dimensão e Estalo de realidade.
 - Segurar o botão de chute faz o combo sozinho.
 - Golpes, inimigos e poderes são dados (`Resource`), não lógica fixa.

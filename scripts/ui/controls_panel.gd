@@ -11,7 +11,7 @@ const MUTED := Color(0.62, 0.66, 0.74)
 	{"title": "MOVER", "lines": [
 		["W A S D", "andar"],
 		["Espaço", "pular; de novo no ar: cambalhota"],
-		["Shift", "dash (some e reaparece)"],
+		["Shift", "dash; segurando, corre"],
 		["Mouse", "câmera"],
 	]},
 	{"title": "LUTAR", "lines": [
