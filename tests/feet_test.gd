@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pés no chão: na pose final (depois dos modificadores), nenhum osso do pé fica abaixo
 ## da própria altura de repouso mais a folga do HeroRootLock, parado, andando ou
-## correndo, e o pé apoiado encosta no chão (não flutua). No ar a subida do quadril sai.
+## correndo, e o pé apoiado encosta no chão (não flutua). No ar a subida do quadril fica a do último apoio.
 
 const BONES: Array[StringName] = [&"LeftFoot", &"RightFoot", &"LeftToes", &"RightToes"]
 ## Tolerância (m, espaço do esqueleto).
@@ -59,9 +59,10 @@ func _drive(hero: CharacterBody3D, phase: String, seconds: float, speed: float) 
 	_phase = ""
 
 
-## Pulo: a subida do quadril (que só vale com o pé no chão) some no ar. Devolve a maior
-## subida depois de 10 quadros no ar.
+## Pulo: no ar a subida do quadril não muda (o quadril baixo vem da conversão e vale para
+## todas as animações). Devolve a maior diferença, no ar, para a subida da saída do chão.
 func _jump(hero: CharacterBody3D, lock: Node) -> float:
+	var takeoff := float(lock.get(&"_lift"))
 	hero.velocity = Vector3(0.0, 7.0, 0.0)
 	var airborne := 0
 	var worst := 0.0
@@ -74,9 +75,8 @@ func _jump(hero: CharacterBody3D, lock: Node) -> float:
 				break
 			continue
 		airborne += 1
-		if airborne > 10:
-			worst = maxf(worst, float(lock.get(&"_lift")))
-	return worst if airborne > 10 else INF
+		worst = maxf(worst, absf(float(lock.get(&"_lift")) - takeoff))
+	return worst if airborne > 10 and takeoff > 0.01 else INF
 
 
 func _run() -> void:
@@ -129,5 +129,5 @@ func _run() -> void:
 	_check(touching >= 0.6,
 			"andando: um pé encosta no chão em %d%% dos quadros (mínimo 60%%), sem flutuar no meio da passada" % roundi(touching * 100.0))
 	_check(air_lift <= 0.005,
-			"no ar a subida do quadril sai (%.3f m depois de 10 quadros no ar)" % air_lift)
+			"no ar a subida do quadril fica a do último apoio (muda %.3f m): sem afundar na saída nem no pouso" % air_lift)
 	quit(1 if _failed else 0)

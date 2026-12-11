@@ -7,9 +7,11 @@ extends SkeletonModifier3D
 ## Também tira os pés de dentro do chão. As animações convertidas trazem o quadril baixo
 ## para as pernas deste modelo, e o pé afundava de 7 a 10 cm parado ou andando. No
 ## repouso (T-pose) a sola do modelo fica em y = 0, então nenhum osso do pé pode ficar
-## abaixo da própria altura de repouso: o quadril sobe o que faltar. Só com o corpo no
-## chão e de pé (no ar não há chão para atravessar; no Modo Desenho o esqueleto está
-## deitado ou na parede), e a subida entra e sai aos poucos para não dar tranco.
+## abaixo da própria altura de repouso: o quadril sobe o que faltar. A medida só vale com o
+## corpo no chão e de pé. No ar a subida fica a do último apoio: o quadril baixo vem da
+## conversão e vale para todas as animações, então o pulo não afunda o corpo na saída nem
+## põe o pé dentro do chão no pouso. No Modo Desenho (esqueleto deitado ou na parede) ela
+## sai aos poucos.
 
 @export var bone_name: StringName = &"Hips"
 ## Quanto o quadril pode sair do centro (m): o bastante para transferir o peso.
@@ -21,15 +23,11 @@ extends SkeletonModifier3D
 @export var ground_clearance: float = 0.02
 ## Maior subida do quadril (m, no espaço do esqueleto).
 @export var max_lift: float = 0.2
-## Quão rápido a subida entra ao pousar e sai ao descer ou sair do chão (m/s, no espaço
-## do esqueleto): 10 cm em 0,07 s. Depois de assentado no chão ela sobe na hora, para o
-## pé da corrida não afundar.
+## No chão a subida acompanha o pé mais baixo na hora; quando ele sobe, ela desce a esta
+## velocidade (m/s, no espaço do esqueleto), e também sai a ela no Modo Desenho.
 @export var lift_speed: float = 1.5
-## Quanto tempo no chão até a subida passar a acompanhar o pé na hora (s).
-@export var settle_time: float = 0.12
 
 var _lift: float = 0.0
-var _grounded_for: float = 0.0
 var _body: CharacterBody3D
 
 
@@ -52,13 +50,11 @@ func _process_modification_with_delta(delta: float) -> void:
 	var offset := Vector2(pose.x - rest.x, pose.z - rest.z).limit_length(max_offset)
 	var position := Vector3(rest.x + offset.x, pose.y, rest.z + offset.y)
 	delta = maxf(delta, 0.0)
-	var standing := _standing()
-	_grounded_for = _grounded_for + delta if standing else 0.0
-	var target := _ground_lift(skeleton) if standing else 0.0
-	if target > _lift and _grounded_for >= settle_time:
-		_lift = target
-	else:
-		_lift = move_toward(_lift, target, lift_speed * delta)
+	if _drawing():
+		_lift = move_toward(_lift, 0.0, lift_speed * delta)
+	elif _standing():
+		var target := _ground_lift(skeleton)
+		_lift = target if target > _lift else move_toward(_lift, target, lift_speed * delta)
 	var lift := _lift
 	if lift > 0.0:
 		# A subida é vertical no espaço do esqueleto; o quadril se move no espaço do pai.
@@ -74,9 +70,12 @@ func _process_modification_with_delta(delta: float) -> void:
 func _standing() -> bool:
 	if not is_instance_valid(_body):
 		return true
-	if _body.get(&"paper_mode") or _body.get(&"wall_mode"):
-		return false
-	return _body.is_on_floor()
+	return not _drawing() and _body.is_on_floor()
+
+
+## Modo Desenho: o esqueleto está deitado no chão ou na parede.
+func _drawing() -> bool:
+	return is_instance_valid(_body) and bool(_body.get(&"paper_mode") or _body.get(&"wall_mode"))
 
 
 ## Quanto o pé mais baixo está abaixo do chão (mais a folga), no espaço do esqueleto.

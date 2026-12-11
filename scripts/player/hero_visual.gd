@@ -142,7 +142,7 @@ const LIBRARY: StringName = &"p"
 @export var walk_max_speed: float = 3.0
 ## Limites da escala da passada (velocidade / velocidade natural da mistura).
 @export var stride_scale_min: float = 0.45
-@export var stride_scale_max: float = 1.4
+@export var stride_scale_max: float = 1.5
 ## Quanto o clipe que domina a mistura manda na passada entre dois pontos, por trecho
 ## (caminhada-trote, trote-corrida); 1 = média simples pelos pesos. Ver _natural_speed.
 @export var stride_blend_power: PackedFloat32Array = [2.0, 1.0]

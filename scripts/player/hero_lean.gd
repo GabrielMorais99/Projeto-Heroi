@@ -1,8 +1,8 @@
 class_name HeroLean
 extends SkeletonModifier3D
 ## Peso no corpo, só visual: as hitboxes seguem o nó Visual e aqui só os ossos mudam.
-## - Curva: o corpo deita para dentro, quadril e coluna juntos, girando em volta da linha
-##   dos pés; o quadril sobe o que o pé de dentro afundaria.
+## - Curva (só correndo): o corpo deita para dentro, quadril e coluna juntos, girando em
+##   volta da linha dos pés; o quadril acerta a altura para o pé mais baixo não sair do lugar.
 ## - Arranque e freada: o tronco (Spine e Chest) inclina para onde o corpo acelera: para
 ##   a frente no arranque, para trás na freada e no pivô (contra a velocidade antiga).
 ## - Pouso andando: o quadril afunda e volta numa mola, e os joelhos dobram para os pés
@@ -18,6 +18,10 @@ extends SkeletonModifier3D
 ## não curva. Abaixo de `min_turn_speed` (m/s) não há curva para inclinar.
 @export var max_turn_rate: float = 14.0
 @export var min_turn_speed: float = 0.5
+## A inclinação de curva só aparece correndo: nada até `lean_start_speed` (m/s) e inteira a
+## partir de `lean_full_speed`. Andando, cada troca de direção dava um tranco de 10°.
+@export var lean_start_speed: float = 3.0
+@export var lean_full_speed: float = 6.0
 ## Arranque e freada: graus por m/s² de aceleração no sentido do movimento, com limites.
 @export var pitch_per_acceleration: float = 0.4
 @export var max_forward_degrees: float = 6.0
@@ -107,7 +111,8 @@ func _physics_process(delta: float) -> void:
 	_last_heading = heading
 	var pivoting := _player.is_pivoting()
 	var max_roll := deg_to_rad(max_roll_degrees)
-	_roll_target = 0.0 if pivoting else clampf(turn * speed * roll_gain, -max_roll, max_roll)
+	var running := smoothstep(lean_start_speed, lean_full_speed, speed)
+	_roll_target = 0.0 if pivoting else clampf(turn * speed * roll_gain, -max_roll, max_roll) * running
 	var forward := _player.facing_direction
 	forward.y = 0.0
 	forward = forward.normalized() if not forward.is_zero_approx() else Vector3.FORWARD

@@ -2,25 +2,33 @@ class_name MovementStats
 extends Resource
 
 @export_group("Locomoção")
-## Corrida (segurando Shift) e caminhada com o direcional cheio, em m/s.
+## Corrida e caminhada com o direcional cheio, em m/s.
 @export var move_speed: float = 8.0
-@export var walk_speed: float = 1.4
+@export var walk_speed: float = 1.6
+## A corrida liga sozinha depois de `run_after` s com o direcional apertado, só com ele
+## inclinado ao menos `run_min_input` (no analógico, meio caminho continua andando).
+@export var run_after: float = 0.5
+@export_range(0.0, 1.0) var run_min_input: float = 0.9
 ## Acelerações (m/s²): parado até a caminhada, e da caminhada à corrida (alivia no topo).
 @export var walk_acceleration: float = 12.0
 @export var run_acceleration: float = 22.0
 @export var run_top_acceleration: float = 10.0
 ## Freios (m/s²) na faixa da caminhada e na da corrida.
-@export var walk_brake: float = 12.0
-@export var run_brake: float = 34.0
+@export var walk_brake: float = 16.0
+@export var run_brake: float = 50.0
 ## Freio extra (m/s²) em curva acima de `curve_angle` graus, correndo.
 @export var curve_brake: float = 10.0
 @export var curve_angle: float = 60.0
 ## Giro máximo da direção da velocidade (rad/s), andando e correndo.
 @export var walk_turn_rate: float = 12.0
 @export var run_turn_rate: float = 6.0
-## Pivô: reversão acima de `pivot_angle` graus e `pivot_min_speed` m/s freia a `pivot_brake`
-## m/s² até `pivot_exit_speed` m/s, com o corpo virando a `pivot_face_rate` rad/s.
+## Reversão: direcional a mais de `pivot_angle` graus da velocidade. Sem pivô, a velocidade
+## troca de lado na hora e o corpo vira a `reverse_face_rate` rad/s.
 @export var pivot_angle: float = 135.0
+@export var reverse_face_rate: float = 60.0
+## Pivô (desligado): acima de `pivot_min_speed` m/s freia a `pivot_brake` m/s² até
+## `pivot_exit_speed` m/s, com o corpo virando a `pivot_face_rate` rad/s.
+@export var pivot_enabled: bool = false
 @export var pivot_min_speed: float = 5.0
 @export var pivot_brake: float = 50.0
 @export var pivot_exit_speed: float = 0.9
@@ -33,8 +41,8 @@ extends Resource
 @export var steer_start_speed: float = 0.3
 ## Acima desta velocidade (m/s) o corpo aponta para a velocidade, não para o direcional.
 @export var face_velocity_speed: float = 0.5
-## Segurar Shift por este tempo (s) com o direcional também liga a corrida.
-@export var run_hold_time: float = 0.2
+## No ar sem correr, o direcional leva a esta velocidade (m/s): o pulo andando avança.
+@export var air_walk_speed: float = 4.0
 ## Modo Desenho: aceleração e freio antigos (vetoriais).
 @export var ground_acceleration: float = 80.0
 @export var ground_deceleration: float = 100.0

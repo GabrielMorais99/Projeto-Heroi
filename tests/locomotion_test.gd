@@ -1,8 +1,9 @@
 extends SceneTree
-## Locomoção com peso (tarefa 054): anda de mãos nos bolsos, corre segurando Shift (o
-## dash), curva, pivô e parada com peso, passada que não patina (pose final, lida em
-## skeleton_updated), mistura sincronizada sem o idle, inclinação do HeroLean, molas do
-## VRM e reversão no 2D. O deslocamento lê o direcional por consulta, então
+## Locomoção com peso (tarefas 054 e 055): anda de mãos nos bolsos e passa a correr sozinho
+## segurando o direcional (Shift é só o dash, que emenda na corrida), curva e parada com
+## peso, virada na hora (sem pivô), passada que não patina (pose final, lida em
+## skeleton_updated), mistura sincronizada sem o idle, inclinação do HeroLean só correndo,
+## molas do VRM e reversão no 2D. O deslocamento lê o direcional por consulta, então
 ## Input.action_press basta (apertado logo depois de physics_frame, o dash vê o "acabou
 ## de apertar" no mesmo passo). Tudo num piso de teste longe da cidade, sem inimigos.
 
@@ -21,8 +22,9 @@ var _dimension: Node
 ## Escala do esqueleto (m no mundo por unidade) e folga do chão (m, no mundo).
 var _units: float = 1.0
 var _clearance: float = 0.02
-## Tempo (s) até o RootLock acompanhar o pé na hora depois do pouso.
-var _settle: float = 0.12
+## Caminhada da tarefa (m/s) e o tempo até a corrida ligar sozinha (s), lidos do Resource.
+var _walk: float = 1.6
+var _run_after: float = 0.5
 ## Passada: escorregamento do dedo apoiado (velocidade dele / do corpo), quadro a quadro.
 var _measuring: bool = false
 var _slips: Array[float] = []
@@ -83,7 +85,12 @@ func _place(where: Vector3 = START) -> void:
 	await _wait(0.8)
 
 
-## Corre em linha reta (Shift + frente) por `seconds`.
+## Segura a caminhada: com `on`, a corrida não liga sozinha (para medir a caminhada).
+func _keep_walking(on: bool) -> void:
+	(_hero.get(&"stats") as Resource).set(&"run_after", 999.0 if on else _run_after)
+
+
+## Corre em linha reta (dash com a frente, que emenda na corrida) por `seconds`.
 func _sprint(seconds: float) -> void:
 	await physics_frame
 	_press([&"move_forward", &"dash"])
@@ -145,7 +152,9 @@ func _run() -> void:
 	var lock := _skeleton.get_node_or_null(^"RootLock")
 	if lock:
 		_clearance = float(lock.get(&"ground_clearance"))
-		_settle = float(lock.get(&"settle_time"))
+	var stats: Resource = _hero.get(&"stats")
+	_walk = float(stats.get(&"walk_speed"))
+	_run_after = float(stats.get(&"run_after"))
 	_skeleton.skeleton_updated.connect(_on_skeleton_updated)
 	# Sem inimigos: um golpe ou um desvio trocaria a animação no meio da medição.
 	for node: Node in arena.find_children("*", "", true, false):
@@ -245,9 +254,10 @@ func _check_springs() -> void:
 			"as %d cadeias do cabelo têm gravidade %.2f" % [hair.size(), hair.max() if hair else 0.0])
 
 
-## Critérios 1 e 6 (andando): 1,4 m/s com o direcional cheio, mãos nos bolsos, pé sem patinar.
+## Critérios 1 e 6 (andando): caminhada com o direcional cheio, mãos nos bolsos, pé sem patinar.
 func _check_walk() -> void:
 	await _place()
+	_keep_walking(true)
 	var standing_roll := absf(float(_lean.get(&"roll")))
 	_check(_visual.get(&"_ground_state") == &"idle", "parado, o herói está no idle (fora da mistura)")
 	_check(rad_to_deg(standing_roll) < 0.5, "parado, a inclinação fica abaixo de 0,5° (%.2f°)" % rad_to_deg(standing_roll))
@@ -255,7 +265,7 @@ func _check_walk() -> void:
 	var reached := INF
 	for tick in _ticks(1.0):
 		await physics_frame
-		if reached == INF and _speed() >= 1.4 * 0.95:
+		if reached == INF and _speed() >= _walk * 0.95:
 			reached = float(tick + 1) / Engine.physics_ticks_per_second
 	_slips.clear()
 	_measuring = true
@@ -268,19 +278,88 @@ func _check_walk() -> void:
 	_measuring = false
 	var average := total / samples
 	var pockets := _pockets()
-	_check(absf(average - 1.4) <= 1.4 * 0.05,
-			"andando: a velocidade estabiliza em %.2f m/s (1,4 ±5%%), alcançada em %.2f s" % [average, reached])
+	_check(absf(average - _walk) <= _walk * 0.05,
+			"andando: a velocidade estabiliza em %.2f m/s (%.1f ±5%%), alcançada em %.2f s" % [average, _walk, reached])
 	_check(pockets.all(func(p: float) -> bool: return p >= 0.7),
 			"andando: mãos nos bolsos (influência %s, mínimo 0,7)" % str(pockets))
 	_check(_visual.get(&"_ground_state") == &"loco" and not _hero.call(&"is_running"),
 			"andando: na mistura da locomoção, sem correr")
 	var slip := _median(_slips)
 	_check(_slips.size() >= 20 and slip < 0.3,
-			"andando a 1,4 m/s: o dedo apoiado escorrega a %d%% da velocidade do corpo (mediana de %d quadros, máximo 30%%)"
-			% [roundi(slip * 100.0), _slips.size()])
+			"andando a %.1f m/s: o dedo apoiado escorrega a %d%% da velocidade do corpo (mediana de %d quadros, máximo 30%%)"
+			% [_walk, roundi(slip * 100.0), _slips.size()])
+	_keep_walking(false)
+	await physics_frame
+	_release_all()
+	# Andando em zigue-zague: a inclinação de curva é só da corrida (andando dava trancos de 10°).
+	await _place()
+	_keep_walking(true)
+	var zig_roll := 0.0
+	for turn in 6:
+		await physics_frame
+		_release_all()
+		_press([&"move_forward", &"move_left" if turn % 2 == 0 else &"move_right"])
+		for tick in _ticks(0.3):
+			await physics_frame
+			zig_roll = maxf(zig_roll, absf(float(_lean.get(&"roll"))))
+	_check(rad_to_deg(zig_roll) < 1.0, "andando em zigue-zague, o corpo não deita (%.2f°, até 1°)" % rad_to_deg(zig_roll))
+	_keep_walking(false)
+	await physics_frame
+	_release_all()
+	# Corrida sozinha: segurando o direcional, anda até run_after e depois corre.
+	await _place()
+	await physics_frame
+	_press([&"move_forward"])
+	await _wait(_run_after - 0.05)
+	var early_run: bool = _hero.call(&"is_running")
+	var early_speed := _speed()
+	await _wait(0.1)
+	var on_time: bool = _hero.call(&"is_running")
+	await _wait(0.9)
+	_check(not early_run and early_speed <= _walk * 1.05 and on_time and _speed() >= 7.6,
+			"segurando o direcional ele anda (%.2f m/s), passa a correr em %.2f s (±0,05) e chega a %.2f m/s, sem Shift"
+			% [early_speed, _run_after, _speed()])
+	await physics_frame
+	_release_all()
+	# Analógico: na metade ele só anda, e o tempo da corrida conta só com o direcional cheio.
+	await _place()
+	await physics_frame
+	Input.action_press(&"move_forward", 0.5)
+	await _wait(1.0)
+	var half_run: bool = _hero.call(&"is_running")
+	var half_speed := _speed()
+	Input.action_press(&"move_forward", 1.0)
+	await _wait(0.1)
+	var full_early: bool = _hero.call(&"is_running")
+	await _wait(_run_after + 0.1)
+	var full_late: bool = _hero.call(&"is_running")
+	Input.action_press(&"move_forward", 0.5)
+	await _wait(0.05)
+	var back_half: bool = _hero.call(&"is_running")
+	_check(not half_run and half_speed <= _walk * 0.6 and not full_early and full_late and not back_half,
+			"analógico: na metade anda a %.2f m/s sem correr; cheio, a corrida espera o tempo dela; de volta à metade, para de correr"
+			% half_speed)
+	await physics_frame
+	_release_all()
+	# Toque em Shift com a frente: o dash emenda na corrida, sem segurar nada.
+	await _place()
+	await physics_frame
+	_press([&"move_forward"])
+	await _wait(0.1)
+	await physics_frame
+	Input.action_press(&"dash")
+	await physics_frame
+	await physics_frame
+	Input.action_release(&"dash")
+	await _wait(float((_hero.get(&"stats") as Resource).get(&"dash_duration")) + 0.1)
+	_check(_hero.call(&"is_running") and _speed() >= 7.6,
+			"um toque em Shift com a frente emenda o dash na corrida (%.2f m/s logo depois)" % _speed())
+	await physics_frame
+	_release_all()
 
 
-## Critérios 2 e 6 (correndo): Shift sai do dash correndo a 8 m/s, sem bolsos; soltar volta a 1,4.
+## Critérios 2 e 6 (correndo): o dash com a frente emenda na corrida a 8 m/s, sem bolsos; soltar
+## Shift não muda nada (ele é só o dash).
 func _check_run() -> void:
 	await _place()
 	await _sprint(0.6)
@@ -295,7 +374,7 @@ func _check_run() -> void:
 	_measuring = false
 	var pockets := _pockets()
 	_check(low >= 8.0 * 0.95 and high <= 8.0 * 1.05 and _hero.call(&"is_running"),
-			"correndo: Shift com o direcional fica entre %.2f e %.2f m/s depois do dash (8 ±5%%)" % [low, high])
+			"correndo: depois do dash com a frente fica entre %.2f e %.2f m/s (8 ±5%%)" % [low, high])
 	_check(pockets.all(func(p: float) -> bool: return p <= 0.1),
 			"correndo: mãos fora dos bolsos (influência %s, máximo 0,1)" % str(pockets))
 	var slip := _median(_slips)
@@ -304,13 +383,12 @@ func _check_run() -> void:
 			% [roundi(slip * 100.0), _slips.size()])
 	await physics_frame
 	Input.action_release(&"dash")
-	var back := INF
-	for tick in _ticks(1.2):
+	var slowest := INF
+	for tick in _ticks(0.6):
 		await physics_frame
-		if back == INF and absf(_speed() - 1.4) <= 0.07:
-			back = float(tick + 1) / Engine.physics_ticks_per_second
-	_check(back <= 0.8 and not _hero.call(&"is_running"),
-			"soltar Shift volta à caminhada (1,4 m/s) em %.2f s (até 0,8 s)" % back)
+		slowest = minf(slowest, _speed())
+	_check(slowest >= 7.6 and _hero.call(&"is_running"),
+			"soltar Shift não para a corrida (mínimo %.2f m/s depois de soltar)" % slowest)
 	await physics_frame
 	_release_all()
 
@@ -336,7 +414,7 @@ func _check_curve() -> void:
 	_release_all()
 
 
-## Critério 4: reversão correndo entra em pivô.
+## Critério 4 (tarefa 055): reversão correndo vira na hora, sem pivô.
 func _check_reversal() -> void:
 	await _place()
 	await _sprint(1.2)
@@ -346,27 +424,21 @@ func _check_reversal() -> void:
 	var wanted := Vector3.BACK
 	var pivoted := false
 	var facing := INF
-	var slowed := INF
-	var crossed_back := false
-	var at_09 := 0.0
-	for tick in _ticks(1.0):
+	var flipped := INF
+	var slowest := INF
+	for tick in _ticks(0.6):
 		await physics_frame
 		var time := float(tick + 1) / Engine.physics_ticks_per_second
 		pivoted = pivoted or _hero.call(&"is_pivoting")
 		var face: Vector3 = _hero.get(&"facing_direction")
 		if facing == INF and face.dot(wanted) >= 0.97:
 			facing = time
-		if slowed == INF and _speed() < 1.0:
-			slowed = time
-		# Sem correr de costas: enquanto a velocidade ainda vai para o lado antigo, ela só freia.
-		if _flat_velocity().dot(wanted) < -0.01 and not _hero.call(&"is_pivoting") and slowed != INF:
-			crossed_back = true
-		if tick + 1 == _ticks(0.9):
-			at_09 = _flat_velocity().dot(wanted)
-	_check(pivoted, "reversão correndo entra em pivô")
-	_check(facing <= 0.15, "no pivô o corpo aponta para o lado novo em %.2f s (até 0,15 s)" % facing)
-	_check(slowed <= 0.35, "no pivô a velocidade cai abaixo de 1 m/s em %.2f s (até 0,35 s)" % slowed)
-	_check(at_09 > 7.0 and not crossed_back, "0,9 s depois do comando ele corre a %.2f m/s no lado novo (mínimo 7)" % at_09)
+		if flipped == INF and _flat_velocity().dot(wanted) >= 7.0:
+			flipped = time
+		slowest = minf(slowest, _speed())
+	_check(not pivoted and flipped <= 0.03 and slowest >= 7.0,
+			"reversão correndo vira na hora, sem pivô: no lado novo em %.3f s, sem frear (mínimo %.2f m/s)" % [flipped, slowest])
+	_check(facing <= 0.1, "na virada o corpo aponta para o lado novo em %.2f s (até 0,1 s)" % facing)
 	await physics_frame
 	_release_all()
 
@@ -457,6 +529,7 @@ func _check_landing() -> void:
 	_release_all()
 	await _wait(1.0)
 	# Andando: pula e segura a frente; no pouso o afundo cresce e volta.
+	_keep_walking(true)
 	await physics_frame
 	_press([&"move_forward"])
 	await _wait(0.6)
@@ -468,18 +541,19 @@ func _check_landing() -> void:
 		if tick > 5 and _hero.is_on_floor():
 			landed = true
 			break
+	# Arma a medida dos pés já no passo do pouso, antes da primeira pose depois dele.
+	_lowest_foot = INF
+	_watch_feet = true
 	var deepest := 0.0
 	var settled := INF
 	var after := 0.0
-	_lowest_foot = INF
 	while after < 0.6:
 		await process_frame
 		after += _hero.get_process_delta_time()
 		var dip := float(_lean.get(&"dip"))
 		deepest = maxf(deepest, dip)
-		# Até o RootLock assentar no chão (settle_time), o pé ainda sobe aos poucos, com ou sem
-		# afundo; daí em diante, só os joelhos seguram o pé no lugar.
-		_watch_feet = after > _settle and dip > 0.02
+		# Desde o pouso: a subida do RootLock ficou no ar e os joelhos seguram o pé no afundo.
+		_watch_feet = true
 		if settled == INF and deepest > 0.0 and dip < 0.01:
 			settled = after
 	_watch_feet = false
@@ -487,16 +561,18 @@ func _check_landing() -> void:
 			"pouso andando: o quadril afunda %.3f m (de 0,06 a 0,10, queda a %.1f m/s)" % [deepest, float(_hero.get(&"landing_speed"))])
 	_check(settled <= 0.4, "o afundo volta em %.2f s (mola de cerca de 0,25 s)" % settled)
 	_check(_lowest_foot >= _clearance - 0.006,
-			"no afundo os joelhos dobram e o pé mais baixo fica a %.3f m do chão (mínimo %.3f)" % [_lowest_foot, _clearance - 0.006])
+			"desde o pouso andando, os joelhos dobram e o pé mais baixo fica a %.3f m do chão (mínimo %.3f)" % [_lowest_foot, _clearance - 0.006])
+	_keep_walking(false)
 	await physics_frame
 	_release_all()
 
 
-## Achados da revisão: pulinho andando com afundo, corrida segurando Shift com o dash em
-## espera, empurrão de golpe sem virar o corpo, embalo do dash no ar e pivô desfeito.
+## Achados das revisões: pulinho andando com afundo, pulo andando que avança, empurrão de
+## golpe sem virar o corpo e embalo do dash no ar.
 func _check_review_fixes() -> void:
 	# Pulinho andando (toque no pulo): o pulo ainda se desfaz no pouso e o afundo vem mesmo assim.
 	await _place()
+	_keep_walking(true)
 	await physics_frame
 	_press([&"move_forward"])
 	await _wait(0.6)
@@ -523,15 +599,23 @@ func _check_review_fixes() -> void:
 	await physics_frame
 	_release_all()
 
-	# Corrida segurando Shift sem o dash (em espera): liga depois de run_hold_time.
+	# Pulo andando (inteiro): no ar o direcional leva à velocidade de pulo, não à da caminhada.
 	await _place()
-	_hero.set(&"_cooldown_left", 5.0)
-	await _sprint(1.0)
-	var held_run: bool = _hero.call(&"is_running")
-	var held_speed := _speed()
-	_hero.set(&"_cooldown_left", 0.0)
-	_check(held_run and held_speed >= 7.6,
-			"Shift segurado com o dash em espera também corre (%.2f m/s depois de 1 s)" % held_speed)
+	await physics_frame
+	_press([&"move_forward"])
+	await _wait(0.3)
+	await physics_frame
+	_press([&"jump"])
+	var air_walk := float((_hero.get(&"stats") as Resource).get(&"air_walk_speed"))
+	var fastest := 0.0
+	for tick in _ticks(1.5):
+		await physics_frame
+		if tick > 3 and _hero.is_on_floor():
+			break
+		fastest = maxf(fastest, _speed())
+	_check(fastest >= air_walk * 0.9,
+			"pulo andando avança: no ar ele chega a %.2f m/s (mínimo %.1f)" % [fastest, air_walk * 0.9])
+	_keep_walking(false)
 	await physics_frame
 	_release_all()
 
@@ -567,38 +651,32 @@ func _check_review_fixes() -> void:
 	var air_speed := _speed()
 	var airborne := not _hero.is_on_floor()
 	_check(airborne and air_speed >= 5.0,
-			"dash no ar sem segurar Shift: 0,1 s depois ele ainda vai a %.2f m/s no ar (mínimo 5)" % air_speed)
+			"dash no ar com a frente apertada: 0,1 s depois ele ainda vai a %.2f m/s no ar (mínimo 5)" % air_speed)
 	await physics_frame
 	_release_all()
 
-	# Pivô desfeito: volta o direcional para a frente no meio da freada e ele segue correndo.
+	# Virada e pulo no mesmo passo: o giro rápido continua no ar.
 	await _place()
 	await _sprint(1.2)
 	await physics_frame
 	Input.action_release(&"move_forward")
-	Input.action_press(&"move_back")
-	var pivoted := false
-	for tick in 4:
+	_press([&"move_back", &"jump"])
+	var turned := INF
+	for tick in _ticks(0.3):
 		await physics_frame
-		pivoted = pivoted or _hero.call(&"is_pivoting")
-	Input.action_release(&"move_back")
-	Input.action_press(&"move_forward")
-	await physics_frame
-	await physics_frame
-	var cancelled: bool = not _hero.call(&"is_pivoting")
-	var lowest := INF
-	for tick in _ticks(0.5):
-		await physics_frame
-		lowest = minf(lowest, _speed())
-	_check(pivoted and cancelled and lowest >= 4.0 and _speed() >= 7.0,
-			"pivô desfeito: voltando para a frente ele sai do pivô e segue (mínimo %.2f m/s, depois %.2f)" % [lowest, _speed()])
+		var face: Vector3 = _hero.get(&"facing_direction")
+		if turned == INF and face.dot(Vector3.BACK) >= 0.97:
+			turned = float(tick + 1) / Engine.physics_ticks_per_second
+	_check(turned <= 0.1, "virando e pulando juntos, o corpo aponta para o lado novo em %.2f s (até 0,1 s)" % turned)
 	await physics_frame
 	_release_all()
+	await _wait(1.0)
 
 
-## Critério 10 e o zero do 2D: anda só no eixo do plano, reverte com pivô, sem inclinação.
+## Critério 10 e o zero do 2D: anda só no eixo do plano, vira na hora, sem inclinação.
 func _check_2d() -> void:
 	await _place()
+	_keep_walking(true)
 	_dimension.set(&"plane_axis", Vector3.RIGHT)
 	_dimension.set(&"plane_origin", _hero.global_position)
 	_dimension.call(&"force_layer", 1)
@@ -612,8 +690,9 @@ func _check_2d() -> void:
 		await physics_frame
 		off_plane = maxf(off_plane, maxf(absf(_hero.velocity.z), absf(_hero.global_position.z - line_z)))
 		biggest_roll = maxf(biggest_roll, absf(float(_lean.get(&"roll"))))
-	_check(off_plane < 0.001 and absf(_speed() - 1.4) < 0.07,
+	_check(off_plane < 0.001 and absf(_speed() - _walk) < _walk * 0.05,
 			"no 2D ele anda só no eixo do plano a %.2f m/s (fora do eixo: %.4f)" % [_speed(), off_plane])
+	_keep_walking(false)
 	await physics_frame
 	_press([&"dash"])
 	for tick in _ticks(0.8):
@@ -625,8 +704,8 @@ func _check_2d() -> void:
 	Input.action_press(&"move_left")
 	var pivoted := false
 	var turned := INF
-	var at_09 := 0.0
-	for tick in _ticks(1.0):
+	var slowest := INF
+	for tick in _ticks(0.6):
 		await physics_frame
 		pivoted = pivoted or _hero.call(&"is_pivoting")
 		var face: Vector3 = _hero.get(&"facing_direction")
@@ -634,11 +713,11 @@ func _check_2d() -> void:
 			turned = float(tick + 1) / Engine.physics_ticks_per_second
 		off_plane = maxf(off_plane, maxf(absf(_hero.velocity.z), absf(_hero.global_position.z - line_z)))
 		biggest_roll = maxf(biggest_roll, absf(float(_lean.get(&"roll"))))
-		if tick + 1 == _ticks(0.9):
-			at_09 = -_hero.velocity.x
-	_check(running > 7.6 and pivoted and turned <= 0.05 and at_09 > 7.0 and off_plane < 0.001,
-			"no 2D a reversão correndo (%.1f m/s) entra em pivô, vira o corpo em %.2f s e corre a %.2f m/s do outro lado"
-			% [running, turned, at_09])
+		if tick > 0:
+			slowest = minf(slowest, -_hero.velocity.x)
+	_check(running > 7.6 and not pivoted and turned <= 0.1 and slowest > 7.0 and off_plane < 0.001,
+			"no 2D a reversão correndo (%.1f m/s) vira na hora: corpo em %.2f s, do outro lado sem frear (mínimo %.2f m/s)"
+			% [running, turned, slowest])
 	_check(biggest_roll == 0.0, "no 2D a inclinação fica em zero (%.3f°)" % rad_to_deg(biggest_roll))
 	await physics_frame
 	_release_all()

@@ -80,11 +80,14 @@ var _hold_blocked: Dictionary[StringName, bool] = {}
 var mark_marker: TeleportMarker
 var mark_position: Vector3
 var mark_layer: int = -1
-## Corrida: liga saindo do dash com Shift apertado (ou segurando Shift com o direcional) e
-## desliga ao soltar um dos dois. `_dash_held` é há quanto tempo (s) Shift está apertado.
+## Corrida: liga sozinha depois de `run_after` s com o direcional cheio (ou saindo do dash
+## com o direcional) e desliga ao soltar o direcional (ou voltar o analógico para a
+## caminhada). Shift é só o dash. `_move_held` é há quanto tempo (s) o direcional está cheio.
 var _running: bool = false
 var _pivoting: bool = false
-var _dash_held: float = 0.0
+## Virada na hora (sem pivô): o corpo gira rápido até apontar para a velocidade nova.
+var _flipping: bool = false
+var _move_held: float = 0.0
 ## Velocidade de queda (m/s) no último pouso, gravada antes do sinal `landed`.
 var landing_speed: float = 0.0
 var _dash_left: float = 0.0
@@ -832,6 +835,7 @@ func _on_hit_received(hit: HitData) -> void:
 	_buffer_left = 0.0
 	_coyote_left = 0.0
 	_pivoting = false
+	_flipping = false
 	velocity = _constrain_velocity(hit.knockback_world)
 	_hitstun_left = hit.hitstun
 	_flash_left = 0.08
@@ -914,9 +918,9 @@ func _physics_process(delta: float) -> void:
 		_counter_left = maxf(0.0, _counter_left - delta)
 		if _counter_left == 0.0:
 			_apply_damage_multiplier()
-	var dash_held := Input.is_action_pressed("dash")
-	_dash_held = _dash_held + delta if dash_held else 0.0
-	if not dash_held or get_move_direction().is_zero_approx() or paper_mode:
+	var move_input := get_move_direction().length()
+	_move_held = _move_held + delta if move_input >= stats.run_min_input else 0.0
+	if is_zero_approx(move_input) or paper_mode:
 		_running = false
 	if paste_aim != null:
 		paste_aim.update_aim()
@@ -988,6 +992,7 @@ func _physics_process(delta: float) -> void:
 			var dash_facing := facing_direction if direction.is_zero_approx() else direction
 			_dash_direction = _constrain_velocity(dash_facing).normalized()
 			_pivoting = false
+			_flipping = false
 			_dash_left = stats.dash_duration
 			_dash_started_at = _clock
 			_air_dash_used = not grounded
@@ -1028,8 +1033,9 @@ func _physics_process(delta: float) -> void:
 		_dash_left = maxf(0.0, _dash_left - delta)
 		if _dash_left <= 0.0:
 			var exit_speed := Vector2(velocity.x, velocity.z).limit_length(stats.move_speed)
-			if dash_held and not paper_mode:
-				_running = not direction.is_zero_approx()
+			# Com o direcional, o dash emenda na corrida.
+			if not paper_mode and not direction.is_zero_approx():
+				_running = true
 				exit_speed = Vector2(_dash_direction.x, _dash_direction.z) * stats.move_speed
 			velocity.x = exit_speed.x
 			velocity.z = exit_speed.y
@@ -1057,20 +1063,23 @@ func _slide(grounded: bool) -> void:
 func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	if _attacks.is_attacking():
 		_pivoting = false
+		_flipping = false
 		var motion := direction * stats.move_speed * _attacks.get_move_multiplier()
 		motion += facing_direction * _attacks.get_lunge_speed()
 		velocity.x = motion.x
 		velocity.z = motion.z
 		return
 	if not paper_mode and not wall_mode:
-		if direction.is_zero_approx():
+		# Folga abaixo de run_min_input para o analógico não piscar entre andar e correr.
+		if direction.is_zero_approx() or direction.length() < stats.run_min_input * 0.8:
 			_running = false
-		elif _dash_held > stats.run_hold_time:
+		elif grounded and _move_held >= stats.run_after and direction.length() >= stats.run_min_input:
 			_running = true
 		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 		if grounded:
 			horizontal = _ground_motion(horizontal, direction, delta)
 		else:
+			# A virada rápida continua no ar: pular junto com a reversão não corta o giro.
 			_pivoting = false
 			horizontal = _air_motion(horizontal, direction, delta)
 		# O corpo segue a velocidade só com o direcional: sem ele (fim do empurrão de um golpe
@@ -1078,12 +1087,22 @@ func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 		var look := direction
 		if not _pivoting and not direction.is_zero_approx() and horizontal.length() > stats.face_velocity_speed:
 			look = horizontal
+		if direction.is_zero_approx():
+			_flipping = false
 		if not look.is_zero_approx():
-			_face(look, delta, stats.pivot_face_rate if _pivoting else stats.standing_face_rate)
+			var face_rate := stats.standing_face_rate
+			if _pivoting:
+				face_rate = stats.pivot_face_rate
+			elif _flipping:
+				face_rate = stats.reverse_face_rate
+			_face(look, delta, face_rate)
+			if _flipping and facing_direction.dot(look.normalized()) > 0.98:
+				_flipping = false
 		velocity.x = horizontal.x
 		velocity.z = horizontal.z
 		return
 	_pivoting = false
+	_flipping = false
 	var rate := stats.ground_acceleration if grounded else stats.air_acceleration
 	if direction.is_zero_approx():
 		rate = stats.ground_deceleration if grounded else stats.air_deceleration
@@ -1112,7 +1131,12 @@ func _ground_motion(horizontal: Vector3, direction: Vector3, delta: float) -> Ve
 		return heading * move_toward(speed, 0.0, brake * delta)
 	var desired := direction.normalized()
 	var angle := heading.signed_angle_to(desired, Vector3.UP)
-	if speed > stats.pivot_min_speed and absf(angle) > deg_to_rad(stats.pivot_angle):
+	var reversing := absf(angle) > deg_to_rad(stats.pivot_angle)
+	if not stats.pivot_enabled and reversing and speed > stats.steer_start_speed:
+		# Sem pivô: a velocidade troca de lado na hora, sem frear, e o corpo vira rápido.
+		_flipping = true
+		return desired * speed
+	if stats.pivot_enabled and speed > stats.pivot_min_speed and reversing:
 		_pivoting = true
 	elif _pivoting and absf(angle) < deg_to_rad(stats.pivot_cancel_angle):
 		# Desistiu da reversão (direcional de volta para a frente): segue sem frear.
@@ -1145,7 +1169,7 @@ func _ground_motion(horizontal: Vector3, direction: Vector3, delta: float) -> Ve
 func _air_motion(horizontal: Vector3, direction: Vector3, delta: float) -> Vector3:
 	if direction.is_zero_approx():
 		return horizontal.move_toward(Vector3.ZERO, stats.air_deceleration * delta)
-	var target_speed := stats.move_speed if _running else stats.walk_speed
+	var target_speed := stats.move_speed if _running else stats.air_walk_speed
 	var speed := horizontal.length()
 	if speed > target_speed:
 		target_speed = move_toward(speed, target_speed, stats.air_deceleration * delta)
