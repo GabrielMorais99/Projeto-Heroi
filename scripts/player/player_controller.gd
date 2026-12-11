@@ -10,6 +10,7 @@ signal combo_changed(count: int)
 signal prescience_dodged(perfect: bool)
 ## Quem atacou no desvio que acabou de acontecer (sai antes de prescience_dodged).
 signal dodged_attacker(attacker: Node3D)
+signal attack_dodged(attacker: Node3D, perfect: bool)
 signal dimension_selector(open: bool, choice: int)
 signal edit_selector(open: bool, choice: int)
 ## Modo Desenho: o herói vira desenho chapado no mundo 3D, com a câmera normal.
@@ -120,6 +121,7 @@ var _tier_multiplier: float = 1.0
 # Relógio em tempo de jogo (respeita hitstop/time_scale) para as janelas curtas.
 var _clock: float = 0.0
 var _dash_started_at: float = -INF
+var _last_dodge_perfect: bool = false
 var _prescience_left: float = 0.0
 var _counter_left: float = 0.0
 # Vítimas recentes do combo: PlaneLock -> instante (_clock) do último acerto.
@@ -518,7 +520,11 @@ func _unhandled_input(event: InputEvent) -> void:
 # Presciência (GDD 4.1): decide se o golpe conecta. Dash recém-iniciado = desvio
 # perfeito; segurando Ctrl = desvio automático; senão, acerta.
 func _can_receive_hit(hit: HitData) -> bool:
-	if health.is_dead() or _prescience_left > 0.0 or wall_mode:
+	if health.is_dead() or wall_mode:
+		return false
+	if _prescience_left > 0.0:
+		# Ainda no embalo do desvio: quem ataca agora também erra.
+		attack_dodged.emit(hit.attacker, _last_dodge_perfect)
 		return false
 	if paper_mode and not _is_awake_exiled(hit.attacker):
 		return false
@@ -545,6 +551,8 @@ func _prescience_dodge(hit: HitData, perfect: bool) -> void:
 	var rules := Trust.rules
 	_prescience_left = rules.prescience_invulnerability
 	dodged_attacker.emit(hit.attacker)
+	_last_dodge_perfect = perfect
+	attack_dodged.emit(hit.attacker, perfect)
 	if perfect:
 		_spawn_afterimage()
 		_counter_left = rules.counter_window

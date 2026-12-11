@@ -104,6 +104,7 @@ func _ready() -> void:
 	var runner := _enemy.get_node_or_null(^"AttackRunner") as AttackRunner
 	if runner:
 		runner.attack_started.connect(_on_attack_started)
+	_enemy.whiffed.connect(_on_whiffed)
 	if _enemy.has_signal(&"shot_fired"):
 		_enemy.connect(&"shot_fired", _on_shot_fired)
 	var hurtbox := _enemy.get_node_or_null(^"Hurtbox") as Hurtbox
@@ -286,7 +287,9 @@ func _on_shot_fired(attack: AttackData) -> void:
 
 # A pancada chega antes de o inimigo decidir como reage; a animação espera essa decisão.
 func _on_hit_received(hit: HitData) -> void:
-	if _enemy.state in [EnemyGrunt.State.KNOCKDOWN, EnemyGrunt.State.DEAD] or (_edit and _edit.frozen):
+	if _enemy.state == EnemyGrunt.State.DEAD or (_edit and _edit.frozen):
+		return
+	if _enemy.state == EnemyGrunt.State.KNOCKDOWN and not (hit.force_knockdown and _enemy.stats.full_reactions):
 		return
 	var direction := hit.knockback_world
 	direction.y = 0.0
@@ -339,6 +342,12 @@ func _react_to_hit() -> void:
 			# ataque que ela continua fazendo.
 			return
 	_state = _enemy.state
+
+
+func _on_whiffed(_perfect: bool) -> void:
+	if _anim:
+		_play_hit_reaction()
+		_state = _enemy.state
 
 
 # Alterna as reações para o combo do herói ter leitura.

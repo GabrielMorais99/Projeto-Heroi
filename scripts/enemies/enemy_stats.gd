@@ -62,3 +62,19 @@ extends Resource
 @export var turn_rate: float = 12.0
 @export var face_attacker_time: float = 0.1
 @export var corpse_time: float = 0.8
+
+@export_group("Erro e corpo (tarefa 058)")
+@export var whiff_lunge_speed: float = 3.5
+@export var whiff_friction: float = 8.0
+@export var whiff_stagger_time: float = 0.8
+@export var whiff_stumble_time: float = 0.4
+@export var body_hit_min_speed: float = 5.0
+@export var body_hit_radius: float = 0.8
+@export var body_hit_height: float = 1.2
+@export var body_hit_damage: float = 5.0
+@export var body_hit_transfer: float = 0.6
+@export var body_hit_min_transfer_speed: float = 4.0
+@export var body_hit_keep: float = 0.7
+@export var body_hit_stun: float = 0.3
+@export var body_hit_shake: float = 0.12
+@export var body_hit_shake_time: float = 0.15

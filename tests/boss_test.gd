@@ -67,6 +67,10 @@ func _check_combo_corte() -> void:
 	_check(boss.state == boss.State.CHASE and boss.action == boss.Action.NONE,
 			"fase 1 espera o herói acima do alcance corpo a corpo")
 	# Isola a sequência sorteada da IA para medir os três golpes pelos sinais reais.
+	# Fora do alcance dos cortes: com a Presciência segurada, um corte desviado faz a chefe
+	# largar o resto do combo (tarefa 058).
+	player.global_position = boss.global_position + dimension.plane_axis * 6.0
+	player.reset_physics_interpolation()
 	boss.action = boss.Action.COMBO_CORTE
 	boss._cut_index = 0
 	boss._set_state(boss.State.WINDUP, boss.config.windup_time)

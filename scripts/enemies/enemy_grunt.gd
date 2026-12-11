@@ -3,6 +3,7 @@ extends CharacterBody3D
 
 signal dissolving
 signal died
+signal whiffed(perfect: bool)
 signal defeated(was_launched: bool)
 
 ## Modo treino (menu de pausa): ninguém persegue nem ataca o herói.
@@ -56,6 +57,12 @@ var _poster_visual_rest: Transform3D
 var _state_left: float = 0.0
 var _corpse_left: float = 0.0
 var _dissolving: bool = false
+var _attack_missed: bool = false
+var _perfect_whiff: bool = false
+## Pares de corpo já resolvidos: id do outro → passo de física do contato (vale 1 s).
+var _body_hit_targets: Dictionary[int, int] = {}
+## Guarda a origem para a queda na soltura do tempo e impede o rebote imediato.
+var _stored_body_source: int = 0
 var staggered: bool = false
 var died_hard: bool = false
 var _attack_direction: Vector3
@@ -217,7 +224,7 @@ func _pin_at_wall(normal: Vector3, surface: Vector3, duration: float) -> bool:
 	PaperFlatten.set_paper(_poster_model, true)
 	_flash_left = 0.08
 	_body.material_override = flash_material
-	_play_poster_sound("hit_heavy")
+	_play_impact_sound("hit_heavy")
 	return true
 
 
@@ -229,10 +236,10 @@ func _peel_from_wall(up_speed: float, outward_speed: float) -> void:
 
 func _peel_from_hit() -> void:
 	_peel_from_wall(stats.peel_launch.y, stats.peel_launch.z)
-	_play_poster_sound("whoosh")
+	_play_impact_sound("whoosh")
 
 
-func _play_poster_sound(sound: StringName) -> void:
+func _play_impact_sound(sound: StringName) -> void:
 	var hero := get_tree().get_first_node_in_group(&"player")
 	var sounds := hero.get_node_or_null(^"Sounds") as HeroSounds if hero else null
 	if sounds:
@@ -273,6 +280,7 @@ func _on_layer_changed(_layer: int) -> void:
 	# Exilado: larga o golpe que preparava (sem o vermelho do preparo) e vira desenho em pé
 	# na cor normal.
 	if _plane.is_exiled() and state != State.DEAD:
+		_stored_body_source = 0
 		_set_state(State.IDLE)
 		_flash_left = 0.0
 		_body.material_override = null
@@ -301,6 +309,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _plane.constrain_velocity(_edit.apply_gravity(velocity, stats.gravity, delta))
 		move_and_slide()
 		_plane.correct_drift()
+		_check_body_hits()
 		if not _dissolving:
 			_corpse_left -= delta
 			if _corpse_left <= 0.0 and (is_on_floor() or _corpse_left <= -2.0):
@@ -402,8 +411,62 @@ func _physics_process(delta: float) -> void:
 		return
 	if state == State.LAUNCHED and is_on_floor():
 		_set_state(State.KNOCKDOWN, stats.getup_time)
+	if state in [State.LAUNCHED, State.KNOCKDOWN]:
+		_check_body_hits()
 	if began_in_grounded_chase and state == State.CHASE and is_on_floor():
 		_tick_trip(delta)
+
+
+func _check_body_hits() -> void:
+	var motion := velocity.slide(Vector3.UP)
+	var speed := motion.length()
+	if speed < stats.body_hit_min_speed or _dissolving or not is_visible_in_tree() or _plane.is_exiled() \
+			or not _plane.is_with_hero():
+		return
+	var direction := motion.normalized()
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var target := node as EnemyGrunt
+		if not target or target == self or _remembers_body(target.get_instance_id()):
+			continue
+		if target.wall_pinned or not target.is_visible_in_tree() or target._plane.is_exiled() or target._plane.layer != _plane.layer:
+			continue
+		var offset := target.global_position - global_position
+		var flat := offset.slide(Vector3.UP)
+		if absf(offset.y) > stats.body_hit_height or flat.length_squared() > stats.body_hit_radius ** 2:
+			continue
+		# Só derruba quem está à frente e é alcançado: dois corpos lançados juntos não se batem.
+		if flat.dot(direction) <= 0.0:
+			continue
+		var closing := (velocity - target.velocity).slide(Vector3.UP).dot(flat.normalized())
+		if closing < stats.body_hit_min_speed:
+			continue
+		var hit := HitData.new()
+		hit.attacker = self
+		hit.layer = target._plane.layer
+		hit.damage = stats.body_hit_damage
+		hit.hitstun = stats.body_hit_stun
+		hit.force_knockdown = true
+		hit.knockback_world = direction * maxf(speed * stats.body_hit_transfer, stats.body_hit_min_transfer_speed)
+		hit.knockback_world.y = target.stats.knockdown_lift
+		if not target._hurtbox.receive_hit(hit):
+			continue
+		_remember_body(target.get_instance_id())
+		speed *= stats.body_hit_keep
+		velocity.x = direction.x * speed
+		velocity.z = direction.z * speed
+		get_tree().call_group(&"camera_rig", &"shake", stats.body_hit_shake, stats.body_hit_shake_time, direction)
+		_play_impact_sound("hit")
+		if speed < stats.body_hit_min_speed:
+			break
+
+
+## O contato com o corpo `id` aconteceu há menos de 1 s.
+func _remembers_body(id: int) -> bool:
+	return _body_hit_targets.has(id) and Engine.get_physics_frames() - _body_hit_targets[id] < Engine.physics_ticks_per_second
+
+
+func _remember_body(id: int) -> void:
+	_body_hit_targets[id] = Engine.get_physics_frames()
 
 
 func _tick_hiccup(delta: float) -> bool:
@@ -494,6 +557,8 @@ func _keep_personal_space() -> void:
 
 
 ## Golpes feitos para atravessar o herói (a investida da chefe) devolvem true.
+## O golpe errado não atravessa: contra o herói parado na Presciência, o capanga para
+## encostado nele em vez de entrar no corpo e ser devolvido de uma vez no cambaleio.
 func _passes_through_hero() -> bool:
 	return false
 
@@ -545,12 +610,33 @@ func _start_windup() -> void:
 
 
 func _watch_hero() -> void:
-	if _watched_hero == _player or stats.evade_chance <= 0.0 or not is_instance_valid(_player):
+	if _watched_hero == _player or not is_instance_valid(_player):
 		return
 	_watched_hero = _player
+	_player.attack_dodged.connect(_on_attack_dodged)
+	if stats.evade_chance <= 0.0:
+		return
 	var runner := _player.get_node_or_null(^"AttackRunner") as AttackRunner
 	if runner:
 		runner.attack_started.connect(_on_hero_attack_started)
+
+
+func _on_attack_dodged(attacker: Node3D, perfect: bool) -> void:
+	if attacker != self or state != State.ATTACK:
+		return
+	_perfect_whiff = _perfect_whiff or perfect
+	if not _attack_missed and stats.whiff_lunge_speed > 0.0:
+		var forward := _plane.constrain_velocity(-_visual.global_basis.z).slide(Vector3.UP).normalized()
+		var speed := maxf(stats.whiff_lunge_speed, velocity.slide(Vector3.UP).length())
+		velocity.x = forward.x * speed
+		velocity.z = forward.z * speed
+	_attack_missed = true
+
+
+func _whiff_duration() -> float:
+	if not _attack_missed:
+		return 0.0
+	return stats.whiff_stagger_time if _perfect_whiff else stats.whiff_stumble_time
 
 
 # O herói começou um golpe por perto: de vez em quando o inimigo livre recua num salto.
@@ -579,17 +665,25 @@ func _tick_attack(delta: float) -> void:
 		_clear_windup()
 	# Passo à frente na preparação do golpe (AttackData.lunge_speed).
 	var lunge := _attacks.get_lunge_speed()
-	if lunge > 0.0 and _hero_gap() > PERSONAL_SPACE + 0.2:
+	if _attack_missed:
+		_drag_horizontal(stats.whiff_friction * delta)
+	elif lunge > 0.0 and _hero_gap() > PERSONAL_SPACE + 0.2:
 		var yaw := _visual.rotation.y
 		velocity.x = -sin(yaw) * lunge
 		velocity.z = -cos(yaw) * lunge
 	else:
 		_steer(Vector3.ZERO, delta)
-	if not _attacks.is_attacking() and not _continue_combo():
+	if not _attacks.is_attacking() and (_attack_missed or not _continue_combo()):
 		# A próxima investida sorteia outra jogada.
 		_pattern = null
+		if _attack_missed and stats.full_reactions:
+			var perfect := _perfect_whiff
+			_set_state(State.HITSTUN, _whiff_duration())
+			staggered = true
+			whiffed.emit(perfect)
+			return
 		var pause := stats.attack_cooldown * (1.0 + _rng.randf_range(-stats.cooldown_jitter, stats.cooldown_jitter))
-		_set_state(State.RECOVER, pause)
+		_set_state(State.RECOVER, pause + _whiff_duration())
 
 
 # Sequência de golpes (EnemyStats.combo): emenda o próximo se o herói ainda
@@ -705,7 +799,11 @@ func _face(direction: Vector3, delta: float = 0.0, rate: float = -1.0) -> void:
 
 func _apply_drag(delta: float) -> void:
 	var drag := stats.hit_friction if is_on_floor() and state != State.LAUNCHED else stats.air_drag
-	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, drag * delta)
+	_drag_horizontal(drag * delta)
+
+
+func _drag_horizontal(amount: float) -> void:
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, amount)
 	velocity.x = flat.x
 	velocity.z = flat.y
 
@@ -735,6 +833,13 @@ func _set_knockdown_visual(knocked_down: bool) -> void:
 
 
 func _set_state(next: State, duration: float = 0.0) -> void:
+	# O Parar o Tempo tira do golpe com RECOVER (AttackRunner): o golpe errado vira cambaleio.
+	if next == State.RECOVER and state == State.ATTACK and _attack_missed and _edit.frozen and stats.full_reactions:
+		var perfect := _perfect_whiff
+		_set_state(State.HITSTUN, _whiff_duration())
+		staggered = true
+		whiffed.emit(perfect)
+		return
 	var held_token := _holds_token()
 	if state == State.ATTACK:
 		_attacks.cancel()
@@ -744,6 +849,8 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 		_wall_slide_left = 0.0
 	if state == State.KNOCKDOWN:
 		_set_knockdown_visual(false)
+	_attack_missed = false
+	_perfect_whiff = false
 	staggered = false
 	if next not in [State.LAUNCHED, State.KNOCKDOWN]:
 		_hit_direction = Vector3.ZERO
@@ -770,18 +877,26 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 
 
 func _on_edit_released(knockback: Vector3, hitstun: float) -> void:
+	var source := _stored_body_source
+	_stored_body_source = 0
 	if state == State.DEAD or (knockback.is_zero_approx() and hitstun <= 0.0):
 		return
 	if wall_pinned:
 		_peel_from_hit()
 		return
-	_apply_knockback(knockback, hitstun)
+	_apply_knockback(knockback, hitstun, source != 0)
+	if source != 0:
+		_remember_body(source)
 
 
 func _on_hit_received(hit: HitData) -> void:
+	# Quem levou de um corpo não devolve a pancada nele, nem morto.
+	if hit.force_knockdown and is_instance_valid(hit.attacker):
+		_remember_body(hit.attacker.get_instance_id())
 	if hit.damage >= health.current and not health.is_dead():
 		velocity = _plane.constrain_velocity(hit.knockback_world)
-		died_hard = velocity.y > stats.knockdown_threshold_y or Vector2(velocity.x, velocity.z).length() >= stats.knockdown_speed
+		died_hard = hit.force_knockdown or velocity.y > stats.knockdown_threshold_y \
+				or Vector2(velocity.x, velocity.z).length() >= stats.knockdown_speed
 		if died_hard and is_on_floor():
 			velocity.y = maxf(velocity.y, stats.knockdown_lift)
 	health.damage(hit.damage)
@@ -793,11 +908,13 @@ func _on_hit_received(hit: HitData) -> void:
 func _react_to_hit(hit: HitData) -> void:
 	if _edit.frozen:
 		# Congelado (até colado na parede): o golpe fica guardado e o cartaz continua.
+		if hit.force_knockdown:
+			_stored_body_source = hit.attacker.get_instance_id()
 		_edit.store_hit(hit)
 	elif wall_pinned:
 		_peel_from_hit()
 	else:
-		_apply_knockback(hit.knockback_world, hit.hitstun)
+		_apply_knockback(hit.knockback_world, hit.hitstun, hit.force_knockdown)
 		if stats.full_reactions and state != State.KNOCKDOWN and is_instance_valid(hit.attacker):
 			_hit_direction = _plane.constrain_velocity(hit.attacker.global_position - global_position).slide(Vector3.UP)
 			var yaw := atan2(-_hit_direction.x, -_hit_direction.z)
@@ -807,12 +924,14 @@ func _react_to_hit(hit: HitData) -> void:
 	_body.material_override = flash_material
 
 
-func _apply_knockback(knockback: Vector3, hitstun: float) -> void:
+func _apply_knockback(knockback: Vector3, hitstun: float, force_knockdown: bool = false) -> void:
 	_hiccup_left = 0.0
 	_hiccup_wait = 0.0
 	velocity = _plane.constrain_velocity(knockback)
 	var speed := Vector2(velocity.x, velocity.z).length()
-	if state == State.KNOCKDOWN:
+	if force_knockdown and stats.full_reactions:
+		_set_state(State.LAUNCHED)
+	elif state == State.KNOCKDOWN:
 		velocity.y = minf(0.0, velocity.y)
 		if stats.full_reactions:
 			_state_left = maxf(stats.getup_time, hitstun) + stats.getup_duration

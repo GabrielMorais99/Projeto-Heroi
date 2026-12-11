@@ -162,7 +162,7 @@ func _tick_attack(delta: float) -> void:
 	_attacks.process_attack(delta, is_on_floor())
 	if _attacks.is_attacking():
 		return
-	if action == Action.COMBO_CORTE and _cut_index + 1 < config.cuts.size():
+	if action == Action.COMBO_CORTE and not _attack_missed and _cut_index + 1 < config.cuts.size():
 		_cut_index += 1
 		_face(_player.global_position - global_position, delta)
 		_set_state(State.WINDUP, stats.windup_time)
@@ -171,7 +171,7 @@ func _tick_attack(delta: float) -> void:
 
 
 func _recover() -> void:
-	_set_state(State.RECOVER, stats.attack_cooldown / config.phase_speed_multiplier[phase - 1])
+	_set_state(State.RECOVER, stats.attack_cooldown / config.phase_speed_multiplier[phase - 1] + _whiff_duration())
 
 
 func _set_state(next: State, duration: float = 0.0) -> void:
