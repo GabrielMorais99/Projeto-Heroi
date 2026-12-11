@@ -21,6 +21,10 @@ extends Resource
 ## Usa os mesmos eixos do knockback, a partir dos pés do atacante.
 @export var hitbox_offset: Vector3
 
+@export_group("Ímã")
+@export var magnet_range: float = 4.0
+@export var magnet_max_speed: float = 18.0
+
 @export_group("Movimento")
 @export var lunge_speed: float
 @export_range(0.0, 1.0) var move_multiplier: float = 0.0

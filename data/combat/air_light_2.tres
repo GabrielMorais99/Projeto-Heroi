@@ -20,3 +20,4 @@ hitbox_offset = Vector3(0, 1, 0.9)
 air_hang = true
 lunge_speed = 2.0
 next_heavy = ExtResource("air_heavy")
+magnet_range = 3.0

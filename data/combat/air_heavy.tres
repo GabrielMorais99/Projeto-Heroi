@@ -18,3 +18,4 @@ hitbox_size = Vector3(2.0, 2.6, 2.0)
 hitbox_offset = Vector3(0, 1.2, 1.0)
 lunge_speed = 4.0
 downward_speed = 22.0
+magnet_range = 3.0

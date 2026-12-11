@@ -22,3 +22,4 @@ air_hang = true
 lunge_speed = 2.0
 next_light = ExtResource("air_light_2")
 next_heavy = ExtResource("air_heavy")
+magnet_range = 3.0

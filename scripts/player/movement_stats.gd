@@ -76,3 +76,12 @@ extends Resource
 @export var normal_fov: float = 70.0
 @export var dash_fov: float = 78.0
 @export var fov_blend_time: float = 0.10
+
+@export_group("Golpe")
+@export var attack_aim_cone: float = 60.0
+@export var attack_aim_cone_idle: float = 80.0
+@export var attack_aim_behind_range: float = 2.0
+@export var attack_aim_height: float = 1.6
+@export var attack_min_gap: float = 1.1
+@export var attack_turn_time: float = 0.07
+@export var attack_brake: float = 40.0

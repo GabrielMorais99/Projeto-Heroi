@@ -18,6 +18,7 @@ extends Node3D
 @export var idle_animation: StringName = &"Idle_Loop"
 @export var walk_animation: StringName = &"Walk_Loop"
 @export var run_animation: StringName = &"Jog_Fwd_Loop"
+@export var hit_blend: float = 0.05
 @export var hit_animations: Array[StringName] = [&"Hit_Chest", &"Hit_Head"]
 @export var launched_animation: StringName = &"Hit_Knockback"
 @export var down_animation: StringName = &"Death01"

@@ -14,6 +14,10 @@ var _arena_camera_z: float
 var _arena_near: float
 var _arena_mask: int
 var _shake_strength: float = 0.0
+@export var shake_frequency: float = 16.0
+var _shake_direction: Vector2
+var _shake_first_frame: bool
+var _shake_directed: bool
 var _shake_duration: float
 var _shake_end_usec: int
 
@@ -35,11 +39,18 @@ func setup(target: PlayerController, stats: MovementStats) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func shake(strength: float, duration: float) -> void:
+func shake(strength: float, duration: float, direction: Vector3 = Vector3.ZERO) -> void:
 	if strength <= 0.0 or duration <= 0.0:
 		return
 	var now := Time.get_ticks_usec()
 	_shake_strength = maxf(strength, _remaining_shake(now))
+	_shake_directed = not direction.is_zero_approx()
+	_shake_first_frame = _shake_directed
+	if _shake_directed:
+		var basis := _camera.global_basis.orthonormalized()
+		_shake_direction = Vector2(direction.dot(basis.x), direction.dot(basis.y)).normalized()
+		_camera.h_offset = _shake_direction.x * _shake_strength
+		_camera.v_offset = _shake_direction.y * _shake_strength
 	_shake_duration = duration
 	_shake_end_usec = now + roundi(duration * 1_000_000)
 
@@ -52,8 +63,17 @@ func _remaining_shake(now: int) -> float:
 
 func _process(delta: float) -> void:
 	if _shake_strength > 0.0:
-		var radius := _remaining_shake(Time.get_ticks_usec())
-		var offset := Vector2.RIGHT.rotated(randf() * TAU) * radius
+		var now := Time.get_ticks_usec()
+		var radius := _remaining_shake(now)
+		var offset: Vector2
+		if _shake_first_frame and radius > 0.0:
+			offset = _shake_direction * _shake_strength
+			_shake_first_frame = false
+		elif _shake_directed:
+			var elapsed := _shake_duration - (_shake_end_usec - now) / 1_000_000.0
+			offset = _shake_direction * radius * cos(TAU * shake_frequency * elapsed)
+		else:
+			offset = Vector2.RIGHT.rotated(randf() * TAU) * radius
 		_camera.h_offset = offset.x
 		_camera.v_offset = offset.y
 		if radius == 0.0:

@@ -110,6 +110,7 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 ### 4.5 Combate — base
 - Com o direcional, o herói sai andando de mãos nos bolsos e, mantendo o direcional, passa a correr sozinho; soltar para. Shift é só o dash, que com o direcional emenda na corrida. Na reversão ele vira na hora, sem derrapar.
 - Chute leve, chute pesado, lançador, dash, pulo com cambalhota no segundo pulo, Estalo de dimensão e Estalo de realidade.
+- O chute procura o inimigo mais perto na direção do direcional (ou da frente) a até 4 m e o herói desliza até ele na preparação; o embalo da corrida entra no golpe. No acerto, o inimigo dobra na hora e treme no congelamento, e a câmera dá um tranco na direção do golpe.
 - Segurar o botão de chute faz o combo sozinho.
 - Golpes, inimigos e poderes são dados (`Resource`), não lógica fixa.
 - Inimigos derrotados se desfazem em blocos de pixel.

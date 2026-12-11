@@ -22,6 +22,16 @@ const BLEND: float = 0.2
 ## Cada indivíduo toca os ciclos um pouco mais rápido ou mais devagar (fração).
 @export var pace_jitter: float = 0.08
 
+@export_group("Tremor de impacto")
+@export var shake_base_distance: float = 0.02
+@export var shake_strength_distance: float = 0.05
+@export var shake_frequency: float = 30.0
+
+var _flinch: EnemyFlinch
+var _shake_base: Vector3
+var _shake_world: Vector3
+var _shake_start: int
+var _shake_duration: float
 var _enemy: EnemyGrunt
 var _body: MeshInstance3D
 var _plane: PlaneLock
@@ -68,6 +78,11 @@ func _ready() -> void:
 		push_warning("EnemyLook: a raiz do modelo precisa do script EnemyLookModel.")
 		return
 	add_child(_model)
+	_shake_base = position
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		_flinch = EnemyFlinch.new()
+		(skeletons[0] as Skeleton3D).add_child(_flinch)
 	for mesh: Node in _model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh as GeometryInstance3D)
 	for spinner: Node in _model.find_children("Spin*", "Node3D", true, false):
@@ -96,9 +111,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not _model:
 		return
+	_update_hit_shake()
 	_mirror_body()
 	# Travado (Glitch) ou colado na parede como cartaz: a pose congela.
 	var still := _enemy.hiccup_active or _enemy.wall_pinned
+	if _flinch:
+		_flinch.paused = still or (_edit and _edit.frozen)
 	if _anim:
 		_anim.speed_scale = 0.0 if still else _animation_speed
 	if still:
@@ -244,8 +262,38 @@ func _on_shot_fired(attack: AttackData) -> void:
 
 
 # A pancada chega antes de o inimigo decidir como reage; a animação espera essa decisão.
-func _on_hit_received(_hit: HitData) -> void:
+func _on_hit_received(hit: HitData) -> void:
+	if _edit and _edit.frozen:
+		return
+	var direction := hit.knockback_world
+	direction.y = 0.0
+	if direction.is_zero_approx() and is_instance_valid(hit.attacker):
+		var runner := hit.attacker.get_node_or_null(^"AttackRunner") as AttackRunner
+		direction = -runner.facing_node.global_basis.z if runner and runner.facing_node else -hit.attacker.global_basis.z
+		direction.y = 0.0
+	direction = direction.normalized()
+	var frames := hit.attack.hitstop_frames if hit.attack else 0
+	var strength := clampf(frames / 9.0, 0.3, 1.0) if hit.attack else 0.5
+	if _flinch:
+		_flinch.impulse(direction, strength)
+	_shake_start = Time.get_ticks_usec()
+	_shake_duration = frames / AttackRunner.FRAMES_PER_SECOND
+	_shake_world = direction * (shake_base_distance + shake_strength_distance * strength)
+	position = _shake_base
+	_update_hit_shake()
 	_react_to_hit.call_deferred()
+
+
+func _update_hit_shake() -> void:
+	if _shake_duration <= 0.0:
+		return
+	var elapsed := (Time.get_ticks_usec() - _shake_start) / 1_000_000.0
+	if elapsed >= _shake_duration or (_edit and _edit.frozen):
+		position = _shake_base
+		_shake_duration = 0.0
+		return
+	var wave := cos(TAU * shake_frequency * elapsed) * (1.0 - elapsed / _shake_duration)
+	position = _shake_base + get_parent_node_3d().global_basis.inverse() * (_shake_world * wave)
 
 
 func _react_to_hit() -> void:
@@ -253,7 +301,7 @@ func _react_to_hit() -> void:
 		return
 	match _enemy.state:
 		EnemyGrunt.State.LAUNCHED:
-			_play(_model.launched_animation, 1.0, true, true)
+			_play(_model.launched_animation, 1.0, true, true, 0.0, _model.hit_blend)
 		EnemyGrunt.State.HITSTUN:
 			_play_hit_reaction()
 		_:
@@ -268,4 +316,4 @@ func _play_hit_reaction() -> void:
 	if _model.hit_animations.is_empty():
 		return
 	_hit_count += 1
-	_play(_model.hit_animations[_hit_count % _model.hit_animations.size()], 1.0, true, true)
+	_play(_model.hit_animations[_hit_count % _model.hit_animations.size()], 1.0, true, true, 0.0, _model.hit_blend)

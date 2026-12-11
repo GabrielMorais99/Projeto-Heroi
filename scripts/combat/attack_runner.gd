@@ -41,11 +41,16 @@ func _physics_process(_delta: float) -> void:
 		_enemy._set_state(EnemyGrunt.State.RECOVER, minf(0.25, _enemy.stats.attack_cooldown))
 
 
-func _on_attack_hit(attack: AttackData, _target: Hurtbox) -> void:
+func _on_attack_hit(attack: AttackData, target: Hurtbox) -> void:
 	TimeControl.hitstop(attack.hitstop_frames / FRAMES_PER_SECOND)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig:
-		rig.shake(attack.screen_shake, 0.15)
+		var direction := (target.global_position - _actor.global_position).slide(Vector3.UP)
+		if direction.is_zero_approx():
+			direction = (facing_node.global_basis * _visual_vector(attack.knockback)).slide(Vector3.UP)
+		if direction.is_zero_approx():
+			direction = -facing_node.global_basis.z
+		rig.shake(attack.screen_shake, 0.15, direction)
 
 
 func is_attacking() -> bool:

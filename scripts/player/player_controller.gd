@@ -60,6 +60,7 @@ var current_attack_has_hit: bool = false
 const DRAG_WINDOW: float = 0.6
 const SHIFT_HOLD_TIME: float = 0.2
 const SELECTOR_SLOWMO: float = 0.2
+const GRUNT_CAPSULE_RADIUS: float = 0.36
 const SHIFT_RETRY_TIME: float = 0.2
 
 var is_invulnerable: bool:
@@ -108,6 +109,12 @@ var sword: SwordData:
 		return _sword
 var sword_left: float = 0.0
 var transformed: bool = false
+var _attack_target: EnemyGrunt
+var _attack_has_step: bool
+var _attack_step_velocity: Vector3
+var _attack_momentum: Vector3
+var _attack_heading: Vector3
+var _attack_turn_left: float
 var _previous_health: float
 var _tier_multiplier: float = 1.0
 # Relógio em tempo de jogo (respeita hitstop/time_scale) para as janelas curtas.
@@ -1064,8 +1071,23 @@ func _move_horizontal(direction: Vector3, grounded: bool, delta: float) -> void:
 	if _attacks.is_attacking():
 		_pivoting = false
 		_flipping = false
+		if _attack_has_step and (paper_mode or wall_mode):
+			_attack_target = null
+			_attack_has_step = false
+			_attack_step_velocity = Vector3.ZERO
+			_attack_heading = direction
 		var motion := direction * stats.move_speed * _attacks.get_move_multiplier()
-		motion += facing_direction * _attacks.get_lunge_speed()
+		if _attacks.is_in_startup():
+			_turn_for_attack(delta)
+		if _attack_has_step:
+			if _attacks.is_in_startup():
+				motion += _attack_step_velocity
+		else:
+			_attack_momentum = _attack_momentum.move_toward(Vector3.ZERO, stats.attack_brake * delta)
+			motion += _attack_momentum
+			var lunge := _attacks.get_lunge_speed()
+			if lunge > 0.0:
+				motion += facing_direction * maxf(0.0, lunge - _attack_momentum.dot(facing_direction))
 		velocity.x = motion.x
 		velocity.z = motion.z
 		return
@@ -1201,10 +1223,92 @@ func _update_move_set() -> void:
 		_attacks.move_set = sword.move_set
 
 
-func _on_attack_started(_attack: AttackData) -> void:
-	var direction := get_move_direction()
-	if not direction.is_zero_approx():
-		_face(direction, 0.0)
+func _attack_offset(enemy: EnemyGrunt) -> Vector3:
+	var offset := enemy.global_position - global_position
+	offset.y = 0.0
+	return _constrain_velocity(offset)
+
+
+func _attack_gap(attack: AttackData, enemy: EnemyGrunt) -> float:
+	var shape := (enemy.get_node(^"CollisionShape3D") as CollisionShape3D).shape as CapsuleShape3D
+	var gap := maxf(attack.hitbox_offset.z, stats.attack_min_gap)
+	if shape:
+		gap += maxf(0.0, shape.radius - GRUNT_CAPSULE_RADIUS)
+	return gap
+
+
+func _choose_attack_target(attack: AttackData, direction: Vector3, startup: float) -> EnemyGrunt:
+	if paper_mode or wall_mode or attack.magnet_range <= 0.0:
+		return null
+	var idle := direction.is_zero_approx()
+	var reference := facing_direction if idle else direction.normalized()
+	var cone := deg_to_rad(stats.attack_aim_cone_idle if idle else stats.attack_aim_cone)
+	var best: EnemyGrunt
+	var fallback: EnemyGrunt
+	var best_score := INF
+	var nearest := stats.attack_aim_behind_range
+	var reach := attack.magnet_max_speed * startup + attack.hitbox_size.z * 0.5
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as EnemyGrunt
+		if not enemy or enemy.health.is_dead() or not enemy.is_visible_in_tree() or not enemy._can_receive_hit():
+			continue
+		var plane := enemy.get_node(^"PlaneLock") as PlaneLock
+		if not plane.is_with_hero() or plane.is_exiled():
+			continue
+		if absf(enemy.global_position.y - global_position.y) > stats.attack_aim_height:
+			continue
+		var offset := enemy.global_position - global_position
+		offset.y = 0.0
+		if offset.length() > minf(attack.magnet_range, _attack_gap(attack, enemy) + reach):
+			continue
+		offset = _constrain_velocity(offset)
+		var distance := offset.length()
+		if Dimension.is_2d() and reference.dot(offset) <= 0.0:
+			continue
+		if idle and distance <= nearest:
+			fallback = enemy
+			nearest = distance
+		var angle := reference.angle_to(offset)
+		if angle <= cone:
+			var score := distance * (1.0 + angle / maxf(cone, 0.00001))
+			if score < best_score:
+				best = enemy
+				best_score = score
+	return best if best else fallback
+
+
+func _turn_for_attack(delta: float) -> void:
+	if is_instance_valid(_attack_target):
+		_attack_heading = _attack_offset(_attack_target)
+	if not _attack_heading.is_zero_approx():
+		if _attack_turn_left <= delta:
+			_face(_attack_heading, 0.0)
+		else:
+			var rate := facing_direction.angle_to(_attack_heading) / _attack_turn_left
+			_face(_attack_heading, delta, rate)
+	_attack_turn_left = maxf(0.0, _attack_turn_left - delta)
+
+
+func _on_attack_started(attack: AttackData) -> void:
+	var combos := get_node_or_null(^"Combos") as HeroCombos
+	var direction := Vector3.ZERO if combos and combos.busy else get_move_direction()
+	var startup := attack.startup_frames / AttackRunner.FRAMES_PER_SECOND
+	_attack_target = _choose_attack_target(attack, direction, startup)
+	_attack_has_step = _attack_target != null
+	_attack_heading = direction
+	_attack_turn_left = minf(stats.attack_turn_time, 0.6 * startup)
+	_attack_momentum = Vector3(velocity.x, 0.0, velocity.z)
+	_attack_step_velocity = Vector3.ZERO
+	if _attack_has_step:
+		_attack_momentum = Vector3.ZERO
+		_attack_heading = _attack_offset(_attack_target)
+		if startup > 0.0:
+			var gap := _attack_gap(attack, _attack_target)
+			var speed := clampf((_attack_heading.length() - gap) / startup, 0.0, attack.magnet_max_speed)
+			_attack_step_velocity = _attack_heading.normalized() * speed
+	if startup == 0.0 or Dimension.is_2d() or is_floor_drawing():
+		_attack_turn_left = 0.0
+		_turn_for_attack(0.0)
 	if _punch:
 		_punch.kill()
 	_body.scale = Vector3.ONE

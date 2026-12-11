@@ -125,22 +125,7 @@ func _on_attack_started(attack: AttackData, player: PlayerController) -> void:
 	pivot.add_child(slash)
 	pivot.visible = false
 	host.add_child(pivot)
-	var facing := player.get_node_or_null(^"Visual") as Node3D
-	var basis := facing.global_basis if facing else player.global_basis
 	var height := 1.15 if heavy else 0.95
-	pivot.global_position = player.global_position + Vector3.UP * height
-	pivot.global_basis = basis
-	# Inclina o arco conforme o golpe (lançador sobe, voadora desce, chutes laterais inclinam leve).
-	match attack.id:
-		&"launcher":
-			pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(52.0))
-		&"air_heavy":
-			pivot.rotate_object_local(Vector3.RIGHT, deg_to_rad(40.0))
-			pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(-35.0))
-		&"heavy_1":
-			pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(22.0))
-		_:
-			pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(14.0 * direction))
 	slash.rotation.y = deg_to_rad(-40.0 * direction)
 	slash.scale = Vector3(radius * 0.8, 1.0, radius * 0.8)
 	var delay := maxf(0.0, (attack.startup_frames - 2) / AttackRunner.FRAMES_PER_SECOND)
@@ -148,8 +133,22 @@ func _on_attack_started(attack: AttackData, player: PlayerController) -> void:
 	if delay > 0.0:
 		tween.tween_interval(delay)
 	tween.tween_callback(func() -> void:
-		if is_instance_valid(player):
-			pivot.global_position = player.global_position + Vector3.UP * height
+		if not is_instance_valid(player):
+			return
+		var facing := player.get_node_or_null(^"Visual") as Node3D
+		pivot.global_position = player.global_position + Vector3.UP * height
+		pivot.global_basis = facing.global_basis if facing else player.global_basis
+		# Inclina o arco conforme o golpe (lançador sobe, voadora desce, chutes laterais inclinam leve).
+		match attack.id:
+			&"launcher":
+				pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(52.0))
+			&"air_heavy":
+				pivot.rotate_object_local(Vector3.RIGHT, deg_to_rad(40.0))
+				pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(-35.0))
+			&"heavy_1":
+				pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(22.0))
+			_:
+				pivot.rotate_object_local(Vector3.FORWARD, deg_to_rad(14.0 * direction))
 		pivot.visible = true
 	)
 	tween.tween_property(slash, ^"scale", Vector3(radius, 1.0, radius), duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
