@@ -120,7 +120,7 @@ func _hit(enemy: CharacterBody3D, knockback: Vector3, damage: float = 5.0) -> bo
 
 
 func _start(z: float = LANE_Z) -> Vector3:
-	return Vector3(WALL_FACE_X - 2.4, FLOOR_Y, z)
+	return Vector3(WALL_FACE_X - 0.55, FLOOR_Y, z)
 
 
 # Cola um capanga novo no muro principal e devolve o capanga.
@@ -163,9 +163,21 @@ func _run() -> void:
 
 func _check_splat() -> void:
 	var grunt := _spawn(GRUNT_SCENE, _start())
-	await physics_frame
+	for tick in Engine.physics_ticks_per_second:
+		await physics_frame
+		if grunt.is_on_floor():
+			break
 	var rest: Transform3D = grunt.get_node("Visual").transform
-	_throw(grunt, _start(), Vector3.RIGHT * 9.0)
+	var heavy: Resource = load("res://data/combat/heavy_1.tres")
+	var hit: RefCounted = load("res://scripts/combat/hit_data.gd").new()
+	hit.attack = heavy
+	hit.damage = heavy.damage
+	hit.hitstun = heavy.hitstun_frames / 60.0
+	hit.knockback_world = Vector3.RIGHT * heavy.knockback.z + Vector3.UP * heavy.knockback.y
+	hit.layer = dimension.layer
+	var accepted: bool = grunt.get_node(^"Hurtbox").receive_hit(hit)
+	_check(accepted and grunt.state == grunt.State.LAUNCHED and grunt.velocity.y >= grunt.stats.knockdown_lift,
+			"O pesado lançou o capanga antes da colisão com o muro")
 	var pinned: bool = await _wait_pinned(grunt, 1.0)
 	var spot := grunt.global_position
 	_check(pinned and grunt.velocity.is_zero_approx(), "a 9 m/s contra o muro de 4 m, colou parado")

@@ -102,7 +102,8 @@ func _follow(serial: int, layer_to: int) -> void:
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	_face(player.global_position - spot)
-	_set_state(State.CHASE)
+	if not is_stunned():
+		_set_state(State.CHASE)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig:
 		rig.shake(0.18, 0.2)
@@ -116,7 +117,7 @@ func _return_to_real(serial: int) -> void:
 		get_tree().call_group(&"hud", &"show_alert", "%s VOLTOU" % breach_label)
 	_plane.move_to_layer(0)
 	reset_physics_interpolation()
-	if Dimension.layer == 0:
+	if Dimension.layer == 0 and not is_stunned():
 		_set_state(State.CHASE)
 
 
@@ -146,7 +147,8 @@ func _start_breach(serial: int) -> void:
 	show()
 	process_mode = Node.PROCESS_MODE_INHERIT
 	_hurtbox.set_deferred(&"monitorable", true)
-	_set_state(State.CHASE)
+	if not is_stunned():
+		_set_state(State.CHASE)
 	var rig := get_tree().get_first_node_in_group(&"camera_rig") as CameraRig
 	if rig:
 		rig.shake(0.18, 0.2)
@@ -180,6 +182,7 @@ func _vanish() -> void:
 	if state != State.DEAD:
 		_attacks.cancel()
 		_clear_windup()
+		# Fora de cena a física para, mas o relógio do puxão da Montadora continua.
 		_set_state(State.IDLE)
 	hide()
 	process_mode = Node.PROCESS_MODE_DISABLED

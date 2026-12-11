@@ -1,6 +1,7 @@
 class_name EnemyGrunt
 extends CharacterBody3D
 
+signal dissolving
 signal died
 signal defeated(was_launched: bool)
 
@@ -53,6 +54,13 @@ var _splat_cooldown_left: float = 0.0
 var _poster_normal: Vector3
 var _poster_visual_rest: Transform3D
 var _state_left: float = 0.0
+var _corpse_left: float = 0.0
+var _dissolving: bool = false
+var staggered: bool = false
+var died_hard: bool = false
+var _attack_direction: Vector3
+var _hit_direction: Vector3
+var _hit_turn_rate: float
 var _flash_left: float = 0.0
 var _wall_slide_left: float = 0.0
 var _wall_slide_direction: Vector3 = Vector3.ZERO
@@ -97,10 +105,17 @@ func is_stunned() -> bool:
 	return state in [State.HITSTUN, State.LAUNCHED, State.KNOCKDOWN]
 
 
+func is_getting_up() -> bool:
+	return state == State.KNOCKDOWN and _state_left <= stats.getup_duration
+
+
 ## Atordoa pelo tempo dado. Devolve false se não pegou (morto, lançado, armadura).
 func stun(duration: float) -> bool:
 	if state in [State.DEAD, State.LAUNCHED]:
 		return false
+	if state == State.KNOCKDOWN:
+		_state_left = maxf(_state_left, duration)
+		return true
 	velocity.x = 0.0
 	velocity.z = 0.0
 	var remaining := _state_left if state == State.HITSTUN else 0.0
@@ -186,6 +201,8 @@ func _pin_at_wall(normal: Vector3, surface: Vector3, duration: float) -> bool:
 		_set_state(State.HITSTUN, duration)
 	elif not stun(duration):
 		return false
+	elif state == State.KNOCKDOWN:
+		_set_state(State.HITSTUN, duration)
 	_poster_left = duration
 	_poster_normal = normal
 	_poster_visual_rest = _visual.transform
@@ -269,13 +286,26 @@ func _on_layer_changed(_layer: int) -> void:
 func _physics_process(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	var hiccup := _tick_hiccup(delta)
-	if state == State.DEAD or _edit.frozen:
-		return
-	if _flash_left > 0.0:
+	var hiccup := state != State.DEAD and _tick_hiccup(delta)
+	if _flash_left > 0.0 and (state == State.DEAD or not _edit.frozen):
 		_flash_left = maxf(0.0, _flash_left - delta)
 		if _flash_left == 0.0:
 			_body.material_override = null
+	if _edit.frozen:
+		return
+	if state == State.DEAD:
+		_apply_drag(delta)
+		if _plane.is_exiled():
+			velocity.x = 0.0
+			velocity.z = 0.0
+		velocity = _plane.constrain_velocity(_edit.apply_gravity(velocity, stats.gravity, delta))
+		move_and_slide()
+		_plane.correct_drift()
+		if not _dissolving:
+			_corpse_left -= delta
+			if _corpse_left <= 0.0 and (is_on_floor() or _corpse_left <= -2.0):
+				_start_dissolving()
+		return
 	_splat_cooldown_left = maxf(0.0, _splat_cooldown_left - delta)
 	if wall_pinned:
 		if _edit.gravity_scale < 0.0:
@@ -313,6 +343,10 @@ func _physics_process(delta: float) -> void:
 		_set_state(State.IDLE)
 
 	var began_in_grounded_chase := state == State.CHASE and is_on_floor()
+	if is_stunned() and not _hit_direction.is_zero_approx():
+		_face(_hit_direction, delta, _hit_turn_rate)
+		if is_zero_approx(angle_difference(_visual.rotation.y, atan2(-_hit_direction.x, -_hit_direction.z))):
+			_hit_direction = Vector3.ZERO
 	match state:
 		State.IDLE:
 			_steer(Vector3.ZERO, delta)
@@ -321,6 +355,7 @@ func _physics_process(delta: float) -> void:
 		State.CHASE:
 			_chase(offset, delta)
 		State.WINDUP:
+			_face(_attack_direction, delta)
 			if _feint_at >= 0.0 and _state_left <= _feint_at:
 				# Aviso falso: larga o golpe e dá um passo de lado antes do de verdade.
 				_feint_step_left = stats.feint_step_time
@@ -340,15 +375,12 @@ func _physics_process(delta: float) -> void:
 				_space_from_target(offset, delta)
 			if _state_left == 0.0:
 				_set_state(State.CHASE if engaged else State.IDLE)
-		State.HITSTUN:
-			if _state_left == 0.0:
-				_set_state(State.CHASE if engaged else State.IDLE)
-		State.KNOCKDOWN:
-			_steer(Vector3.ZERO, delta)
+		State.HITSTUN, State.KNOCKDOWN:
+			_apply_drag(delta)
 			if _state_left == 0.0:
 				_set_state(State.CHASE if engaged else State.IDLE)
 		State.LAUNCHED:
-			pass
+			_apply_drag(delta)
 
 	if _edit.gravity_scale < 0.0 and state != State.LAUNCHED:
 		_set_state(State.LAUNCHED)
@@ -540,6 +572,8 @@ func _on_hero_attack_started(_attack: AttackData) -> void:
 
 
 func _tick_attack(delta: float) -> void:
+	if _combo_index > 0 and _attacks.is_in_startup():
+		_face(_attack_direction, delta)
 	_attacks.process_attack(delta, is_on_floor())
 	if _attacks.just_activated:
 		_clear_windup()
@@ -571,7 +605,7 @@ func _continue_combo() -> bool:
 		return false
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	if not horizontal.is_zero_approx():
-		_face(horizontal)
+		_attack_direction = horizontal
 	_attacks.start_attack(combo[_combo_index])
 	_combo_index += 1
 	return true
@@ -580,7 +614,8 @@ func _continue_combo() -> bool:
 func _chase(offset: Vector3, delta: float) -> void:
 	var horizontal := Vector3(offset.x, 0.0, offset.z)
 	if not horizontal.is_zero_approx():
-		_face(horizontal)
+		_attack_direction = horizontal
+		_face(horizontal, delta)
 	if _feint_step_left > 0.0:
 		# Passo da finta: de lado (no 2D, para trás) e de volta com um aviso curto.
 		_feint_step_left = maxf(0.0, _feint_step_left - delta)
@@ -657,8 +692,22 @@ func _steer_toward_direction(direction: Vector3, delta: float) -> void:
 	_steer((direction + separation) * stats.move_speed, delta)
 
 
-func _face(direction: Vector3) -> void:
-	_visual.rotation.y = atan2(-direction.x, -direction.z)
+# Sem passo de física, o reposicionamento de camada já entrega a orientação final.
+func _face(direction: Vector3, delta: float = 0.0, rate: float = -1.0) -> void:
+	if is_zero_approx(direction.x) and is_zero_approx(direction.z):
+		return
+	var yaw := atan2(-direction.x, -direction.z)
+	if delta <= 0.0 or Dimension.is_2d() or _plane.is_drawn():
+		_visual.rotation.y = yaw
+	else:
+		_visual.rotation.y = rotate_toward(_visual.rotation.y, yaw, (stats.turn_rate if rate < 0.0 else rate) * delta)
+
+
+func _apply_drag(delta: float) -> void:
+	var drag := stats.hit_friction if is_on_floor() and state != State.LAUNCHED else stats.air_drag
+	var flat := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, drag * delta)
+	velocity.x = flat.x
+	velocity.z = flat.y
 
 
 func _steer(desired: Vector3, delta: float) -> void:
@@ -695,6 +744,9 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 		_wall_slide_left = 0.0
 	if state == State.KNOCKDOWN:
 		_set_knockdown_visual(false)
+	staggered = false
+	if next not in [State.LAUNCHED, State.KNOCKDOWN]:
+		_hit_direction = Vector3.ZERO
 	state = next
 	_state_left = duration
 	_feint_at = -1.0
@@ -713,23 +765,25 @@ func _set_state(next: State, duration: float = 0.0) -> void:
 			_body.material_override = windup_material
 			_body.scale = Vector3.ONE * 1.02
 		State.KNOCKDOWN:
+			_state_left += stats.getup_duration
 			_set_knockdown_visual(true)
 
 
 func _on_edit_released(knockback: Vector3, hitstun: float) -> void:
-	if state == State.DEAD or knockback.is_zero_approx():
+	if state == State.DEAD or (knockback.is_zero_approx() and hitstun <= 0.0):
 		return
 	if wall_pinned:
 		_peel_from_hit()
 		return
-	velocity = _plane.constrain_velocity(knockback)
-	if velocity.y > stats.knockdown_threshold_y:
-		_set_state(State.LAUNCHED)
-	else:
-		_set_state(State.HITSTUN, hitstun)
+	_apply_knockback(knockback, hitstun)
 
 
 func _on_hit_received(hit: HitData) -> void:
+	if hit.damage >= health.current and not health.is_dead():
+		velocity = _plane.constrain_velocity(hit.knockback_world)
+		died_hard = velocity.y > stats.knockdown_threshold_y or Vector2(velocity.x, velocity.z).length() >= stats.knockdown_speed
+		if died_hard and is_on_floor():
+			velocity.y = maxf(velocity.y, stats.knockdown_lift)
 	health.damage(hit.damage)
 	if state == State.DEAD:
 		return
@@ -743,36 +797,61 @@ func _react_to_hit(hit: HitData) -> void:
 	elif wall_pinned:
 		_peel_from_hit()
 	else:
-		# A pancada interrompe a travada para aplicar o recuo e o atordoamento na hora,
-		# e a próxima travada é sorteada de novo.
-		_hiccup_left = 0.0
-		_hiccup_wait = 0.0
-		velocity = _plane.constrain_velocity(hit.knockback_world)
-		if state == State.KNOCKDOWN:
-			velocity.y = minf(0.0, velocity.y)
-			_state_left = maxf(_state_left, hit.hitstun)
-		elif velocity.y > stats.knockdown_threshold_y or state == State.LAUNCHED:
-			_set_state(State.LAUNCHED)
-		else:
-			_set_state(State.HITSTUN, hit.hitstun)
+		_apply_knockback(hit.knockback_world, hit.hitstun)
+		if stats.full_reactions and state != State.KNOCKDOWN and is_instance_valid(hit.attacker):
+			_hit_direction = _plane.constrain_velocity(hit.attacker.global_position - global_position).slide(Vector3.UP)
+			var yaw := atan2(-_hit_direction.x, -_hit_direction.z)
+			_hit_turn_rate = absf(angle_difference(_visual.rotation.y, yaw)) / maxf(stats.face_attacker_time, 0.001)
 	# Depois da troca de estado: sair do preparo limpa o material e apagaria o lampejo.
 	_flash_left = 0.08
 	_body.material_override = flash_material
 
 
+func _apply_knockback(knockback: Vector3, hitstun: float) -> void:
+	_hiccup_left = 0.0
+	_hiccup_wait = 0.0
+	velocity = _plane.constrain_velocity(knockback)
+	var speed := Vector2(velocity.x, velocity.z).length()
+	if state == State.KNOCKDOWN:
+		velocity.y = minf(0.0, velocity.y)
+		if stats.full_reactions:
+			_state_left = maxf(stats.getup_time, hitstun) + stats.getup_duration
+		else:
+			_state_left = maxf(_state_left, hitstun)
+	elif velocity.y > stats.knockdown_threshold_y or state == State.LAUNCHED:
+		_set_state(State.LAUNCHED)
+	elif stats.full_reactions and is_on_floor() and speed >= stats.knockdown_speed:
+		velocity.y = maxf(velocity.y, stats.knockdown_lift)
+		_set_state(State.LAUNCHED)
+	elif stats.full_reactions and speed >= stats.stagger_speed:
+		_set_state(State.HITSTUN, maxf(hitstun, stats.stagger_time))
+		staggered = true
+	else:
+		_set_state(State.HITSTUN, hitstun)
+
+
 func _on_died() -> void:
+	remove_from_group(&"enemies")
 	unpin_from_wall()
 	_hiccup_left = 0.0
 	var was_launched := state == State.LAUNCHED
+	died_hard = died_hard or state in [State.LAUNCHED, State.KNOCKDOWN]
 	_set_state(State.DEAD)
-	velocity = Vector3.ZERO
+	_flash_left = 0.08
 	_body.material_override = flash_material
-	var death := create_tween()
-	death.tween_property(_visual, "scale", Vector3.ZERO, 0.25)
-	death.parallel().tween_callback(_body.set_material_override.bind(null)).set_delay(0.08)
-	death.tween_callback(queue_free)
+	_corpse_left = stats.corpse_time
 	defeated.emit(was_launched)
 	died.emit()
+
+
+func _start_dissolving() -> void:
+	_dissolving = true
+	dissolving.emit()
+	var death := create_tween()
+	death.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	death.tween_property(_visual, "scale", Vector3.ONE * 0.01, 0.15)
+	death.tween_callback(_visual.hide)
+	death.tween_callback(queue_free)
 
 
 func _exit_tree() -> void:

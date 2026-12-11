@@ -21,6 +21,9 @@ extends Node3D
 @export var hit_blend: float = 0.05
 @export var hit_animations: Array[StringName] = [&"Hit_Chest", &"Hit_Head"]
 @export var launched_animation: StringName = &"Hit_Knockback"
+@export var stagger_animation: StringName = &"Idle_Shield_Break"
+@export var getup_animation: StringName = &"LayToIdle"
+@export var death_speed: float = 1.3
 @export var down_animation: StringName = &"Death01"
 ## Velocidade (m/s) em que cada ciclo foi animado, para os pés não patinarem.
 @export var walk_reference_speed: float = 1.5

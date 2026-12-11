@@ -113,7 +113,8 @@ O herói vê o golpe antes de acontecer: **enquanto o jogador segura Ctrl, todo 
 - O chute procura o inimigo mais perto na direção do direcional (ou da frente) a até 4 m e o herói desliza até ele na preparação; o embalo da corrida entra no golpe. No acerto, o inimigo dobra na hora e treme no congelamento, e a câmera dá um tranco na direção do golpe.
 - Segurar o botão de chute faz o combo sozinho.
 - Golpes, inimigos e poderes são dados (`Resource`), não lógica fixa.
-- Inimigos derrotados se desfazem em blocos de pixel.
+- O chute leve quase não tira o inimigo do lugar. No terceiro leve ele cambaleia e freia. O pesado o derruba de costas e ele desliza antes de levantar. Acertá-lo no chão ou enquanto levanta reinicia o tempo deitado.
+- O golpe final empurra o corpo. Os blocos de pixel aparecem onde ele cai, depois de uma breve pausa.
 - **Preso na parede:** um chute forte contra um muro deixa o inimigo colado nele como desenho, fora da luta. Um golpe o descola lançado para o alto, pronto para o combo aéreo; sozinho, ele descola em 8 s. A Montadora não cola.
 - Inimigos: capanga (Vaia), Intruso (Paparazzo) e chefe (A Montadora), todos humanoides.
 

@@ -52,8 +52,12 @@ func _watch(node: Node) -> void:
 	if not is_instance_valid(node):
 		return
 	var health := node.get_node_or_null(^"Health") as Health
-	if health and not health.died.is_connected(_dissolve):
-		health.died.connect(_dissolve.bind(node))
+	var dissolve := _dissolve.bind(node)
+	if node.has_signal(&"dissolving"):
+		if not node.is_connected(&"dissolving", dissolve):
+			node.connect(&"dissolving", dissolve)
+	elif health and not health.died.is_connected(dissolve):
+		health.died.connect(dissolve)
 
 
 func _dissolve(enemy: Node) -> void:

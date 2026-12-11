@@ -29,6 +29,7 @@ weight = 2.0
 
 [resource]
 script = ExtResource("stats")
+hit_friction = 30.0
 move_speed = 5.2
 attack_range = 1.9
 preferred_distance = 2.4

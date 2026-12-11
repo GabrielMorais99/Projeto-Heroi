@@ -135,7 +135,7 @@ func _check_band(ignored: Array[CharacterBody3D]) -> void:
 			if not landed.has(body) and body.is_on_floor() and not body.get_node("EditTarget").frozen:
 				landed[body] = Engine.get_physics_frames()
 				_check(is_equal_approx(body.health.current, before_slam[body] - 14.0)
-					and body.state == body.State.HITSTUN, "pouso causou 14 de dano e atordoamento")
+					and body.state == body.State.KNOCKDOWN, "pouso causou 14 de dano e derrubou o capanga")
 
 	var velocity: Vector3 = release_velocities.get(victim, Vector3.ZERO)
 	_check(velocity.is_equal_approx(Vector3(-4.0, -18.0, 0.0)), "soltou o impulso guardado junto com o da queda")

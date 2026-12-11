@@ -68,6 +68,8 @@ func _ready() -> void:
 		return
 	_plane = _enemy.get_node_or_null(^"PlaneLock") as PlaneLock
 	_edit = _enemy.get_node_or_null(^"EditTarget") as EditTarget
+	if _edit:
+		_edit.released.connect(_on_edit_released)
 	_body = get_parent().get_node_or_null(^"Body") as MeshInstance3D
 	for sibling: Node in get_parent().get_children():
 		if sibling != self and sibling is GeometryInstance3D:
@@ -83,6 +85,7 @@ func _ready() -> void:
 	if not skeletons.is_empty():
 		_flinch = EnemyFlinch.new()
 		(skeletons[0] as Skeleton3D).add_child(_flinch)
+		_enemy.dissolving.connect(_flinch.reset_spring)
 	for mesh: Node in _model.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(mesh as GeometryInstance3D)
 	for spinner: Node in _model.find_children("Spin*", "Node3D", true, false):
@@ -173,10 +176,24 @@ func _choose_animation() -> void:
 		EnemyGrunt.State.LAUNCHED:
 			if changed:
 				_play(_model.launched_animation, 1.0, true, true)
-		EnemyGrunt.State.KNOCKDOWN, EnemyGrunt.State.DEAD:
-			# Quem morre já caído continua deitado, sem cair de novo.
-			if changed and _current != _model.down_animation:
+		EnemyGrunt.State.KNOCKDOWN:
+			if _enemy.is_getting_up():
+				if _current != _model.getup_animation and _anim.has_animation(_model.getup_animation):
+					var length := _anim.get_animation(_model.getup_animation).length
+					_play(_model.getup_animation, length / maxf(_enemy.stats.getup_duration, 0.001), true, true)
+			elif _current == _model.getup_animation:
+				_hold_prone()
+			elif changed and _current != _model.launched_animation:
 				_play(_model.down_animation, 2.5, true, true)
+		EnemyGrunt.State.DEAD:
+			if changed:
+				if _current == _model.getup_animation or (_enemy.died_hard and _current == _model.down_animation):
+					_hold_prone()
+				elif _enemy.died_hard:
+					if _current != _model.launched_animation:
+						_play(_model.launched_animation, 1.0, true, true)
+				else:
+					_play(_model.down_animation, _model.death_speed, true, true)
 		_:
 			# O disparo sai quando o inimigo já se recupera: o arremesso vai até o fim.
 			if _follow_left > 0.0 and _state == EnemyGrunt.State.RECOVER:
@@ -205,6 +222,12 @@ func _choose_animation() -> void:
 				_play(_model.walk_animation, direction * _pace * clampf(speed / _model.walk_reference_speed, 0.5, 2.0))
 			else:
 				_play(_model.run_animation, _pace * clampf(speed / _model.run_reference_speed, 0.6, 2.2))
+
+
+func _hold_prone() -> void:
+	if _anim.has_animation(_model.launched_animation):
+		var end := _anim.get_animation(_model.launched_animation).length
+		_play(_model.launched_animation, 1.0, true, true, end, _model.hit_blend)
 
 
 # `hold`: ao acabar, fica parada no último quadro (golpes, aviso, queda).
@@ -263,7 +286,7 @@ func _on_shot_fired(attack: AttackData) -> void:
 
 # A pancada chega antes de o inimigo decidir como reage; a animação espera essa decisão.
 func _on_hit_received(hit: HitData) -> void:
-	if _edit and _edit.frozen:
+	if _enemy.state in [EnemyGrunt.State.KNOCKDOWN, EnemyGrunt.State.DEAD] or (_edit and _edit.frozen):
 		return
 	var direction := hit.knockback_world
 	direction.y = 0.0
@@ -288,12 +311,19 @@ func _update_hit_shake() -> void:
 	if _shake_duration <= 0.0:
 		return
 	var elapsed := (Time.get_ticks_usec() - _shake_start) / 1_000_000.0
-	if elapsed >= _shake_duration or (_edit and _edit.frozen):
+	var parent_basis := get_parent_node_3d().global_basis
+	if elapsed >= _shake_duration or (_edit and _edit.frozen) or is_zero_approx(parent_basis.determinant()):
 		position = _shake_base
 		_shake_duration = 0.0
 		return
 	var wave := cos(TAU * shake_frequency * elapsed) * (1.0 - elapsed / _shake_duration)
-	position = _shake_base + get_parent_node_3d().global_basis.inverse() * (_shake_world * wave)
+	position = _shake_base + parent_basis.inverse() * (_shake_world * wave)
+
+
+func _on_edit_released(knockback: Vector3, hitstun: float) -> void:
+	if not knockback.is_zero_approx() or hitstun > 0.0:
+		# O capanga decide a reação depois que o visual recebe o mesmo sinal.
+		_react_to_hit.call_deferred()
 
 
 func _react_to_hit() -> void:
@@ -313,6 +343,11 @@ func _react_to_hit() -> void:
 
 # Alterna as reações para o combo do herói ter leitura.
 func _play_hit_reaction() -> void:
+	if _enemy.staggered and _anim.has_animation(_model.stagger_animation):
+		var length := _anim.get_animation(_model.stagger_animation).length
+		var speed := clampf(length / maxf(_enemy._state_left, 0.001), 0.8, 2.0)
+		_play(_model.stagger_animation, speed, true, true, 0.0, _model.hit_blend)
+		return
 	if _model.hit_animations.is_empty():
 		return
 	_hit_count += 1

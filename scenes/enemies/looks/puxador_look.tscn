@@ -123,6 +123,8 @@ walk_animation = &"p/Walk"
 run_animation = &"p/Jog_Fwd"
 hit_animations = Array[StringName]([&"p/Hit_Chest", &"p/Hit_Head"])
 launched_animation = &"p/Hit_Knockback"
+stagger_animation = &"p/Idle_Shield_Break"
+getup_animation = &"p/LayToIdle"
 down_animation = &"p/Death01"
 run_reference_speed = 3.6
 

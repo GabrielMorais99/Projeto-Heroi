@@ -32,6 +32,11 @@ func impulse(direction_world: Vector3, strength: float) -> void:
 	_twist_ratio = _side * deg_to_rad(twist_angle) / _angle if _angle > 0.0 else 0.0
 
 
+func reset_spring() -> void:
+	_angle = 0.0
+	_velocity = 0.0
+
+
 func _process_modification_with_delta(delta: float) -> void:
 	if _angle == 0.0 and _velocity == 0.0:
 		return
@@ -46,11 +51,13 @@ func _process_modification_with_delta(delta: float) -> void:
 		_velocity = envelope * (_velocity * cosine - (frequency * frequency * _angle + decay * _velocity) * sine)
 		_angle = next
 		if maxf(absf(_angle), absf(_velocity) / frequency) < deg_to_rad(settle_angle):
-			_angle = 0.0
-			_velocity = 0.0
+			reset_spring()
 			return
 	var skeleton := get_skeleton()
-	var to_skeleton := skeleton.global_basis.orthonormalized().inverse()
+	var basis := skeleton.global_basis
+	if is_zero_approx(basis.determinant()):
+		return
+	var to_skeleton := basis.orthonormalized().inverse()
 	for bone_name: StringName in weights:
 		var bone := skeleton.find_bone(bone_name)
 		if bone < 0:

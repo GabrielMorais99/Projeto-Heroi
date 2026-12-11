@@ -230,7 +230,10 @@ func _chain() -> void:
 		_tap(LIGHT)
 	await _active()
 	await _finish()
-	_check(hits == [&"light_1", &"light_2", &"light_3"], "Acertos da sequência: %s" % [hits])
+	_tap(HEAVY)
+	await _active()
+	await _finish()
+	_check(hits == [&"light_1", &"light_2", &"light_3", &"heavy_1"], "Acertos da sequência: %s" % [hits])
 
 
 func _sample_base() -> void:

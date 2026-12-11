@@ -48,3 +48,17 @@ extends Resource
 @export var poster_duration: float = 8.0
 ## Impulso para cima (Y) e para fora da parede (Z) ao levar um golpe.
 @export var peel_launch: Vector3 = Vector3(0, 8, 3)
+
+@export_group("Reação (tarefa 057)")
+## Permite cambaleio, derrubada horizontal e reinício do tempo deitado.
+@export var full_reactions: bool = true
+@export var hit_friction: float = 20.0
+@export var air_drag: float = 1.5
+@export var stagger_speed: float = 5.0
+@export var knockdown_speed: float = 8.5
+@export var stagger_time: float = 0.45
+@export var knockdown_lift: float = 3.5
+@export var getup_duration: float = 0.9
+@export var turn_rate: float = 12.0
+@export var face_attacker_time: float = 0.1
+@export var corpse_time: float = 0.8

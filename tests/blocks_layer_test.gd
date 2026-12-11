@@ -92,7 +92,7 @@ func _run() -> void:
 	_place_far(grunt)
 	# O Exílio pode exibir o filtro no Real sem ativar a mecânica da camada.
 	dimension.set_style(blocks, false)
-	await create_timer(blocks.enemy_trip_length, false, true).timeout
+	await create_timer(maxf(blocks.enemy_trip_length, grunt.stats.getup_time) + grunt.stats.getup_duration, false, true).timeout
 	await _check_without_trips(grunt, grunt.State.CHASE, 6, "o mesmo capanga no Real com o filtro Blocos")
 	grunt.free()
 
@@ -117,16 +117,16 @@ func _check_trips(enemy: CharacterBody3D) -> void:
 	var fall_x: float = enemy.position.x
 	var advanced_this_fall := false
 	var durations_correct := true
-	for frame: int in range(7 * ticks):
-		# Observa inícios durante 6 s e dá tempo para a última queda terminar.
-		if frame >= 6 * ticks and last_state != enemy.State.KNOCKDOWN:
+	for frame: int in range(7 * ticks + ceili((0.7 + enemy.stats.getup_duration) * ticks) + 2):
+		# Observa inícios durante 7 s e dá tempo para a última queda terminar.
+		if frame >= 7 * ticks and last_state != enemy.State.KNOCKDOWN:
 			break
 		await physics_frame
 		if enemy.state == enemy.State.KNOCKDOWN and last_state == enemy.State.CHASE:
 			count += 1
 			fall_x = enemy.position.x
 			advanced_this_fall = false
-			durations_correct = durations_correct and is_equal_approx(enemy._state_left, 0.7)
+			durations_correct = durations_correct and is_equal_approx(enemy._state_left, 0.7 + enemy.stats.getup_duration)
 		elif last_state == enemy.State.KNOCKDOWN:
 			if enemy.state == enemy.State.CHASE:
 				recoveries += 1
@@ -135,8 +135,8 @@ func _check_trips(enemy: CharacterBody3D) -> void:
 				advanced_this_fall = true
 		last_state = enemy.state
 	_check(count >= 2 and is_equal_approx(health.current, initial_health),
-			"em 6 s de caça ocorreram %d tropeços sem levar golpe" % count)
-	_check(count > 0 and advances == count and durations_correct, "cada tropeço avançou para a frente e derrubou por 0,7 s")
+			"em 7 s de caça ocorreram %d tropeços sem levar golpe" % count)
+	_check(count > 0 and advances == count and durations_correct, "cada tropeço avançou para a frente e respeitou o tempo deitado e o de levantar")
 	_check(count > 0 and recoveries == count, "o capanga levantou e voltou a caçar após cada tropeço")
 
 

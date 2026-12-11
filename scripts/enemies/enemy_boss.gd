@@ -93,7 +93,7 @@ func _chase(offset: Vector3, delta: float) -> void:
 	var along := offset.dot(Dimension.plane_axis)
 	var direction := Dimension.plane_axis * signf(along)
 	if not direction.is_zero_approx():
-		_face(direction)
+		_face(direction, delta)
 	var distance := absf(along)
 	var above_melee := offset.y > 1.5
 	var can_rush := not above_melee and distance <= config.rush_distance - PlaneLock.MIN_PLAYER_DISTANCE
@@ -164,7 +164,7 @@ func _tick_attack(delta: float) -> void:
 		return
 	if action == Action.COMBO_CORTE and _cut_index + 1 < config.cuts.size():
 		_cut_index += 1
-		_face(_player.global_position - global_position)
+		_face(_player.global_position - global_position, delta)
 		_set_state(State.WINDUP, stats.windup_time)
 	else:
 		_recover()
